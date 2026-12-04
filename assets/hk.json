@@ -1,0 +1,2421 @@
+{
+ "units": "m",
+ "scale": 8.5,
+ "storey": 4,
+ "conventions": "Y up, 1 unit = 1 m, every node at identity. Prefab: body footprint centred on the origin, street level y = 0, walls on the X/Z axes, main street front on +Z. size = [x width, height of the roof edge, z depth] of the body = the impostor box; bbox and top include everything hung on it.",
+ "prefabs": [
+  {
+   "name": "b01",
+   "design": "A",
+   "size": [
+    17,
+    27.95,
+    17
+   ],
+   "top": 33.77,
+   "storey": 4,
+   "bbox": {
+    "min": [
+     -8.5,
+     0,
+     -8.69
+    ],
+    "max": [
+     13.85,
+     33.77,
+     17.04
+    ]
+   },
+   "fronts": [
+    "+z",
+    "+x"
+   ],
+   "sides": {
+    "+z": {
+     "front": true,
+     "kind": "shop",
+     "overhang": 8.54,
+     "reach": [
+      2.19,
+      4.58,
+      2.81,
+      1.05,
+      3.14,
+      2.42,
+      8.54,
+      8.37,
+      0
+     ]
+    },
+    "+x": {
+     "front": true,
+     "kind": "shop",
+     "overhang": 5.35,
+     "reach": [
+      0.99,
+      4.31,
+      5.35,
+      5.35,
+      4.08,
+      1.49,
+      3.42,
+      1.67,
+      0
+     ]
+    },
+    "-z": {
+     "front": false,
+     "kind": "blank",
+     "overhang": 0.19,
+     "reach": [
+      0,
+      0,
+      0.19,
+      0,
+      0.06,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "-x": {
+     "front": false,
+     "kind": "blank",
+     "overhang": 0,
+     "reach": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "lod0": {
+    "node": "b01_lod0",
+    "tris": 37616,
+    "materials": [
+     "facade_a",
+     "walls",
+     "roof_1",
+     "metal_rust",
+     "kit",
+     "signs",
+     "neon",
+     "billboard_game"
+    ]
+   },
+   "lod1": {
+    "node": "b01_lod1",
+    "tris": 890,
+    "materials": [
+     "impostor",
+     "impostor_cutout",
+     "signs",
+     "neon",
+     "billboard_game"
+    ],
+    "crowns": [
+     {
+      "min": [
+       1.3,
+       27.95,
+       0.6
+      ],
+      "max": [
+       7.5,
+       33.13,
+       5.3
+      ]
+     }
+    ]
+   },
+   "lod2": {
+    "node": "b01_lod2",
+    "tris": 10,
+    "materials": [
+     "impostor"
+    ]
+   },
+   "impostor": {
+    "+z": [
+     0.723633,
+     0.002155,
+     0.806641,
+     0.303879
+    ],
+    "+x": [
+     0.808594,
+     0.002155,
+     0.891602,
+     0.303879
+    ],
+    "-z": [
+     0.328125,
+     0.644397,
+     0.370117,
+     0.795259
+    ],
+    "-x": [
+     0.37207,
+     0.644397,
+     0.414063,
+     0.795259
+    ],
+    "+y": [
+     0.824219,
+     0.644397,
+     0.882813,
+     0.773707
+    ]
+   },
+   "notes": "corner block, 7 levels; rooftop billboard on a lattice with neon letters; bamboo scaffold at the +z shop front; an 8.5 m signboard cantilevers from the top floor over +z",
+   "source": {
+    "node": "Cube",
+    "turnedFrom": "+z",
+    "origin": [
+     0,
+     -0.0019,
+     0
+    ],
+    "dressing": [
+     "Catenary.026",
+     "Text",
+     "Plane",
+     "Plane.005",
+     "Plane.007",
+     "Plane.008",
+     "Plane.014",
+     "Plane.015",
+     "Plane.016",
+     "Plane.029",
+     "Plane.031",
+     "Plane.046"
+    ]
+   }
+  },
+  {
+   "name": "b02",
+   "design": "A",
+   "size": [
+    17,
+    27.95,
+    17
+   ],
+   "top": 33.77,
+   "storey": 4,
+   "bbox": {
+    "min": [
+     -13.84,
+     0,
+     -8.52
+    ],
+    "max": [
+     8.51,
+     33.77,
+     17.02
+    ]
+   },
+   "fronts": [
+    "+z",
+    "-x"
+   ],
+   "sides": {
+    "+z": {
+     "front": true,
+     "kind": "shop",
+     "overhang": 8.52,
+     "reach": [
+      2.18,
+      4.57,
+      2.79,
+      1.03,
+      3.13,
+      2.41,
+      8.52,
+      8.36,
+      0
+     ]
+    },
+    "+x": {
+     "front": false,
+     "kind": "blank",
+     "overhang": 0.01,
+     "reach": [
+      0,
+      0.01,
+      0.01,
+      0.01,
+      0.01,
+      0.01,
+      0.01,
+      0,
+      0
+     ]
+    },
+    "-z": {
+     "front": false,
+     "kind": "blank",
+     "overhang": 0.02,
+     "reach": [
+      0.02,
+      0.02,
+      0.02,
+      0.02,
+      0.02,
+      0.02,
+      0.02,
+      0,
+      0
+     ]
+    },
+    "-x": {
+     "front": true,
+     "kind": "shop",
+     "overhang": 5.34,
+     "reach": [
+      0,
+      4.31,
+      5.34,
+      5.34,
+      4.07,
+      1.48,
+      3.41,
+      1.67,
+      0
+     ]
+    }
+   },
+   "lod0": {
+    "node": "b02_lod0",
+    "tris": 27466,
+    "materials": [
+     "facade_a",
+     "walls",
+     "roof_1",
+     "metal_rust",
+     "kit",
+     "signs"
+    ]
+   },
+   "lod1": {
+    "node": "b02_lod1",
+    "tris": 763,
+    "materials": [
+     "impostor",
+     "impostor_cutout",
+     "signs"
+    ],
+    "crowns": [
+     {
+      "min": [
+       -6.2,
+       27.95,
+       1.1
+      ],
+      "max": [
+       -1.3,
+       29.15,
+       5.3
+      ]
+     }
+    ]
+   },
+   "lod2": {
+    "node": "b02_lod2",
+    "tris": 10,
+    "materials": [
+     "impostor"
+    ]
+   },
+   "impostor": {
+    "+z": [
+     0.893555,
+     0.002155,
+     0.976563,
+     0.303879
+    ],
+    "+x": [
+     0.416016,
+     0.644397,
+     0.458008,
+     0.795259
+    ],
+    "-z": [
+     0.459961,
+     0.644397,
+     0.501953,
+     0.795259
+    ],
+    "-x": [
+     0.000977,
+     0.338362,
+     0.083984,
+     0.640086
+    ],
+    "+y": [
+     0.884766,
+     0.644397,
+     0.943359,
+     0.773707
+    ]
+   },
+   "notes": "mirror image of b01 (second front on -x) without the rooftop billboard",
+   "source": {
+    "node": "Cube.012",
+    "turnedFrom": "-z",
+    "origin": [
+     -6.975,
+     -0.0019,
+     -4.66
+    ],
+    "dressing": [
+     "Plane.030",
+     "Plane.045",
+     "Plane.100",
+     "Plane.101",
+     "Plane.108",
+     "Plane.109",
+     "Plane.110",
+     "Plane.111"
+    ]
+   }
+  },
+  {
+   "name": "b03",
+   "design": "B",
+   "size": [
+    17,
+    30.81,
+    17
+   ],
+   "top": 33.37,
+   "storey": 4.9,
+   "bbox": {
+    "min": [
+     -13.9,
+     0,
+     -8.65
+    ],
+    "max": [
+     8.65,
+     33.37,
+     13.22
+    ]
+   },
+   "fronts": [
+    "+z",
+    "-x"
+   ],
+   "sides": {
+    "+z": {
+     "front": true,
+     "kind": "shop",
+     "overhang": 4.72,
+     "reach": [
+      0.24,
+      4.72,
+      4.16,
+      4.65,
+      4.68,
+      2.9,
+      2.9,
+      0.13,
+      0
+     ]
+    },
+    "+x": {
+     "front": false,
+     "kind": "blank",
+     "overhang": 0.15,
+     "reach": [
+      0,
+      0.12,
+      0.12,
+      0.15,
+      0.12,
+      0.12,
+      0.15,
+      0,
+      0
+     ]
+    },
+    "-z": {
+     "front": false,
+     "kind": "blank",
+     "overhang": 0.15,
+     "reach": [
+      0,
+      0.12,
+      0.12,
+      0.15,
+      0.12,
+      0.12,
+      0.15,
+      0,
+      0
+     ]
+    },
+    "-x": {
+     "front": true,
+     "kind": "shop",
+     "overhang": 5.4,
+     "reach": [
+      0,
+      4.18,
+      3.88,
+      3.88,
+      5.4,
+      1.4,
+      1.09,
+      0.13,
+      0
+     ]
+    }
+   },
+   "lod0": {
+    "node": "b03_lod0",
+    "tris": 13792,
+    "materials": [
+     "facade_b",
+     "walls",
+     "roof_2",
+     "metal_rust",
+     "rust_trim",
+     "kit",
+     "signs"
+    ]
+   },
+   "lod1": {
+    "node": "b03_lod1",
+    "tris": 845,
+    "materials": [
+     "impostor",
+     "impostor_cutout",
+     "signs"
+    ],
+    "crowns": [
+     {
+      "min": [
+       -1.1,
+       30.81,
+       0.6
+      ],
+      "max": [
+       5.6,
+       33.37,
+       6.2
+      ]
+     }
+    ]
+   },
+   "lod2": {
+    "node": "b03_lod2",
+    "tris": 10,
+    "materials": [
+     "impostor"
+    ]
+   },
+   "impostor": {
+    "+z": [
+     0.000977,
+     0.002155,
+     0.083984,
+     0.334052
+    ],
+    "+x": [
+     0.942383,
+     0.338362,
+     0.984375,
+     0.50431
+    ],
+    "-z": [
+     0.000977,
+     0.644397,
+     0.042969,
+     0.810345
+    ],
+    "-x": [
+     0.085938,
+     0.002155,
+     0.168945,
+     0.334052
+    ],
+    "+y": [
+     0.000977,
+     0.814655,
+     0.05957,
+     0.943966
+    ]
+   },
+   "notes": "rounded-corner block; laundromat front on +z, graffiti shutters on -x; open corner at street level",
+   "source": {
+    "node": "Cube.008",
+    "turnedFrom": "+z",
+    "origin": [
+     -2.1,
+     -0.0188,
+     -0.2
+    ],
+    "dressing": [
+     "Plane.019",
+     "Plane.020",
+     "Plane.021",
+     "Plane.022",
+     "Plane.023",
+     "Plane.025",
+     "Plane.026",
+     "Plane.027",
+     "Plane.041"
+    ]
+   }
+  },
+  {
+   "name": "b04",
+   "design": "B",
+   "size": [
+    17,
+    30.81,
+    17
+   ],
+   "top": 33.37,
+   "storey": 4.9,
+   "bbox": {
+    "min": [
+     -13.91,
+     0,
+     -8.64
+    ],
+    "max": [
+     8.65,
+     33.37,
+     13.22
+    ]
+   },
+   "fronts": [
+    "+z",
+    "-x"
+   ],
+   "sides": {
+    "+z": {
+     "front": true,
+     "kind": "shop",
+     "overhang": 4.72,
+     "reach": [
+      0.24,
+      4.72,
+      4.16,
+      4.66,
+      4.68,
+      2.91,
+      2.91,
+      0.13,
+      0
+     ]
+    },
+    "+x": {
+     "front": false,
+     "kind": "blank",
+     "overhang": 0.15,
+     "reach": [
+      0,
+      0.12,
+      0.12,
+      0.15,
+      0.12,
+      0.12,
+      0.15,
+      0,
+      0
+     ]
+    },
+    "-z": {
+     "front": false,
+     "kind": "blank",
+     "overhang": 0.14,
+     "reach": [
+      0,
+      0.12,
+      0.12,
+      0.14,
+      0.12,
+      0.12,
+      0.14,
+      0,
+      0
+     ]
+    },
+    "-x": {
+     "front": true,
+     "kind": "shop",
+     "overhang": 5.41,
+     "reach": [
+      0,
+      4.18,
+      3.88,
+      3.88,
+      5.41,
+      1.4,
+      0.21,
+      0.13,
+      0
+     ]
+    }
+   },
+   "lod0": {
+    "node": "b04_lod0",
+    "tris": 12274,
+    "materials": [
+     "facade_b",
+     "walls",
+     "roof_2",
+     "metal_rust",
+     "rust_trim",
+     "kit",
+     "signs"
+    ]
+   },
+   "lod1": {
+    "node": "b04_lod1",
+    "tris": 851,
+    "materials": [
+     "impostor",
+     "impostor_cutout",
+     "signs"
+    ],
+    "crowns": [
+     {
+      "min": [
+       -1.1,
+       30.81,
+       0.6
+      ],
+      "max": [
+       5.6,
+       33.37,
+       6.2
+      ]
+     }
+    ]
+   },
+   "lod2": {
+    "node": "b04_lod2",
+    "tris": 10,
+    "materials": [
+     "impostor"
+    ]
+   },
+   "impostor": {
+    "+z": [
+     0.170898,
+     0.002155,
+     0.253906,
+     0.334052
+    ],
+    "+x": [
+     0.044922,
+     0.644397,
+     0.086914,
+     0.810345
+    ],
+    "-z": [
+     0.088867,
+     0.644397,
+     0.130859,
+     0.810345
+    ],
+    "-x": [
+     0.255859,
+     0.002155,
+     0.338867,
+     0.334052
+    ],
+    "+y": [
+     0.061523,
+     0.814655,
+     0.120117,
+     0.943966
+    ]
+   },
+   "notes": "same block as b03 with other signs and a native party wall on +x",
+   "source": {
+    "node": "Cube.003",
+    "turnedFrom": "+x",
+    "origin": [
+     0.09,
+     -0.0188,
+     -6.995
+    ],
+    "dressing": [
+     "Plane.038",
+     "Plane.039"
+    ]
+   }
+  },
+  {
+   "name": "b05",
+   "design": "C",
+   "size": [
+    19.13,
+    26.39,
+    17
+   ],
+   "top": 28.62,
+   "storey": 4.2,
+   "bbox": {
+    "min": [
+     -9.55,
+     0,
+     -8.66
+    ],
+    "max": [
+     11.48,
+     28.62,
+     12.49
+    ]
+   },
+   "fronts": [
+    "+z",
+    "+x"
+   ],
+   "sides": {
+    "+z": {
+     "front": true,
+     "kind": "shop",
+     "overhang": 3.99,
+     "reach": [
+      0.84,
+      3.99,
+      3.97,
+      3.7,
+      2.65,
+      1.13,
+      0.69,
+      0
+     ]
+    },
+    "+x": {
+     "front": true,
+     "kind": "shop",
+     "overhang": 1.92,
+     "reach": [
+      0,
+      0,
+      1.9,
+      1.92,
+      1.92,
+      1.79,
+      1.63,
+      0
+     ]
+    },
+    "-z": {
+     "front": false,
+     "kind": "blank",
+     "overhang": 0.16,
+     "reach": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0.16,
+      0,
+      0
+     ]
+    },
+    "-x": {
+     "front": false,
+     "kind": "blank",
+     "overhang": 0,
+     "reach": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "lod0": {
+    "node": "b05_lod0",
+    "tris": 12327,
+    "materials": [
+     "facade_c",
+     "walls",
+     "roof_1",
+     "metal_rust",
+     "kit",
+     "signs",
+     "neon"
+    ]
+   },
+   "lod1": {
+    "node": "b05_lod1",
+    "tris": 639,
+    "materials": [
+     "impostor",
+     "impostor_cutout",
+     "signs",
+     "neon"
+    ],
+    "crowns": [
+     {
+      "min": [
+       -1.16,
+       26.39,
+       -6.5
+      ],
+      "max": [
+       5.44,
+       28.62,
+       -0.9
+      ]
+     }
+    ]
+   },
+   "lod2": {
+    "node": "b05_lod2",
+    "tris": 10,
+    "materials": [
+     "impostor"
+    ]
+   },
+   "impostor": {
+    "+z": [
+     0.085938,
+     0.338362,
+     0.179688,
+     0.622845
+    ],
+    "+x": [
+     0.181641,
+     0.338362,
+     0.264648,
+     0.622845
+    ],
+    "-z": [
+     0.638672,
+     0.644397,
+     0.685547,
+     0.786638
+    ],
+    "-x": [
+     0.6875,
+     0.644397,
+     0.729492,
+     0.786638
+    ],
+    "+y": [
+     0.12207,
+     0.814655,
+     0.1875,
+     0.943966
+    ]
+   },
+   "notes": "four-bay front on +z, half-blank front on +x; vertical HOTEL neon sign at the corner",
+   "source": {
+    "node": "Cube.001",
+    "turnedFrom": "+x",
+    "origin": [
+     0,
+     0,
+     -2.19
+    ],
+    "dressing": [
+     "Plane.003",
+     "Plane.004",
+     "Plane.006",
+     "Plane.009",
+     "Plane.017",
+     "Plane.018",
+     "Plane.042",
+     "Text.011"
+    ]
+   }
+  },
+  {
+   "name": "b06",
+   "design": "C",
+   "size": [
+    19.13,
+    26.39,
+    17
+   ],
+   "top": 28.62,
+   "storey": 4.2,
+   "bbox": {
+    "min": [
+     -9.55,
+     0,
+     -8.68
+    ],
+    "max": [
+     11.48,
+     28.62,
+     12.47
+    ]
+   },
+   "fronts": [
+    "+z",
+    "+x"
+   ],
+   "sides": {
+    "+z": {
+     "front": true,
+     "kind": "shop",
+     "overhang": 3.97,
+     "reach": [
+      0.82,
+      3.97,
+      3.95,
+      3.68,
+      2.63,
+      0.67,
+      0.67,
+      0
+     ]
+    },
+    "+x": {
+     "front": true,
+     "kind": "shop",
+     "overhang": 1.92,
+     "reach": [
+      0,
+      0,
+      1.9,
+      1.92,
+      1.92,
+      0.51,
+      0,
+      0
+     ]
+    },
+    "-z": {
+     "front": false,
+     "kind": "blank",
+     "overhang": 0.18,
+     "reach": [
+      0.02,
+      0.02,
+      0.02,
+      0.02,
+      0.02,
+      0.18,
+      0.02,
+      0
+     ]
+    },
+    "-x": {
+     "front": false,
+     "kind": "blank",
+     "overhang": 0,
+     "reach": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "lod0": {
+    "node": "b06_lod0",
+    "tris": 9997,
+    "materials": [
+     "facade_c",
+     "walls",
+     "roof_1",
+     "kit",
+     "signs"
+    ]
+   },
+   "lod1": {
+    "node": "b06_lod1",
+    "tris": 293,
+    "materials": [
+     "impostor",
+     "impostor_cutout",
+     "signs"
+    ],
+    "crowns": [
+     {
+      "min": [
+       -1.16,
+       26.39,
+       -6.5
+      ],
+      "max": [
+       5.44,
+       28.62,
+       -0.9
+      ]
+     }
+    ]
+   },
+   "lod2": {
+    "node": "b06_lod2",
+    "tris": 10,
+    "materials": [
+     "impostor"
+    ]
+   },
+   "impostor": {
+    "+z": [
+     0.266602,
+     0.338362,
+     0.360352,
+     0.622845
+    ],
+    "+x": [
+     0.362305,
+     0.338362,
+     0.445313,
+     0.622845
+    ],
+    "-z": [
+     0.731445,
+     0.644397,
+     0.77832,
+     0.786638
+    ],
+    "-x": [
+     0.780273,
+     0.644397,
+     0.822266,
+     0.786638
+    ],
+    "+y": [
+     0.189453,
+     0.814655,
+     0.254883,
+     0.943966
+    ]
+   },
+   "notes": "same block as b05 with fewer signs, no HOTEL sign",
+   "source": {
+    "node": "Cube.004",
+    "turnedFrom": "+z",
+    "origin": [
+     -8.91,
+     0,
+     -0.34
+    ],
+    "dressing": [
+     "Plane.047",
+     "Plane.069"
+    ]
+   }
+  },
+  {
+   "name": "b07",
+   "design": "D",
+   "size": [
+    16.07,
+    20.48,
+    17
+   ],
+   "top": 21.32,
+   "storey": 4.3,
+   "bbox": {
+    "min": [
+     -8.54,
+     0,
+     -8.51
+    ],
+    "max": [
+     8.03,
+     21.32,
+     11.97
+    ]
+   },
+   "fronts": [
+    "+z",
+    "-x"
+   ],
+   "sides": {
+    "+z": {
+     "front": true,
+     "kind": "shop",
+     "overhang": 3.47,
+     "reach": [
+      0,
+      3.47,
+      3.47,
+      2.47,
+      0.43,
+      0
+     ]
+    },
+    "+x": {
+     "front": false,
+     "kind": "blank",
+     "overhang": 0,
+     "reach": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "-z": {
+     "front": false,
+     "kind": "blank",
+     "overhang": 0.01,
+     "reach": [
+      0.01,
+      0.01,
+      0.01,
+      0.01,
+      0.01,
+      0.01
+     ]
+    },
+    "-x": {
+     "front": true,
+     "kind": "lane",
+     "overhang": 0.51,
+     "reach": [
+      0.21,
+      0.51,
+      0.01,
+      0.51,
+      0.26,
+      0.26
+     ]
+    }
+   },
+   "lod0": {
+    "node": "b07_lod0",
+    "tris": 8208,
+    "materials": [
+     "facade_d",
+     "walls",
+     "roof_3",
+     "metal_rust",
+     "kit",
+     "signs"
+    ]
+   },
+   "lod1": {
+    "node": "b07_lod1",
+    "tris": 152,
+    "materials": [
+     "impostor",
+     "signs"
+    ],
+    "crowns": []
+   },
+   "lod2": {
+    "node": "b07_lod2",
+    "tris": 10,
+    "materials": [
+     "impostor"
+    ]
+   },
+   "impostor": {
+    "+z": [
+     0.447266,
+     0.338362,
+     0.525391,
+     0.55819
+    ],
+    "+x": [
+     0.426758,
+     0.814655,
+     0.46875,
+     0.924569
+    ],
+    "-z": [
+     0.470703,
+     0.814655,
+     0.509766,
+     0.924569
+    ],
+    "-x": [
+     0.527344,
+     0.338362,
+     0.610352,
+     0.55819
+    ],
+    "+y": [
+     0.256836,
+     0.814655,
+     0.311523,
+     0.943966
+    ]
+   },
+   "notes": "low 4-level block; shop front on +z, back-lane elevation on -x; bare (no hung signs)",
+   "source": {
+    "node": "Cube.005",
+    "turnedFrom": "-x",
+    "origin": [
+     -1.985,
+     0,
+     -2.155
+    ],
+    "dressing": []
+   }
+  },
+  {
+   "name": "b08",
+   "design": "D",
+   "size": [
+    16.06,
+    20.48,
+    17
+   ],
+   "top": 21.32,
+   "storey": 4.3,
+   "bbox": {
+    "min": [
+     -9.42,
+     0,
+     -8.49
+    ],
+    "max": [
+     8.02,
+     21.32,
+     11.99
+    ]
+   },
+   "fronts": [
+    "+z",
+    "-x"
+   ],
+   "sides": {
+    "+z": {
+     "front": true,
+     "kind": "shop",
+     "overhang": 3.49,
+     "reach": [
+      1.38,
+      3.49,
+      3.49,
+      2.49,
+      1.38,
+      0.01
+     ]
+    },
+    "+x": {
+     "front": false,
+     "kind": "blank",
+     "overhang": 0,
+     "reach": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "-z": {
+     "front": false,
+     "kind": "blank",
+     "overhang": 0,
+     "reach": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "-x": {
+     "front": true,
+     "kind": "lane",
+     "overhang": 1.38,
+     "reach": [
+      1.38,
+      1.38,
+      0.02,
+      1.38,
+      1.24,
+      0.27
+     ]
+    }
+   },
+   "lod0": {
+    "node": "b08_lod0",
+    "tris": 8298,
+    "materials": [
+     "facade_d",
+     "walls",
+     "roof_3",
+     "metal_rust",
+     "kit",
+     "signs"
+    ]
+   },
+   "lod1": {
+    "node": "b08_lod1",
+    "tris": 153,
+    "materials": [
+     "impostor",
+     "signs"
+    ],
+    "crowns": []
+   },
+   "lod2": {
+    "node": "b08_lod2",
+    "tris": 10,
+    "materials": [
+     "impostor"
+    ]
+   },
+   "impostor": {
+    "+z": [
+     0.612305,
+     0.338362,
+     0.69043,
+     0.55819
+    ],
+    "+x": [
+     0.511719,
+     0.814655,
+     0.553711,
+     0.924569
+    ],
+    "-z": [
+     0.555664,
+     0.814655,
+     0.594727,
+     0.924569
+    ],
+    "-x": [
+     0.692383,
+     0.338362,
+     0.775391,
+     0.55819
+    ],
+    "+y": [
+     0.313477,
+     0.814655,
+     0.368164,
+     0.943966
+    ]
+   },
+   "notes": "same block as b07 with awnings and signs",
+   "source": {
+    "node": "Cube.002",
+    "turnedFrom": "+x",
+    "origin": [
+     -6.725,
+     0,
+     -0.455
+    ],
+    "dressing": [
+     "Plane.028",
+     "Plane.032",
+     "Plane.043",
+     "Plane.048",
+     "Plane.070",
+     "Plane.071",
+     "Plane.072",
+     "Plane.073",
+     "Plane.086"
+    ]
+   }
+  },
+  {
+   "name": "b09",
+   "design": "D",
+   "size": [
+    16.06,
+    20.48,
+    17
+   ],
+   "top": 21.32,
+   "storey": 4.3,
+   "bbox": {
+    "min": [
+     -8.02,
+     0,
+     -8.52
+    ],
+    "max": [
+     9.42,
+     21.32,
+     11.96
+    ]
+   },
+   "fronts": [
+    "+z",
+    "+x"
+   ],
+   "sides": {
+    "+z": {
+     "front": true,
+     "kind": "shop",
+     "overhang": 3.46,
+     "reach": [
+      0,
+      3.46,
+      3.46,
+      2.47,
+      1.35,
+      0
+     ]
+    },
+    "+x": {
+     "front": true,
+     "kind": "lane",
+     "overhang": 1.39,
+     "reach": [
+      1.39,
+      1.39,
+      0.03,
+      1.39,
+      1.39,
+      0.27
+     ]
+    },
+    "-z": {
+     "front": false,
+     "kind": "blank",
+     "overhang": 0.02,
+     "reach": [
+      0.02,
+      0.02,
+      0.02,
+      0.02,
+      0.02,
+      0.02
+     ]
+    },
+    "-x": {
+     "front": false,
+     "kind": "blank",
+     "overhang": 0,
+     "reach": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "lod0": {
+    "node": "b09_lod0",
+    "tris": 8361,
+    "materials": [
+     "facade_d",
+     "walls",
+     "roof_3",
+     "metal_rust",
+     "kit",
+     "signs"
+    ]
+   },
+   "lod1": {
+    "node": "b09_lod1",
+    "tris": 155,
+    "materials": [
+     "impostor",
+     "signs"
+    ],
+    "crowns": []
+   },
+   "lod2": {
+    "node": "b09_lod2",
+    "tris": 10,
+    "materials": [
+     "impostor"
+    ]
+   },
+   "impostor": {
+    "+z": [
+     0.777344,
+     0.338362,
+     0.855469,
+     0.55819
+    ],
+    "+x": [
+     0.857422,
+     0.338362,
+     0.94043,
+     0.55819
+    ],
+    "-z": [
+     0.59668,
+     0.814655,
+     0.635742,
+     0.924569
+    ],
+    "-x": [
+     0.637695,
+     0.814655,
+     0.679688,
+     0.924569
+    ],
+    "+y": [
+     0.370117,
+     0.814655,
+     0.424805,
+     0.943966
+    ]
+   },
+   "notes": "mirror image of b07/b08 (back-lane elevation on +x) with awnings and signs",
+   "source": {
+    "node": "Cube.013",
+    "turnedFrom": "+z",
+    "origin": [
+     2.71,
+     0,
+     -7.105
+    ],
+    "dressing": [
+     "Plane.040",
+     "Plane.049",
+     "Plane.050",
+     "Plane.063",
+     "Plane.064",
+     "Plane.065",
+     "Plane.066",
+     "Plane.067",
+     "Plane.068"
+    ]
+   }
+  },
+  {
+   "name": "b10",
+   "design": "E",
+   "size": [
+    19.25,
+    28.41,
+    19.25
+   ],
+   "top": 33.67,
+   "storey": 4.5,
+   "bbox": {
+    "min": [
+     -9.63,
+     0,
+     -9.64
+    ],
+    "max": [
+     11.14,
+     33.67,
+     11.27
+    ]
+   },
+   "fronts": [
+    "+z",
+    "+x"
+   ],
+   "sides": {
+    "+z": {
+     "front": true,
+     "kind": "shop",
+     "overhang": 1.64,
+     "reach": [
+      0.2,
+      1.36,
+      1.36,
+      1.64,
+      1.64,
+      1.64,
+      1.64,
+      0,
+      0
+     ]
+    },
+    "+x": {
+     "front": true,
+     "kind": "lane",
+     "overhang": 1.51,
+     "reach": [
+      0,
+      1.51,
+      0,
+      0.68,
+      0.68,
+      0,
+      0.68,
+      0,
+      0
+     ]
+    },
+    "-z": {
+     "front": false,
+     "kind": "blank",
+     "overhang": 0.01,
+     "reach": [
+      0.01,
+      0.01,
+      0.01,
+      0,
+      0.01,
+      0,
+      0.01,
+      0.01,
+      0
+     ]
+    },
+    "-x": {
+     "front": false,
+     "kind": "blank",
+     "overhang": 0.01,
+     "reach": [
+      0.01,
+      0.01,
+      0.01,
+      0.01,
+      0.01,
+      0.01,
+      0.01,
+      0.01,
+      0
+     ]
+    }
+   },
+   "lod0": {
+    "node": "b10_lod0",
+    "tris": 11995,
+    "materials": [
+     "facade_e",
+     "walls",
+     "roof_1",
+     "metal_rust",
+     "kit"
+    ]
+   },
+   "lod1": null,
+   "lod2": {
+    "node": "b10_lod2",
+    "tris": 10,
+    "materials": [
+     "impostor"
+    ]
+   },
+   "impostor": {
+    "+z": [
+     0.34082,
+     0.002155,
+     0.43457,
+     0.30819
+    ],
+    "+x": [
+     0.436523,
+     0.002155,
+     0.530273,
+     0.30819
+    ],
+    "-z": [
+     0.132813,
+     0.644397,
+     0.179688,
+     0.797414
+    ],
+    "-x": [
+     0.181641,
+     0.644397,
+     0.228516,
+     0.797414
+    ],
+    "+y": [
+     0.503906,
+     0.644397,
+     0.569336,
+     0.788793
+    ]
+   },
+   "notes": "shop front on +z with rows of tin awnings; rear elevation on +x; ladders on the roof",
+   "source": {
+    "node": "Cube.009",
+    "turnedFrom": "+x",
+    "origin": [
+     -7.0875,
+     -0.0085,
+     -2.5375
+    ],
+    "dressing": [
+     "Plane.044",
+     "Plane.087",
+     "Plane.088",
+     "Plane.089",
+     "Plane.090",
+     "Plane.091",
+     "Plane.092",
+     "Plane.093",
+     "Plane.094",
+     "Plane.095",
+     "Plane.096",
+     "Plane.097",
+     "Plane.098",
+     "Plane.099",
+     "Plane.102",
+     "Plane.103",
+     "Plane.104",
+     "Plane.105",
+     "Plane.106",
+     "Plane.107"
+    ]
+   }
+  },
+  {
+   "name": "b11",
+   "design": "E",
+   "size": [
+    19.25,
+    28.41,
+    19.25
+   ],
+   "top": 33.82,
+   "storey": 4.5,
+   "bbox": {
+    "min": [
+     -9.61,
+     0,
+     -9.61
+    ],
+    "max": [
+     11.17,
+     33.82,
+     10.42
+    ]
+   },
+   "fronts": [
+    "+z",
+    "+x"
+   ],
+   "sides": {
+    "+z": {
+     "front": true,
+     "kind": "shop",
+     "overhang": 0.8,
+     "reach": [
+      0,
+      0.02,
+      0.16,
+      0.72,
+      0.8,
+      0.8,
+      0.8,
+      0.01,
+      0
+     ]
+    },
+    "+x": {
+     "front": true,
+     "kind": "lane",
+     "overhang": 1.54,
+     "reach": [
+      0.02,
+      1.54,
+      0.02,
+      0.64,
+      0.64,
+      0.02,
+      0.64,
+      0.02,
+      0
+     ]
+    },
+    "-z": {
+     "front": false,
+     "kind": "blank",
+     "overhang": 0,
+     "reach": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    "-x": {
+     "front": false,
+     "kind": "blank",
+     "overhang": 0,
+     "reach": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "lod0": {
+    "node": "b11_lod0",
+    "tris": 9129,
+    "materials": [
+     "facade_e",
+     "facade_e2",
+     "walls",
+     "roof_1",
+     "kit"
+    ]
+   },
+   "lod1": null,
+   "lod2": {
+    "node": "b11_lod2",
+    "tris": 10,
+    "materials": [
+     "impostor"
+    ]
+   },
+   "impostor": {
+    "+z": [
+     0.532227,
+     0.002155,
+     0.625977,
+     0.30819
+    ],
+    "+x": [
+     0.62793,
+     0.002155,
+     0.72168,
+     0.30819
+    ],
+    "-z": [
+     0.230469,
+     0.644397,
+     0.277344,
+     0.797414
+    ],
+    "-x": [
+     0.279297,
+     0.644397,
+     0.326172,
+     0.797414
+    ],
+    "+y": [
+     0.571289,
+     0.644397,
+     0.636719,
+     0.788793
+    ]
+   },
+   "notes": "same block as b10 without awnings; rear elevation (+x) painted purple/green/orange",
+   "source": {
+    "node": "Cube.011",
+    "turnedFrom": "+z",
+    "origin": [
+     -2.0975,
+     -0.0264,
+     -7.0975
+    ],
+    "dressing": []
+   }
+  }
+ ],
+ "reachStep": 4,
+ "props": [
+  {
+   "name": "prop_lamp",
+   "size": [
+    0.23,
+    8.27,
+    1.83
+   ],
+   "bbox": {
+    "min": [
+     -0.11,
+     0,
+     -0.11
+    ],
+    "max": [
+     0.11,
+     8.27,
+     1.72
+    ]
+   },
+   "tris": 463,
+   "materials": [
+    "kit",
+    "lamp_glow"
+   ],
+   "emissiveMaterial": "lamp_glow",
+   "lamp": [
+    0,
+    8.11,
+    1.46
+   ],
+   "notes": "street lamp, arm and lamp head towards +Z; \"lamp\" = centre of the glowing face (looks down)",
+   "source": "Cube.014"
+  },
+  {
+   "name": "prop_railing",
+   "size": [
+    1.73,
+    1.38,
+    0
+   ],
+   "bbox": {
+    "min": [
+     -0.86,
+     0,
+     0
+    ],
+    "max": [
+     0.86,
+     1.38,
+     0
+    ]
+   },
+   "tris": 53,
+   "materials": [
+    "kit"
+   ],
+   "notes": "pedestrian railing panel along X (flat skin: instance side by side for a row)",
+   "source": "Cube.023"
+  },
+  {
+   "name": "prop_umbrella",
+   "size": [
+    3.23,
+    3.52,
+    3.4
+   ],
+   "bbox": {
+    "min": [
+     -1.63,
+     0,
+     -1.71
+    ],
+    "max": [
+     1.61,
+     3.52,
+     1.69
+    ]
+   },
+   "tris": 86,
+   "materials": [
+    "kit"
+   ],
+   "tints": [
+    "#40981f",
+    "#9d4c49",
+    "#009898"
+   ],
+   "notes": "market umbrella, pole at the origin; cloth is off-white: multiply an instance colour (tints = the three cloth colours of the pack, sRGB)",
+   "source": "Cube.040"
+  },
+  {
+   "name": "prop_cabinet",
+   "size": [
+    1.03,
+    1.59,
+    0.51
+   ],
+   "bbox": {
+    "min": [
+     -0.51,
+     0,
+     -0.26
+    ],
+    "max": [
+     0.51,
+     1.59,
+     0.26
+    ]
+   },
+   "tris": 60,
+   "materials": [
+    "kit"
+   ],
+   "notes": "electricity cabinet, doors on the wide faces",
+   "source": "Cube.006"
+  }
+ ],
+ "street": {
+  "sidewalkIsland": {
+   "node": "street_sidewalk_island",
+   "size": [
+    44.995,
+    0.146,
+    44.995
+   ],
+   "tris": 782,
+   "materials": [
+    "sidewalk",
+    "curb"
+   ],
+   "surfaceY": 0.115,
+   "kerbTopY": 0.146,
+   "kerbWidth": 0.221,
+   "cornerRadius": 7.14,
+   "notes": "whole pavement block, centred on the origin, standing on the street (y = 0); rounded corners"
+  },
+  "kerbCorner": {
+   "node": "street_kerb_corner",
+   "size": [
+    7.5,
+    0.146,
+    7.5
+   ],
+   "tris": 220,
+   "materials": [
+    "sidewalk",
+    "curb"
+   ],
+   "notes": "one rounded corner (kerb + the pavement inside it) filling x 0..size, z 0..size, the round outer corner towards +x +z; turn it in quarter turns for the other three corners"
+  },
+  "kerbStraight": {
+   "node": "street_kerb_straight",
+   "size": [
+    4.5,
+    0.146,
+    0.221
+   ],
+   "tris": 12,
+   "materials": [
+    "curb"
+   ],
+   "stones": 7,
+   "notes": "straight kerb from x = 0 to x = size[0], outer face on z = 0 looking at +z, kerb body on z < 0; lay copies end to end (the stones continue), top surface at kerbTopY"
+  },
+  "asphalt": {
+   "file": "hk/asphalt.webp",
+   "normal": "hk/asphalt_n.webp",
+   "orm": "hk/asphalt_orm.webp",
+   "metres": 10.62,
+   "notes": "plain seamless asphalt; all three maps repeat every `metres`"
+  },
+  "sidewalk": {
+   "file": "hk/sidewalk.webp",
+   "normal": "hk/sidewalk_n.webp",
+   "metres": 7.36,
+   "material": "sidewalk",
+   "notes": "seamless pavers, as on the island"
+  },
+  "kerb": {
+   "file": "hk/curb.webp",
+   "normal": "hk/curb_n.webp",
+   "metres": 0.643,
+   "material": "curb",
+   "notes": "kerb stones: repeats along the kerb only (u); v runs across the kerb profile"
+  },
+  "decals": [
+   {
+    "file": "hk/decal_crossing.webp",
+    "metres": [
+     19.65,
+     7.44
+    ],
+    "px": [
+     592,
+     224
+    ],
+    "alpha": "blend",
+    "notes": "zebra crossing: 13 yellow stripes; the stripes run along the picture height, which is the direction the traffic drives"
+   },
+   {
+    "file": "hk/decal_dash.webp",
+    "metres": [
+     0.8,
+     4.61
+    ],
+    "px": [
+     48,
+     280
+    ],
+    "alpha": "blend",
+    "notes": "one white lane dash with half a gap at each end: repeat it along its height for a dashed lane line"
+   },
+   {
+    "file": "hk/decal_arrow.webp",
+    "metres": [
+     1.53,
+     3.52
+    ],
+    "px": [
+     92,
+     212
+    ],
+    "alpha": "blend",
+    "notes": "white straight-ahead arrow, tip at the top of the picture"
+   }
+  ]
+ },
+ "towerTiles": [],
+ "materials": {
+  "facade_a": {
+   "kind": "facade",
+   "alpha": "opaque",
+   "doubleSided": false,
+   "emissive": false,
+   "textures": [
+    "hk/facade_a.webp",
+    "hk/facade_a_mr.webp"
+   ],
+   "tiling": false,
+   "tris": 11686
+  },
+  "facade_b": {
+   "kind": "facade",
+   "alpha": "opaque",
+   "doubleSided": false,
+   "emissive": false,
+   "textures": [
+    "hk/facade_b.webp",
+    "hk/facade_b_mr.webp"
+   ],
+   "tiling": false,
+   "tris": 7620
+  },
+  "facade_c": {
+   "kind": "facade",
+   "alpha": "opaque",
+   "doubleSided": false,
+   "emissive": false,
+   "textures": [
+    "hk/facade_c.webp",
+    "hk/facade_c_mr.webp"
+   ],
+   "tiling": false,
+   "tris": 5344
+  },
+  "facade_d": {
+   "kind": "facade",
+   "alpha": "opaque",
+   "doubleSided": false,
+   "emissive": false,
+   "textures": [
+    "hk/facade_d.webp",
+    "hk/facade_d_mr.webp"
+   ],
+   "tiling": false,
+   "tris": 12435
+  },
+  "facade_e": {
+   "kind": "facade",
+   "alpha": "opaque",
+   "doubleSided": false,
+   "emissive": false,
+   "textures": [
+    "hk/facade_e.webp",
+    "hk/facade_e_mr.webp"
+   ],
+   "tiling": false,
+   "tris": 5766
+  },
+  "facade_e2": {
+   "kind": "facade",
+   "alpha": "opaque",
+   "doubleSided": false,
+   "emissive": false,
+   "textures": [
+    "hk/facade_e2.webp"
+   ],
+   "tiling": false,
+   "tris": 4978
+  },
+  "walls": {
+   "kind": "wall",
+   "alpha": "opaque",
+   "doubleSided": false,
+   "emissive": false,
+   "textures": [
+    "hk/walls.webp"
+   ],
+   "tiling": true,
+   "tris": 6894
+  },
+  "roof_1": {
+   "kind": "roof",
+   "alpha": "opaque",
+   "doubleSided": false,
+   "emissive": false,
+   "textures": [
+    "hk/roof_1.webp"
+   ],
+   "tiling": false,
+   "tris": 1296
+  },
+  "roof_2": {
+   "kind": "roof",
+   "alpha": "opaque",
+   "doubleSided": false,
+   "emissive": false,
+   "textures": [
+    "hk/roof_2.webp"
+   ],
+   "tiling": false,
+   "tris": 52
+  },
+  "roof_3": {
+   "kind": "roof",
+   "alpha": "opaque",
+   "doubleSided": false,
+   "emissive": false,
+   "textures": [
+    "hk/roof_3.webp"
+   ],
+   "tiling": false,
+   "tris": 588
+  },
+  "metal_rust": {
+   "kind": "metal",
+   "alpha": "opaque",
+   "doubleSided": true,
+   "emissive": false,
+   "textures": [
+    "hk/metal_rust.webp",
+    "hk/metal_rust_n.webp"
+   ],
+   "tiling": true,
+   "tris": 19034
+  },
+  "rust_trim": {
+   "kind": "metal",
+   "alpha": "opaque",
+   "doubleSided": true,
+   "emissive": false,
+   "textures": [
+    "hk/rust_trim.webp"
+   ],
+   "tiling": true,
+   "tris": 216
+  },
+  "kit": {
+   "kind": "detail",
+   "alpha": "mask",
+   "doubleSided": true,
+   "emissive": false,
+   "textures": [
+    "hk/kit.webp",
+    "hk/kit_mr.webp"
+   ],
+   "tiling": false,
+   "tris": 79561
+  },
+  "signs": {
+   "kind": "sign",
+   "alpha": "opaque",
+   "doubleSided": true,
+   "emissive": true,
+   "emissiveStrength": 1,
+   "textures": [
+    "hk/signs.webp"
+   ],
+   "tiling": false,
+   "tris": 8266
+  },
+  "neon": {
+   "kind": "neon",
+   "alpha": "opaque",
+   "doubleSided": true,
+   "emissive": true,
+   "emissiveStrength": 3,
+   "textures": [
+    "hk/neon.webp"
+   ],
+   "tiling": false,
+   "tris": 864
+  },
+  "billboard_game": {
+   "kind": "billboard_game",
+   "alpha": "opaque",
+   "doubleSided": true,
+   "emissive": false,
+   "textures": [
+    "hk/billboard_game.webp"
+   ],
+   "tiling": false,
+   "tris": 52
+  },
+  "impostor": {
+   "kind": "impostor",
+   "alpha": "opaque",
+   "doubleSided": false,
+   "emissive": false,
+   "textures": [
+    "hk/impostors.webp"
+   ],
+   "tiling": false,
+   "tris": 200
+  },
+  "impostor_cutout": {
+   "kind": "impostor",
+   "alpha": "mask",
+   "doubleSided": false,
+   "emissive": false,
+   "textures": [
+    "hk/impostors.webp"
+   ],
+   "tiling": false,
+   "tris": 60
+  },
+  "lamp_glow": {
+   "kind": "lamp",
+   "alpha": "opaque",
+   "doubleSided": false,
+   "emissive": true,
+   "emissiveStrength": 6,
+   "textures": [],
+   "tiling": false,
+   "tris": 64
+  },
+  "sidewalk": {
+   "kind": "ground",
+   "alpha": "opaque",
+   "doubleSided": false,
+   "emissive": false,
+   "textures": [
+    "hk/sidewalk.webp",
+    "hk/sidewalk_n.webp"
+   ],
+   "tiling": true,
+   "tris": 150
+  },
+  "curb": {
+   "kind": "ground",
+   "alpha": "opaque",
+   "doubleSided": false,
+   "emissive": false,
+   "textures": [
+    "hk/curb.webp",
+    "hk/curb_n.webp"
+   ],
+   "tiling": true,
+   "tris": 864
+  }
+ },
+ "atlas": {
+  "impostors": "hk/impostors.webp",
+  "size": [
+   4096,
+   1856
+  ],
+  "emissive": "hk/impostors_e.webp",
+  "emissiveSize": [
+   1024,
+   464
+  ],
+  "emissiveScale": 3,
+  "pixelsPerMetre": {
+   "front": 20,
+   "blank": 10,
+   "top": 14
+  },
+  "notes": "box face uv: (0,0) = top-left corner of the face seen from outside. The emissive atlas has the same layout at quarter size; multiply it by emissiveScale to match lod0 (not referenced by the .glb)."
+ }
+}

@@ -1,0 +1,24 @@
+# Altitude Drive
+
+A flying-car racer through future Tokyo. Drive the expressway, hit the ramp, take the sky lanes past 1,000 km/h.
+
+Play: https://poketrovefinds.github.io/altitude-drive/
+
+A personal, non-commercial project. This folder is the built game: `index.html` plus the files it loads from `assets/`.
+
+## Credits
+
+- 3D models, adapted for this game: “2024 Kimera EVO 38” by OUTPISTON (CC BY-NC-SA 4.0)
+- “Full Gameready City Buildings IV [HongKong]” by abhayexe
+- “Lamborghini Urus” by Steven Grey (CC BY-NC 4.0)
+- “LB Works Ferrari F40” and “Brian’s R34” (vecarz.com)
+- “Flying car UAZ - Bukhanka” by _GStep_ (CC BY 4.0)
+- “Japanese Bus Yokohama City Bus Kanagawa” by VRC-IW (CC BY-NC 4.0)
+- “Nissan GTR R35 Nismo” by DRIVER-FIRE (CC BY 4.0)
+- “2024 Porsche 992 GT3 R” by Dave Love (CC BY 4.0)
+- “1974 Lamborghini Countach LP400” by Ddiaz Design (CC BY-NC-SA 4.0)
+- “Car Concept” © 2024 Darmstadt Graphics Group, Khronos glTF Sample Assets (CC BY 4.0)
+- “1972 Datsun 240K GT” and “Porsche 911 Carrera 4S” by Karol Miklas (CC BY-SA 4.0)
+- “Ferrari 458 Italia” by vicent091036
+- skyline buildings: “City pack 3” by Pasha (Sketchfab Standard) and the “futuristic-city” pack
+- CARLA map: road network “TownBig” from the CARLA simulator (MIT). Workshop props from Poly Haven (CC0). Personal, non-commercial project.

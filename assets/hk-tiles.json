@@ -1,0 +1,56 @@
+[
+ {
+  "file": "hk-tiles/tower_1.webp",
+  "metres": [
+   18.08,
+   16
+  ],
+  "storeys": 4,
+  "from": "facade_a left"
+ },
+ {
+  "file": "hk-tiles/tower_2.webp",
+  "metres": [
+   17.02,
+   12
+  ],
+  "storeys": 3,
+  "from": "facade_a right"
+ },
+ {
+  "file": "hk-tiles/tower_3.webp",
+  "metres": [
+   19.58,
+   16
+  ],
+  "storeys": 4,
+  "from": "facade_c left"
+ },
+ {
+  "file": "hk-tiles/tower_4.webp",
+  "metres": [
+   11.57,
+   16
+  ],
+  "storeys": 4,
+  "from": "facade_c right"
+ },
+ {
+  "file": "hk-tiles/tower_5.webp",
+  "metres": [
+   14.75,
+   16
+  ],
+  "storeys": 4,
+  "from": "facade_e left"
+ },
+ {
+  "file": "hk-tiles/tower_6.webp",
+  "metres": [
+   14.68,
+   8
+  ],
+  "storeys": 2,
+  "from": "facade_b right"
+ }
+]
