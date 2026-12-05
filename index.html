@@ -366,7 +366,7 @@ button.cell.locked:hover .pic{filter:none}
   <div id="acctLine" hidden><button class="mini" id="btnAcct" type="button">Sign in</button><span class="label" id="acctTxt"></span></div>
   <div class="label" id="loadLine" aria-live="polite"></div>
   <div class="label" id="buildTag"></div>
-  <div id="modelCredits">3D models, adapted for this game: “2024 Kimera EVO 38” by OUTPISTON (CC BY-NC-SA 4.0) · “Full Gameready City Buildings IV [HongKong]” by abhayexe · “Lamborghini Urus” by Steven Grey (CC BY-NC 4.0) · “LB Works Ferrari F40” and “Brian’s R34” (vecarz.com) · “Flying car UAZ - Bukhanka” by _GStep_ (CC BY 4.0) · “Japanese Bus Yokohama City Bus Kanagawa” by VRC-IW (CC BY-NC 4.0) · “Nissan GTR R35 Nismo” by DRIVER-FIRE (CC BY 4.0) · “2024 Porsche 992 GT3 R” by Dave Love (CC BY 4.0) · “1974 Lamborghini Countach LP400” by Ddiaz Design (CC BY-NC-SA 4.0) · “Car Concept” © 2024 Darmstadt Graphics Group, Khronos glTF Sample Assets (CC BY 4.0) · “1972 Datsun 240K GT” and “Porsche 911 Carrera 4S” by Karol Miklas (CC BY-SA 4.0) · “Ferrari 458 Italia” by vicent091036 · skyline buildings: “City pack 3” by Pasha (Sketchfab Standard) and the “futuristic-city” pack · CARLA map: road network “TownBig” from the CARLA simulator (MIT). Workshop props from Poly Haven (CC0). Personal, non-commercial project.</div>
+  <div id="modelCredits">3D models, adapted for this game: “2024 Kimera EVO 38” by OUTPISTON (CC BY-NC-SA 4.0) · “Full Gameready City Buildings IV [HongKong]” by abhayexe · “Lamborghini Urus” by Steven Grey (CC BY-NC 4.0) · “LB Works Ferrari F40” and “Brian’s R34” (vecarz.com) · “Flying car UAZ - Bukhanka” by _GStep_ (CC BY 4.0) · “Japanese Bus Yokohama City Bus Kanagawa” by VRC-IW (CC BY-NC 4.0) · “Nissan GTR R35 Nismo” by DRIVER-FIRE (CC BY 4.0) · “2024 Porsche 992 GT3 R” by Dave Love (CC BY 4.0) · “1974 Lamborghini Countach LP400” by Ddiaz Design (CC BY-NC-SA 4.0) · “Car Concept” © 2024 Darmstadt Graphics Group, Khronos glTF Sample Assets (CC BY 4.0) · “1972 Datsun 240K GT” and “Porsche 911 Carrera 4S” by Karol Miklas (CC BY-SA 4.0) · “Ferrari 458 Italia” by vicent091036 · “2021 Lexus BEV Sport Concept” by Ddiaz Design (CC BY-NC-SA 4.0) · “Bugatti Destrier” by let’s not care abt it (CC BY 4.0) · “1979 Ferrari 512 BB LM” by vecarz (CC BY-NC 4.0) · “Mazda LM55 Vision”, “Pagani Huayra Codalunga” and “Ferrari Daytona SP3” (vecarz.com) · skyline buildings: “City pack 3” by Pasha (Sketchfab Standard) and the “futuristic-city” pack · CARLA map: road network “TownBig” from the CARLA simulator (MIT). Workshop props from Poly Haven (CC0). Personal, non-commercial project.</div>
 </section>
 
 <section id="maps" class="layer" hidden>
@@ -516,7 +516,7 @@ button.cell.locked:hover .pic{filter:none}
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 4, 2026, 10:20 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 5, 2026, 2:24 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -542,21 +542,21 @@ const V3=THREE.Vector3, UP=new V3(0,1,0);
 const hdr=(hex,k)=>new THREE.Color(hex).convertSRGBToLinear().multiplyScalar(k);
 
 /* ---------- cars and save (paint and accent are sRGB colours) ---------- */
-/* model: 'evo' = the Kimera EVO38 (assets/kimera.glb), 'f40' | 'r34' | 'concept' | 'urus' = the other real models (KITS in src/world/car.js), 'hover' = the game's own wheel-less hover car (two body styles: wing false/true).
+/* model: 'evo' = the Kimera EVO38 (assets/kimera.glb), any other name = that kit in KITS (src/world/car.js): one car per model since 2026-12-05, 'hover' = the game's own wheel-less hover car (two body styles: wing false/true).
    finish (evo): 'metal' (default) | 'gloss' | 'pearl' | 'matte' | 'chrome'. top/acc/hand = multipliers on top speed, thrust, steering. */
 const CARS=[
  {id:'kaze',name:'EVO38 KAZE',jp:'風 · カゼ',cost:0,top:1,acc:1,hand:1,model:'evo',finish:'metal',
   blurb:'A Kimera EVO38 with a hover conversion, in deep green. Tyres on the road; past the ramp the wheels fold flat and it flies. Light, honest, quick to turn.',
   paint:0x1f5a3f,accent:0xff3d9a,w:1.9,wing:false},
- {id:'akane',name:'EVO38 AKANE',jp:'茜 · アカネ',cost:22000,top:1.03,acc:1.06,hand:1.04,model:'evo',finish:'gloss',
-  blurb:'Rally red with gold callipers and a sharper throttle. The first one most drivers save up for.',
-  paint:0xb0101c,accent:0xffc531,w:1.9,wing:false},
- {id:'ran',name:'EVO38 ORCHID',jp:'蘭 · ラン',cost:48000,top:1.14,acc:1.2,hand:.86,model:'evo',finish:'metal',
-  blurb:'The EVO38 in orchid violet with the boost wound up. Brutal in the sky lanes, heavier through traffic.',
-  paint:0x5a2ca0,accent:0xffb86b,w:2.2,wing:true},
- {id:'shiro',name:'EVO38 SHIRO',jp:'白 · シロ',cost:76000,top:1.1,acc:1.12,hand:1.06,model:'evo',finish:'pearl',flip:0xff9ad5,flipK:.6,
-  blurb:'Pearl white that turns pink and blue in the sunset. Balanced: quick everywhere, twitchy nowhere.',
-  paint:0xe9e6e0,accent:0x6ff3ff,w:1.9,wing:false},
+ {id:'corsa',name:'CORSA 512 BB',jp:'競走 · コルサ',cost:28000,top:1.04,acc:1.06,hand:1.03,model:'f512',finish:'gloss',
+  blurb:'A 1979 512 BB LM, built for the long straight at Le Mans: flat twelve, long tail, fat slicks. Old, loud and honest. The first one most drivers save up for.',
+  paint:0xb0101c,accent:0xffc531,w:2.0,wing:true},
+ {id:'denki',name:'DENKI BEV',jp:'電気 · デンキ',cost:98000,top:1.12,acc:1.24,hand:1,model:'lexus',finish:'pearl',flip:0xff9ad5,flipK:.6,
+  blurb:'An electric sport concept in pearl white. No gears and no noise: all of its thrust the moment you ask. The battery makes it lean in the bends.',
+  paint:0xe9e6e0,accent:0x6ff3ff,w:2.0,wing:false},
+ {id:'hayate',name:'HAYATE LM55',jp:'疾風 · ハヤテ',cost:230000,top:1.17,acc:1.2,hand:1.15,model:'lm55',finish:'metal',
+  blurb:'A Le Mans prototype that only ever raced on a screen, in orchid violet. A shark fin, a wing the width of the car, and it corners as if on rails.',
+  paint:0x5a2ca0,accent:0xffb86b,w:2.0,wing:true},
  {id:'raijin',name:'RAIJIN R34',jp:'雷神 · ライジン',cost:118000,top:1.2,acc:1.16,hand:.95,model:'r34',finish:'metal',
   blurb:'A tuned Skyline R34 in street-racer silver. Turbo lag, then everything at once: very little is quicker in the sky lanes.',
   paint:0xb4bcc6,accent:0x2a7bff,w:1.9,wing:true},
@@ -569,9 +569,9 @@ const CARS=[
  {id:'toro',name:'TORO SUV',jp:'牡牛 · トロ',cost:135000,top:1.08,acc:1.26,hand:.9,model:'urus',finish:'metal',
   blurb:'Two tonnes of super-SUV. Huge thrust and it shrugs off traffic, but it leans on its tyres in the bends.',
   paint:0xe8c21a,accent:0x39ff9a,w:2.1,wing:false},
- {id:'kuro',name:'EVO38 KURO',jp:'黒 · クロ',cost:190000,top:1.18,acc:1.3,hand:1,model:'evo',finish:'matte',
-  blurb:'Matte black, neon-lit, and tuned past sensible. The one to finish the locker room with.',
-  paint:0x0c0c0e,accent:0x39ff9a,w:1.9,wing:false},
+ {id:'destrier',name:'DESTRIER W16',jp:'軍馬 · デストリエ',cost:290000,top:1.22,acc:1.3,hand:.96,model:'destrier',finish:'matte',
+  blurb:'Sixteen cylinders, four turbos, matte black. Nothing in the locker room pulls harder, and nothing takes more room to turn. The one to finish the collection with.',
+  paint:0x0c0c0e,accent:0x39ff9a,w:2.2,wing:true},
  /* the player's downloads of 2026-12-03 (new cars go at the end: the rivals refer to cars by their place in this list) */
  {id:'oni',name:'ONI R35',jp:'鬼 · オニ',cost:155000,top:1.17,acc:1.26,hand:1.02,model:'gtr',finish:'pearl',flip:0x9ad0ff,flipK:.5,
   blurb:'A GT-R Nismo: twin turbos, four driven wheels and a launch that pins you back. Enormous thrust, a little heavy to turn.',
@@ -591,11 +591,21 @@ const CARS=[
   paint:0xc2187a,accent:0x6ff3ff,w:1.95,wing:false},
  {id:'cavallo',name:'CAVALLO 458',jp:'跳ね馬 · カヴァッロ',cost:320000,top:1.23,acc:1.26,hand:1.13,model:'f458',finish:'metal',
   blurb:'A 458 Italia: nine thousand revs, a gearbox quicker than a blink, and the highest top speed in the locker room. The one to save for.',
-  paint:0x4aa3e0,accent:0xffd21f,w:1.95,wing:false}
+  paint:0x4aa3e0,accent:0xffd21f,w:1.95,wing:false},
+ /* 2026-12-05: the player's six downloads. Four took the bays of the repeat EVO38s (corsa, denki, hayate, destrier above: MOVED below hands them to whoever owned those); these two are extra */
+ {id:'vento',name:'VENTO CODALUNGA',jp:'風神 · ヴェント',cost:265000,top:1.2,acc:1.2,hand:1.1,model:'huayra',finish:'metal',
+  blurb:'A Huayra with the long tail, one of five: twin-turbo twelve, four pipes in a square, and bodywork drawn like a 1960s Le Mans car. Fast, smooth and very pretty.',
+  paint:0x0f7f86,accent:0xffc531,w:2.05,wing:false},
+ {id:'icona',name:'ICONA SP3',jp:'象徴 · イコナ',cost:345000,top:1.22,acc:1.28,hand:1.14,model:'sp3',finish:'metal',
+  blurb:'A Daytona SP3 in Tour de France blue: the last word in twelve cylinders with no turbos and no hybrid, wrapped in strakes. Not quite the fastest; the one everyone looks at.',
+  paint:0x161f5c,accent:0xffd21f,w:2.1,wing:false}
 ];
 const KEY='sora-drive-save-1';
 let save={credits:0,owned:['kaze'],car:'kaze',best:0};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.owned))save=Object.assign(save,s);}catch(e){}
+/* 2026-12-05: four bays changed car (the repeat EVO38s went). Whoever owned one owns the car that took its bay, with the colour, decal, wheels and parts they had on it. */
+{const MOVED={akane:'corsa',ran:'denki',shiro:'hayate',kuro:'destrier'},mv=id=>MOVED[id]||id;if(save.owned.some(id=>MOVED[id])||MOVED[save.car]){save.owned=[...new Set(save.owned.map(mv))];save.car=mv(save.car);
+  for(const k of ['look','fit'])if(save[k]&&typeof save[k]==='object')for(const id in MOVED)if(save[k][id]!==undefined){if(save[k][MOVED[id]]===undefined)save[k][MOVED[id]]=save[k][id];delete save[k][id];}}}
 save.owned=save.owned.filter(id=>CARS.some(c=>c.id===id));if(!save.owned.includes('kaze'))save.owned.unshift('kaze');if(!CARS.some(c=>c.id===save.car))save.car='kaze';   // cars that no longer exist drop out of old saves
 /* store(): every change to the save goes through here. save.t = when it was last written and save.mine = "someone has played on this save" (set once the
    game has started, so a save that was only ever created is not mistaken for progress) are what the account sync in 01b-cloud.js compares. */
@@ -2559,10 +2569,23 @@ const Car=(function(){
     ,/* found by direct download, 2026-12-04 ("more cars"): the Ferrari 458 that the F40 once replaced is back (its kit is f458, above), and two models by Karol Miklas */
     datsun:{file:'datsun.glb',exhaust:[.38,.3,-2.3],rules:[[/^paint$/,'paint'],[/^glass$/,'glass'],[/^red_glass$/,'tail'],[/^orange_glass$/,'amber'],[/^headlights$/,'head'],[/^tire$/,'rubber'],[/^chrome$/,'chrome'],[/^alloy$/,'metal'],[/^black_paint$/,'dark2'],[/./,'dark']]},
     p911:{file:'p911.glb',exhaust:[0,.33,-2.3],rules:[[/^paint$/,'paint'],[/^window$/,'glass'],[/^glass$/,'lens'],[/lights_rear/,'tail'],[/lights_front|^lights$/,'head'],[/^rubber$/,'rubber'],[/^silver$/,'chrome'],[/^Material\.001$/,'accent'],[/./,'dark']]}
+    ,/* the player's downloads of 2026-12-05: four took the bays of the repeat EVO38s, two are extra. The 512 BB's materials all share one name with a number on the end. */
+    lexus:{file:'lexus.glb',exhaust:[0,.3,-2.2],rules:[[/BEVcarpaint/,'paint'],[/BEVglassglass|BEVphong2SG1/,'glass'],[/BEVphong3SG1|lexus_lights_rear/,'tail'],[/lexus_lights_front/,'head'],[/BEVtires/,'rubber'],[/BEVphong1SG1/,'metal'],[/BEVcalipers/,'accent'],[/BEVrims/,'dark2'],[/./,'dark']]},
+    destrier:{file:'destrier.glb',exhaust:[0,.5,-2.0],rules:[[/^car_paint/,'paint'],[/^Material\.002$/,'glass'],[/^Material\.003$/,'lens'],[/^Material\.001$/,'tail'],[/^Material\.005$/,'head'],[/^Material(\.006)?$/,'chrome'],[/^Material\.007$/,'metal'],[/^carbon$/,'dark2'],
+      [/^tyre$/,'rubber'],[/^rim\.001$/,'chrome'],[/^material$/,'dark2'],[/^disk$/,'metal'],[/^brake_cal$/,'accent'],[/./,'dark']]},
+    lm55:{file:'lm55.glb',exhaust:[0,.18,-2.14],rules:[[/^carpaint$/,'paint'],[/^windowglass$/,'glass'],[/^clearglass$/,'lens'],[/^red$/,'tail'],[/^white$/,'head'],[/^tyre$/,'rubber'],[/^(chrome|mirror|rimcrome)$/,'chrome'],[/^(mattemetal|brakedisk|rim)$/,'metal'],
+      [/^(carpaintcarbono|carbon|rim_second)$/,'dark2'],[/^(caliper|red2)$/,'accent'],[/./,'dark']]},
+    huayra:{file:'huayra.glb',exhaust:[0,.66,-2.42],rules:[[/Paint_Material/,'paint'],[/Window_Material|^window glass$|^rear glass$/,'glass'],[/^rear light ring 001$/,'lens'],[/^RED_GLASS$|^rear light ring 002$|^rear light shell/,'tail'],[/LightA_Material/,'chrome'],[/^lunzi_/,'rubber'],
+      [/Wheel1A_3D|^rim iron inside$/,'chrome'],[/^rim_inside$/,'dark2'],[/Callipers/,'accent'],[/EngineA/,'metal'],[/Carbon1M|Coloured_Material/,'dark2'],[/./,'dark']]},
+    f512:{file:'f512.glb',exhaust:[.3,.16,-2.3],rules:[[/doorcardrf_a$/,'paint'],[/_a_7$/,'glass'],[/_a_4$/,'tail'],[/_a_(9|45)$/,'head'],[/_a_61$/,'rubber'],[/_a_(57|12|8)$/,'chrome'],[/_a_(0|60|35|39|40|21|58|59|62|6)$/,'metal'],[/_a_10$/,'accent'],
+      [/_a_(1|38)$/,'dark2'],[/./,'dark']]},
+    sp3:{file:'sp3.glb',exhaust:[0,.56,-2.2],rules:[[/^Carpaint$/,'paint'],[/^window$/,'glass'],[/^sp3_lamps_rear$/,'tail'],[/^(Glass|sp3_lamps_front)$/,'lens'],[/^TYRE$/,'rubber'],[/^(Alloy_Silver|Chrome|Mirror|Exhaust|material)$/,'chrome'],[/^Caliper$/,'accent'],
+      [/^(DISC|Metal_Brushed|Chrome_Engine)$/,'metal'],[/^(Carbon_EXT|Black_GLoss|Carbon_Int)$/,'dark2'],[/^(Seat_[12]|Chrome_Red)$/,'trim'],[/./,'dark']]}
   };
   /* the driver's eye for the steering-wheel camera, per model, in the model's own metres: [x (+ = the car's left), y above the ground, z ahead of the middle].
      Found by looking: each model has its seat, wheel and dashboard somewhere else, and some are right-hand drive. */
-  const EYES={kimera:[.37,.98,-.03],r34:[-.35,1.08,-.12],f40:[.3,.9,-.05],concept:[0,1.01,.22],urus:[.38,1.27,.15],gtr:[-.38,1.12,-.06],gt3r:[.33,.9,-.1],countach:[.36,.86,.22],datsun:[-.36,1.12,-.1],p911:[.37,1.08,-.05],f458:[.38,1.02,.02]};
+  const EYES={kimera:[.37,.98,-.03],r34:[-.35,1.08,-.12],f40:[.3,.9,-.05],concept:[0,1.01,.22],urus:[.38,1.27,.15],gtr:[-.38,1.12,-.06],gt3r:[.33,.9,-.1],countach:[.36,.86,.22],datsun:[-.36,1.12,-.1],p911:[.37,1.08,-.05],f458:[.38,1.02,.02],
+    lexus:[.39,.93,-.6],destrier:[.36,.86,.15],lm55:[-.1,.73,.32],huayra:[.33,.95,.02],f512:[.26,.92,.03],sp3:[-.33,.93,.08]};      // the Lexus sits far back behind a long bonnet; the LM55 and the SP3 are right-hand drive
   const kitId=spec=>spec.model==='hover'?null:(KITS[spec.model]?spec.model:'kimera');
   const lin=hex=>new THREE.Color(hex).convertSRGBToLinear();
   const kits={};                                               // id -> {lods}|null once loaded (undefined while loading)
@@ -2697,7 +2720,7 @@ const Car=(function(){
      along the car (metres ahead of the middle of the wheelbase), or 'roof' = the highest point of the cabin; a vertical line dropped through the body's triangles there
      gives the height, and the heights just ahead and behind give the slope the part leans with. The pieces are baked in the car's own space, so the painted ones take
      the paint, its finish and the decal like any other panel. Front-engined cars carry it on the bonnet, the others on the roof (the open 458 on its engine cover). */
-  const INTAKE_AT={kimera:'roof',r34:1.18,f40:'roof',concept:1.8,urus:1.3,gtr:1.2,gt3r:'roof',countach:'roof',datsun:1.2,p911:'roof',f458:-1.25},IM={};
+  const INTAKE_AT={kimera:'roof',r34:1.18,f40:'roof',concept:1.8,urus:1.3,gtr:1.2,gt3r:'roof',countach:'roof',datsun:1.2,p911:'roof',f458:-1.25,lexus:1.5,destrier:'roof',lm55:'roof',huayra:'roof',f512:'roof',sp3:'roof'},IM={};
   function topAt(meshes,x,z){let best=-1e9;for(const m of meshes){const ge=m.geometry,P=ge.attributes.position,I=ge.index,n=I?I.count:P.count;if(!ge.boundingBox)ge.computeBoundingBox();const bb=ge.boundingBox;if(x<bb.min.x||x>bb.max.x||z<bb.min.z||z>bb.max.z)continue;
       for(let i=0;i<n;i+=3){const a=I?I.getX(i):i,b=I?I.getX(i+1):i+1,c=I?I.getX(i+2):i+2,ax=P.getX(a)-x,az=P.getZ(a)-z,bx=P.getX(b)-x,bz=P.getZ(b)-z,cx=P.getX(c)-x,cz=P.getZ(c)-z;
         const d1=ax*bz-az*bx,d2=bx*cz-bz*cx,d3=cx*az-cz*ax;if((d1<0||d2<0||d3<0)&&(d1>0||d2>0||d3>0))continue;const s=d1+d2+d3;if(Math.abs(s)<1e-10)continue;
@@ -2737,7 +2760,8 @@ const Car=(function(){
      cowl = [z, y] of the foot of the windscreen, where the dashboard ends; half = half the cabin's width there; floor = how far down the dashboard reaches;
      screen = a display in the middle of the dashboard (left out of the 1972 car); cut = the model's own filler behind the glass: a flat plate at window-sill
      height, part of a larger mesh, that would bury the wheel. Its triangles (flat, inside the box x, y, z) are left out while the view is in use. */
-  const CABINS={urus:{cowl:[1.16,1.08],half:.8,floor:.45,screen:true,cut:{x:.9,y:[.9,1.14],z:[-1.6,1.12]}},datsun:{cowl:[.75,.84],half:.68,floor:.3,screen:false},p911:{cowl:[.86,.87],half:.76,floor:.3,screen:true}};
+  const CABINS={urus:{cowl:[1.16,1.08],half:.8,floor:.45,screen:true,cut:{x:.9,y:[.9,1.14],z:[-1.6,1.12]}},datsun:{cowl:[.75,.84],half:.68,floor:.3,screen:false},p911:{cowl:[.86,.87],half:.76,floor:.3,screen:true},
+    destrier:{cowl:[1.0,.68],half:.72,floor:.3,screen:true}};      // the Destrier (2026-12-05) is a shell: black glass and nothing behind it
   let cabM=null;
   function cabMats(){if(cabM)return cabM;const S=o=>new THREE.MeshStandardMaterial(o),C=(r,g,b)=>new THREE.Color(r,g,b);
     const dial=canvasTex(512,256,(c,w,h)=>{c.fillStyle='#07070a';c.fillRect(0,0,w,h);
@@ -2764,7 +2788,10 @@ const Car=(function(){
   const WHEELS={kimera:{c:[.36,.757,.357],a:[.003,-.353,.936],r:.2,ax:[-.04,.06,.12]},r34:{c:[-.351,.817,.284],a:[0,-.372,.928],r:.195,ax:[-.04,.055,.09]},
     f40:{c:[.325,.634,.468],a:[.001,-.481,.876],r:.195,ax:[-.04,.06,.1]},concept:{c:[-.003,.657,.849],a:[-.01,-.343,.939],r:.195,ax:[-.04,.07,.1]},
     gtr:{c:[-.37,.89,.2],a:[0,-.311,.951],r:.2,ax:[-.05,.11,.12]},gt3r:{c:[.302,.721,.153],a:[-.001,-.179,.984],r:.17,ax:[-.04,.065,.1]},
-    countach:{c:[.331,.653,.514],a:[0,-.291,.957],r:.18,ax:[-.04,.05,.08]},f458:{c:[.343,.799,.516],a:[0,-.36,.933],r:.2,ax:[-.03,.075,.09]}};
+    countach:{c:[.331,.653,.514],a:[0,-.291,.957],r:.18,ax:[-.04,.05,.08]},f458:{c:[.343,.799,.516],a:[0,-.36,.933],r:.2,ax:[-.03,.075,.09]},
+    /* 2026-12-05 */
+    f512:{c:[.258,.685,.423],a:[0,-.306,.952],r:.19,ax:[-.04,.06,.1]},lexus:{c:[.391,.744,-.154],a:[0,-.265,.964],r:.185,ax:[-.05,.06,.1]},lm55:{c:[-.098,.524,.771],a:[0,-.233,.972],r:.15,ax:[-.04,.05,.08]},
+    huayra:{c:[.327,.693,.548],a:[0,-.298,.955],r:.18,ax:[-.05,.06,.1]},sp3:{c:[-.326,.719,.525],a:[0,-.33,.944],r:.19,ax:[-.05,.06,.1]}};
   function splitWheel(meshes,W){const al=Math.hypot(W.a[0],W.a[1],W.a[2]),A=W.a.map(v=>v/al),C=W.c,RS=(W.r+.13)*(W.r+.13),out=[];
     for(const m of meshes){const geo=m.geometry,p=geo.attributes.position;if(!p||m.material.transparent)continue;const n=geo.index?geo.index.count:p.count,ix=k=>geo.index?geo.index.getX(k):k;
       const near=v=>{const dx=p.getX(v)-C[0],dy=p.getY(v)-C[1],dz=p.getZ(v)-C[2];return dx*dx+dy*dy+dz*dz<RS;};
@@ -5284,6 +5311,12 @@ const ENGINES={
   datsun:{cyl:6,red:7000,idle:900,rough:.1,bright:1.1,turbo:0,pops:.4,f1:320,f2:1400,vol:1,rasp:1.5},
   p911:{cyl:6,red:7500,idle:900,rough:.06,bright:1,turbo:.5,pops:.5,f1:380,f2:1600,vol:1},
   f458:{cyl:8,red:9000,idle:1000,rough:.04,bright:1,turbo:0,pops:.7,f1:440,f2:2100,vol:1},
+  lexus:{ev:1,cyl:1,red:1,idle:0,rough:0,bright:1.55,turbo:0,pops:0,f1:560,f2:2700,vol:.8},
+  destrier:{cyl:16,red:6700,idle:750,rough:.05,burble:.3,bright:1.3,turbo:.95,pops:.4,f1:210,f2:900,vol:1.08},
+  lm55:{cyl:4,red:9400,idle:1400,rough:.1,bright:.95,turbo:.7,pops:.9,f1:460,f2:2100,vol:1,rasp:1.3},
+  huayra:{cyl:12,red:6800,idle:900,rough:.04,bright:1.2,turbo:.85,pops:.5,f1:300,f2:1350,vol:1},
+  f512:{cyl:12,red:7700,idle:1100,rough:.06,bright:1.05,turbo:0,pops:.6,f1:400,f2:1800,vol:1,rasp:1.2},
+  sp3:{cyl:12,red:9500,idle:1000,rough:.03,bright:.98,turbo:0,pops:.5,f1:430,f2:2000,vol:1},
   hover:{cyl:3,red:6000,idle:1500,rough:.3,bright:1.3,turbo:0,pops:0,f1:300,f2:1200,vol:.5}};
 /* what each tier of Intake does to the sound: gain and pitch of the induction roar, its sharpness (q), ram = air rush with speed, turbo = whistle and blow-off (flutter: the
    stuttering kind), sc = supercharger whine, howl = turbine howl on the road, jet = louder thrusters in the air */

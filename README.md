@@ -20,5 +20,9 @@ A personal, non-commercial project. This folder is the built game: `index.html` 
 - “Car Concept” © 2024 Darmstadt Graphics Group, Khronos glTF Sample Assets (CC BY 4.0)
 - “1972 Datsun 240K GT” and “Porsche 911 Carrera 4S” by Karol Miklas (CC BY-SA 4.0)
 - “Ferrari 458 Italia” by vicent091036
+- “2021 Lexus BEV Sport Concept” by Ddiaz Design (CC BY-NC-SA 4.0)
+- “Bugatti Destrier” by let’s not care abt it (CC BY 4.0)
+- “1979 Ferrari 512 BB LM” by vecarz (CC BY-NC 4.0)
+- “Mazda LM55 Vision”, “Pagani Huayra Codalunga” and “Ferrari Daytona SP3” (vecarz.com)
 - skyline buildings: “City pack 3” by Pasha (Sketchfab Standard) and the “futuristic-city” pack
 - CARLA map: road network “TownBig” from the CARLA simulator (MIT). Workshop props from Poly Haven (CC0). Personal, non-commercial project.
