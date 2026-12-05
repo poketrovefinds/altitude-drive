@@ -516,7 +516,7 @@ button.cell.locked:hover .pic{filter:none}
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 4, 2026, 9:40 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 4, 2026, 10:20 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -2200,7 +2200,7 @@ const beams=[];
    Districts job: when the Hong Kong kit is there (HK.active), the Loader task 'Deck' at the end of this part gives the expressway a
    structure seen from the street and from the air: a concrete box girder with cantilevered wings and an edge fascia under the road
    ribbon, and a pier cap on every pillar (all on Core.MAIN_LAYER). Without the kit nothing is added: the fallback world is unchanged. */
-const gates=[];
+const gates=[],PIERS={n:0,moved:0,dropped:0,was:[]};      // PIERS: how many support columns stand, and how many had to move or go because another part of the track runs below (see pierClear)
 (function roads(){const w0=world.children.length;
   const lane=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);g.fillStyle='#ffe9f4';for(let i=1;i<5;i++){g.fillRect(i*w/5-2,0,4,h*.45);g.fillRect(i*w/5-2,h*.72-1,4,3);}});      // the dashes and the reflector studs glow a little
   lane.wrapT=THREE.RepeatWrapping;
@@ -2252,6 +2252,16 @@ const gates=[];
   wallTex.wrapS=THREE.RepeatWrapping;wallTex.anisotropy=16;
   const wallM=new THREE.MeshStandardMaterial({map:wallTex,roughness:.85,metalness:0,side:THREE.DoubleSide});
   const railL=new THREE.MeshBasicMaterial({color:hdr(0xff4fa3,3),side:THREE.DoubleSide}),railR=new THREE.MeshBasicMaterial({color:hdr(0x6ff3ff,2.6),side:THREE.DoubleSide});
+  /* A support column runs from the ground up to its own deck, so wherever another part of the track passes underneath (the lap crossing itself, a road
+     under a rooftop road, a sky lane dipping below a deck) it would stand in the middle of that road or lane. pierClear(j) says whether the column under
+     track point j misses every other part of the lap: the driving width of a road, the full flying box of a sky lane, plus the column's own radius.
+     A column that does not is slid along its deck to the nearest clear spot, or left out. (Nothing else checks this: everything built here is marked
+     as meant-to-be-there for the obstruction check, tools/corridor.mjs.) */
+  const pierClear=j=>{const x=T.px[j],y=T.py[j],z=T.pz[j];
+    for(let m=0;m<N;m++){const dm=Math.abs(m-j);if(Math.min(dm,N-dm)<45)continue;      /* its own deck */
+      const a=T.air[m],hw=ROAD_HW+(AIR_HW-ROAD_HW)*a+5.5,dx=T.px[m]-x,dz=T.pz[m]-z;if(dx*dx+dz*dz>hw*hw)continue;
+      if(y>T.py[m]-AIR_HY*a-3)return false;}
+    return true;};
   const pil=[],hkRuns=[],hkPil=[];let i=0;while(i<N&&T.air[i]<.85)i++;      // start scanning from inside an air stretch
   for(let n=0;n<N;){while(n<N&&T.air[(i+n)%N]>=.85)n++;if(n>=N)break;const a=n;while(n<N&&T.air[(i+n)%N]<.85)n++;
     const pos=[],uv=[],idx=[],pl=[],pr=[],wl=[],wr=[],wu=[],wv=[];
@@ -2260,7 +2270,8 @@ const gates=[];
       wl.push(x-T.rx[j]*hw,y,z-T.rz[j]*hw,x-T.rx[j]*hw,y+1.25,z-T.rz[j]*hw);wr.push(x+T.rx[j]*hw,y,z+T.rz[j]*hw,x+T.rx[j]*hw,y+1.25,z+T.rz[j]*hw);wu.push((k-a)*DS/13,0,(k-a)*DS/13,1);wv.push(-(k-a)*DS/13,0,-(k-a)*DS/13,1);
       pl.push(x-T.rx[j]*hw,y+1.25,z-T.rz[j]*hw,x-T.rx[j]*hw,y+1.42,z-T.rz[j]*hw);pr.push(x+T.rx[j]*hw,y+1.25,z+T.rz[j]*hw,x+T.rx[j]*hw,y+1.42,z+T.rz[j]*hw);
       if(k>a){const b=(k-a)*2;idx.push(b-2,b-1,b,b-1,b+1,b);}
-      if((k-a)%22===8){pil.push(x,y,z);hkPil.push(j);}}
+      if((k-a)%22===8){let q=-1;for(const d of [0,3,-3,6,-6,9,-9]){const kk=k+d;if(kk<a||kk>=n)continue;const jj=(i+kk)%N;if(pierClear(jj)){q=jj;if(d)PIERS.moved++;break;}}
+        if(q!==j)PIERS.was.push([Math.round(x),Math.round(y),Math.round(z),j*DS]);if(q<0){PIERS.dropped++;}else{PIERS.n++;pil.push(T.px[q],T.py[q],T.pz[q]);hkPil.push(q);}}}
     const mk=(p,m,u)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));if(u)g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex(idx);g.computeVertexNormals();const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.receiveShadow=!!u;world.add(o);};
     mk(pos,mat,uv);mk(wl,wallM,wu);mk(wr,wallM,wv);mk(pl,railL);mk(pr,railR);hkRuns.push([i+a,n-a]);}
   const pm=new THREE.InstancedMesh(new THREE.CylinderGeometry(2.4,3,1,8),new THREE.MeshStandardMaterial({color:0x8a8680,roughness:.9,metalness:0}),pil.length/3),o=new THREE.Object3D();
@@ -2742,8 +2753,40 @@ const Car=(function(){
     return cabM={dash:S({color:C(.034,.034,.04),roughness:.74,metalness:.05,envMapIntensity:.3}),pad:S({color:C(.02,.02,.024),roughness:.5,metalness:.1,envMapIntensity:.45,side:THREE.DoubleSide}),
       rim:S({color:C(.018,.018,.02),roughness:.4,metalness:.1,envMapIntensity:.6}),metal:S({color:C(.42,.42,.45),roughness:.32,metalness:.9}),
       dial:new THREE.MeshBasicMaterial({map:dial,color:C(.85,.85,.85)}),screen:new THREE.MeshBasicMaterial({map:screen,color:C(.7,.7,.7)})};}
-  function fitCabin(g){const u=g.userData,cfg=CABINS[u.kid],E=u.eye;if(u.cabin!==undefined)return;if(!cfg||!E||!u.body){u.cabin=null;return;}
-    const M=cabMats(),grp=new THREE.Group(),HALF=Math.PI/2;
+  /* ---- the models' own steering wheels ----
+     Eight models have a real cabin, and in each the steering wheel is welded into the cabin's meshes, so it cannot turn as it is. WHEELS says where each
+     one is (measured with __sora.findWheel in 17b-debug.js): c = the middle of the rim, a = the wheel's axis pointing away from the driver (forwards and
+     down the column), r = the rim's outer radius plus a little, ax = how far along the axis a piece may reach and still be part of the wheel:
+     [towards the driver, away from the driver, away from the driver for pieces within 7 cm of the axis (the boss and horn sit deeper than the rim)].
+     splitWheel finds the pieces: the meshes fall apart into connected pieces, and a piece belongs to the wheel when all of it lies inside that shape.
+     Stalks, the column shroud, the dials and the driver's hands all reach outside it and stay where they are. The triangles are not copied: the wheel
+     and the rest of the mesh are two index lists over the same vertex data. */
+  const WHEELS={kimera:{c:[.36,.757,.357],a:[.003,-.353,.936],r:.2,ax:[-.04,.06,.12]},r34:{c:[-.351,.817,.284],a:[0,-.372,.928],r:.195,ax:[-.04,.055,.09]},
+    f40:{c:[.325,.634,.468],a:[.001,-.481,.876],r:.195,ax:[-.04,.06,.1]},concept:{c:[-.003,.657,.849],a:[-.01,-.343,.939],r:.195,ax:[-.04,.07,.1]},
+    gtr:{c:[-.37,.89,.2],a:[0,-.311,.951],r:.2,ax:[-.05,.11,.12]},gt3r:{c:[.302,.721,.153],a:[-.001,-.179,.984],r:.17,ax:[-.04,.065,.1]},
+    countach:{c:[.331,.653,.514],a:[0,-.291,.957],r:.18,ax:[-.04,.05,.08]},f458:{c:[.343,.799,.516],a:[0,-.36,.933],r:.2,ax:[-.03,.075,.09]}};
+  function splitWheel(meshes,W){const al=Math.hypot(W.a[0],W.a[1],W.a[2]),A=W.a.map(v=>v/al),C=W.c,RS=(W.r+.13)*(W.r+.13),out=[];
+    for(const m of meshes){const geo=m.geometry,p=geo.attributes.position;if(!p||m.material.transparent)continue;const n=geo.index?geo.index.count:p.count,ix=k=>geo.index?geo.index.getX(k):k;
+      const near=v=>{const dx=p.getX(v)-C[0],dy=p.getY(v)-C[1],dz=p.getZ(v)-C[2];return dx*dx+dy*dy+dz*dz<RS;};
+      /* points that share a place count as one (the meshes have seams), so "connected" follows the surface, not the vertex list */
+      const id=new Map(),par=[],rr=[],ah=[],open=[],tris=[];
+      const key=v=>{const x=p.getX(v),y=p.getY(v),z=p.getZ(v),k=Math.round(x*2000)+','+Math.round(y*2000)+','+Math.round(z*2000);let q=id.get(k);
+        if(q===undefined){q=par.length;id.set(k,q);par.push(q);open.push(false);const dx=x-C[0],dy=y-C[1],dz=z-C[2],h=dx*A[0]+dy*A[1]+dz*A[2];ah.push(h);rr.push(Math.hypot(dx-h*A[0],dy-h*A[1],dz-h*A[2]));}return q;};
+      const find=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x];}return x;};
+      for(let t=0;t<n;t+=3){const a=ix(t),b=ix(t+1),d=ix(t+2),ia=near(a),ib=near(b),idd=near(d),k=ia+ib+idd;if(!k)continue;
+        if(k<3){if(ia)open[key(a)]=true;if(ib)open[key(b)]=true;if(idd)open[key(d)]=true;continue;}      /* a triangle that leaves the ball: its piece is not the wheel */
+        const r0=find(key(a));par[find(key(b))]=r0;par[find(key(d))]=r0;tris.push(t);}
+      if(!tris.length)continue;
+      const agg=new Map();for(let q=0;q<par.length;q++){const r=find(q);let c=agg.get(r);if(!c)agg.set(r,c={rr:0,a0:9,a1:-9,open:false});if(rr[q]>c.rr)c.rr=rr[q];if(ah[q]<c.a0)c.a0=ah[q];if(ah[q]>c.a1)c.a1=ah[q];if(open[q])c.open=true;}
+      for(const c of agg.values())c.ok=!c.open&&c.rr<=W.r&&c.a0>=W.ax[0]&&c.a1<=(c.rr<=.07?W.ax[2]:W.ax[1]);
+      const take=new Set();for(const t of tris)if(agg.get(find(key(ix(t)))).ok)take.add(t);if(!take.size)continue;
+      const keepI=[],takeI=[];for(let t=0;t<n;t+=3)(take.has(t)?takeI:keepI).push(ix(t),ix(t+1),ix(t+2));
+      const share=list=>{const g2=new THREE.BufferGeometry();for(const k in geo.attributes)g2.setAttribute(k,geo.attributes[k]);g2.setIndex(list);g2.boundingBox=geo.boundingBox;g2.boundingSphere=geo.boundingSphere;return g2;};
+      out.push({m,geo,rest:share(keepI),wheel:share(takeI),n:take.size});}
+    return {parts:out,A,C};}
+  function fitCabin(g){const u=g.userData,cfg=CABINS[u.kid],W=WHEELS[u.kid],E=u.eye;if(u.cabin!==undefined)return;if(!E||!u.body){u.cabin=null;return;}
+    const grp=new THREE.Group(),HALF=Math.PI/2;u.cabSwap=[];
+    if(cfg){const M=cabMats();
     const add=(geo,mat,x,y,z,par)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);(par||grp).add(m);if(u.layer!=null)m.layers.set(u.layer);return m;};
     const wz=E[2]+.46,wy=E[1]-.24,zf=wz+.17,zb=cfg.cowl[0],top=cfg.cowl[1],H=top-cfg.floor;
     add(new THREE.BoxGeometry(cfg.half*2,H,zb-zf),M.dash,0,cfg.floor+H/2,(zb+zf)/2);                                   // the dashboard itself, down to the floor
@@ -2759,7 +2802,13 @@ const Car=(function(){
     add(new THREE.BoxGeometry(.165,.034,.014),M.rim,-.088,0,.004,spin);add(new THREE.BoxGeometry(.165,.034,.014),M.rim,.088,0,.004,spin);add(new THREE.BoxGeometry(.036,.165,.014),M.rim,0,-.088,.004,spin);
     add(new THREE.CylinderGeometry(.056,.06,.04,22),M.rim,0,0,.012,spin).rotation.x=HALF;
     add(new THREE.CircleGeometry(.021,20),M.metal,0,0,-.0085,spin).rotation.y=Math.PI;
-    grp.visible=false;u.body.add(grp);u.cabin=grp;u.cabWheel=spin;if(cfg.cut)u.cabSwap=cutPlate((u.bodyMeshes||[]).filter(m=>m.material!==u.paintMat),cfg.cut);}      /* never the painted panels: the bonnet is flat too */
+      u.cabWheel=spin;if(cfg.cut)u.cabSwap=cutPlate((u.bodyMeshes||[]).filter(m=>m.material!==u.paintMat),cfg.cut);}      /* never the painted panels: the bonnet is flat too */
+    else if(W){const sw=splitWheel(u.bodyMeshes||[],W);
+      if(sw.parts.length){const base=new THREE.Group(),spin=new THREE.Group();base.position.set(sw.C[0],sw.C[1],sw.C[2]);base.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),new THREE.Vector3(sw.A[0],sw.A[1],sw.A[2]));base.add(spin);base.updateMatrix();
+        const back=base.matrix.clone().invert();      /* each piece hangs under "spin" with the pivot's own placing undone, so at rest it sits exactly where the model has it */
+        for(const pt of sw.parts){const w=new THREE.Mesh(pt.wheel,pt.m.material);w.matrixAutoUpdate=false;w.matrix.copy(back);w.frustumCulled=false;w.castShadow=pt.m.castShadow;w.renderOrder=pt.m.renderOrder;w.layers.mask=pt.m.layers.mask;spin.add(w);u.cabSwap.push([pt.m,pt.geo,pt.rest,pt.n]);}
+        grp.add(base);u.cabWheel=spin;}}
+    grp.visible=false;u.body.add(grp);u.cabin=grp;}
   /* [mesh, its geometry, the same geometry without the flat triangles inside the box] for every mesh that has such triangles; the copy shares the vertex data */
   function cutPlate(meshes,c){const out=[];for(const m of meshes){const g=m.geometry,p=g.attributes.position;if(!p||m.material.transparent)continue;const n=g.index?g.index.count:p.count,ix=i=>g.index?g.index.getX(i):i,keep=[];let cut=0;
       const inb=i=>{const x=p.getX(i),y=p.getY(i),z=p.getZ(i);return Math.abs(x)<=c.x&&y>=c.y[0]&&y<=c.y[1]&&z>=c.z[0]&&z<=c.z[1];};
@@ -2768,9 +2817,10 @@ const Car=(function(){
         if(drop)cut++;else keep.push(a,b,d);}
       if(cut){const alt=new THREE.BufferGeometry();for(const k in g.attributes)alt.setAttribute(k,g.attributes[k]);alt.setIndex(keep);alt.boundingBox=g.boundingBox;alt.boundingSphere=g.boundingSphere;out.push([m,g,alt,cut]);}}
     return out;}
-  /* called every frame for the player's car: on = the steering-wheel view is in use */
-  function cabin(g,on){const u=g.userData;if(on&&u.cabin===undefined)fitCabin(g);if(u.cabin&&u.cabin.visible!==on){u.cabin.visible=on;if(u.cabSwap)for(const s of u.cabSwap)s[0].geometry=on?s[2]:s[1];}}
-
+  /* called every frame for the player's car: on = the steering-wheel view is in use. The upgrade intake is taken off the car for that view:
+     on the bonnet it stands right over the road (a row of stacks, a blower). */
+  function cabin(g,on){const u=g.userData;if(on&&u.cabin===undefined)fitCabin(g);if(u.intakeObj&&u.intakeObj.visible===on)u.intakeObj.visible=!on;
+    if(!!u.cabOn===on)return;u.cabOn=on;if(u.cabin)u.cabin.visible=on;if(u.cabSwap)for(const sw of u.cabSwap)sw[0].geometry=on?sw[2]:sw[1];}
   function materialsFor(spec,env,kid){const own={};
     own.paint=new THREE.MeshPhysicalMaterial(Object.assign({color:lin(spec.paint),envMapIntensity:1.05},FIN[spec.finish]||FIN.metal));
     own.oempaint=own.paint;decalize(own.paint);
@@ -2823,7 +2873,7 @@ const Car=(function(){
       const lit=ss(.55,1,f);glow.opacity=.5*lit;ringM.opacity=lit;                 // the pads light up once the wheels are nearly flat
       fl.visible=air>.04;fl.scale.x=fl.scale.z=fl.scale.x*Math.min(1,fl.scale.y*.7);     // a short flame is also a thin one (the game has just set its length)
       const k=Math.min(1,dt*7);roll+=(psi*.11*on-roll)*k;pitch+=((st.brake?.022:0)-pitch)*k;body.rotation.z=roll;body.rotation.x=pitch;
-      if(g.userData.cabWheel)g.userData.cabWheel.rotation.z=-roll/.11*2.6;      /* the built steering wheel (fitCabin) follows the front wheels */
+      if(g.userData.cabWheel)g.userData.cabWheel.rotation.z=g.userData.cabTurn!==undefined?g.userData.cabTurn:-roll/.11*2.6;      /* the steering wheel (fitCabin) follows the front wheels; cabTurn = a fixed angle, for test pictures */
       M.own.glassred.emissiveIntensity=st.brake?7:2.4;M.own.light_tail.emissiveIntensity=st.brake?4.5:1.6;M.own.light_brake.emissiveIntensity=st.brake?8:.3;};
     g.userData.update(0,{v:0,psi:0,air:0,brake:false});try{buildIntake(g);}catch(e){console.error('Car intake: '+(e&&e.stack||e));}}
   function fillLegacy(job){const {g,spec,env,opt}=job,old=buildLegacyCar(spec,env);old.scale.setScalar(opt.legacyScale||1);g.add(old);
@@ -2856,7 +2906,7 @@ const Car=(function(){
     add('car-air-below',()=>{at(1500,250);cam(3,-4,4,0,.6,45);});
     add('car-rivals',()=>{at(300,60,5);const p=P();api.cam({s:p.s+18,back:0,up:2.2,side:0,ahead:40,lookSide:0,lookUp:.8,fov:55});});
   });
-  return {SCALE,ready,build,setLook,setIntake,EYES,CABINS,cabin};
+  return {SCALE,ready,build,setLook,setIntake,EYES,CABINS,WHEELS,cabin};
 })();
 function buildCar(spec,env,opt){return Car.build(spec,env,opt);}
 /* ---------- locker room: an open rooftop bay at sunset ---------- */
@@ -5901,6 +5951,36 @@ const DBG=(function(){
     /** meshes (= draws per pass) in the player's car and in each rival */
     carDraws(){const n=g=>{let k=0,mats=new Set();if(!g)return '-';g.traverse(o=>{if(o.isMesh&&o.visible){k++;mats.add(o.material.uuid);}});return k+'/'+mats.size;};return {player:n(player.g),rivals:rivals.map(r=>r.name+' '+n(r.g))};},
     /** camera view: 0 chase, 1 far chase, 2 bumper, 3 first person, 4 top-down */
+    /** support columns under the roads: how many stand, how many were moved or left out because the track runs below them, and where those were [x, deck height, z, s] */
+    piers(){return PIERS;},
+    /** look for a steering wheel in show car i near the point at (model metres): the connected pieces of the body meshes that lie wholly within rad of it,
+        each with its middle, its flattest direction (the wheel's axis if it is a rim) and how ring-like it is (rstd/rmean small = a rim). Most ring-like first. */
+    findWheel(i,at,rad,minN,ref){const g=showCars[i],out=[],R2=(rad||.3)*(rad||.3);
+      const eig=C=>{const V=[[1,0,0],[0,1,0],[0,0,1]],A=C.map(r=>r.slice());for(let sw=0;sw<24;sw++)for(const [p,q] of [[0,1],[0,2],[1,2]]){if(Math.abs(A[p][q])<1e-14)continue;const th=.5*Math.atan2(2*A[p][q],A[q][q]-A[p][p]),c=Math.cos(th),sn=Math.sin(th);
+          for(let k=0;k<3;k++){const x=A[k][p],y=A[k][q];A[k][p]=c*x-sn*y;A[k][q]=sn*x+c*y;}for(let k=0;k<3;k++){const x=A[p][k],y=A[q][k];A[p][k]=c*x-sn*y;A[q][k]=sn*x+c*y;}for(let k=0;k<3;k++){const x=V[k][p],y=V[k][q];V[k][p]=c*x-sn*y;V[k][q]=sn*x+c*y;}}
+        return {val:[A[0][0],A[1][1],A[2][2]],vec:V};};
+      for(const m of g.userData.bodyMeshes){const geo=m.geometry,p=geo.attributes.position,n=geo.index?geo.index.count:p.count,ix=k=>geo.index?geo.index.getX(k):k;
+        const near=v=>{const dx=p.getX(v)-at[0],dy=p.getY(v)-at[1],dz=p.getZ(v)-at[2];return dx*dx+dy*dy+dz*dz<R2;};
+        const id=new Map(),par=[],pts=[],open=[];const key=v=>{const k=Math.round(p.getX(v)*2000)+','+Math.round(p.getY(v)*2000)+','+Math.round(p.getZ(v)*2000);let q=id.get(k);if(q===undefined){q=par.length;id.set(k,q);par.push(q);pts.push([p.getX(v),p.getY(v),p.getZ(v)]);open.push(false);}return q;};
+        const find=x=>{while(par[x]!==x){par[x]=par[par[x]];x=par[x];}return x;};
+        for(let t=0;t<n;t+=3){const v=[ix(t),ix(t+1),ix(t+2)],inn=v.map(near),k=inn[0]+inn[1]+inn[2];if(!k)continue;if(k<3){v.forEach((x,j)=>{if(inn[j])open[key(x)]=true;});continue;}const A=find(key(v[0]));par[find(key(v[1]))]=A;par[find(key(v[2]))]=A;}
+        const comps=new Map();for(let q=0;q<par.length;q++){const r=find(q);let c=comps.get(r);if(!c)comps.set(r,c={P:[],open:false});c.P.push(pts[q]);if(open[q])c.open=true;}
+        for(const c of comps.values()){const P=c.P;if(P.length<(minN||24)||c.open)continue;const cen=[0,0,0];for(const q of P)for(let k=0;k<3;k++)cen[k]+=q[k]/P.length;
+          const C=[[0,0,0],[0,0,0],[0,0,0]];for(const q of P)for(let a=0;a<3;a++)for(let b=0;b<3;b++)C[a][b]+=(q[a]-cen[a])*(q[b]-cen[b])/P.length;
+          const e=eig(C);let mi=0;for(let k=1;k<3;k++)if(e.val[k]<e.val[mi])mi=k;let ax=[e.vec[0][mi],e.vec[1][mi],e.vec[2][mi]];if(ax[2]<0)ax=ax.map(v=>-v);
+          let rm=0,r2=0,rx=0;const rs=P.map(q=>{const d=[q[0]-cen[0],q[1]-cen[1],q[2]-cen[2]],h=d[0]*ax[0]+d[1]*ax[1]+d[2]*ax[2];return Math.hypot(d[0]-h*ax[0],d[1]-h*ax[1],d[2]-h*ax[2]);});
+          for(const r of rs){rm+=r/rs.length;rx=Math.max(rx,r);}for(const r of rs)r2+=(r-rm)*(r-rm)/rs.length;const f3=v=>+v.toFixed(3);
+          let u=Math.abs(ax[0])<.9?[1,0,0]:[0,1,0];{const h=u[0]*ax[0]+u[1]*ax[1]+u[2]*ax[2];u=u.map((v,k)=>v-h*ax[k]);const l=Math.hypot(u[0],u[1],u[2]);u=u.map(v=>v/l);}const w=[ax[1]*u[2]-ax[2]*u[1],ax[2]*u[0]-ax[0]*u[2],ax[0]*u[1]-ax[1]*u[0]];
+          let Sxx=0,Sxy=0,Syy=0,Sx=0,Sy=0,Sxz=0,Syz=0,Sz=0,cnt=0;P.forEach((q,k)=>{if(rs[k]<.75*rx)return;const d=[q[0]-cen[0],q[1]-cen[1],q[2]-cen[2]],x=d[0]*u[0]+d[1]*u[1]+d[2]*u[2],y=d[0]*w[0]+d[1]*w[1]+d[2]*w[2],z=x*x+y*y;Sxx+=x*x;Sxy+=x*y;Syy+=y*y;Sx+=x;Sy+=y;Sxz+=x*z;Syz+=y*z;Sz+=z;cnt++;});
+          let cf=cen,rf=rx;if(cnt>8){const M=[[Sxx,Sxy,Sx],[Sxy,Syy,Sy],[Sx,Sy,cnt]],b=[-Sxz,-Syz,-Sz],det=m=>m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]),D0=det(M);
+            if(Math.abs(D0)>1e-12){const col=k=>M.map((r,j)=>r.map((v,i)=>i===k?b[j]:v)),Dx=det(col(0))/D0,Dy=det(col(1))/D0,Fz=det(col(2))/D0,cx=-Dx/2,cy=-Dy/2;cf=cen.map((v,k)=>v+cx*u[k]+cy*w[k]);rf=Math.sqrt(Math.max(0,cx*cx+cy*cy-Fz));}}
+          out.push({mat:(m.material.name||m.material.type).slice(0,26),n:P.length,c:cen.map(f3),axis:ax.map(f3),rmean:f3(rm),rstd:f3(Math.sqrt(r2)),rmax:f3(rx),thick:f3(Math.sqrt(Math.max(0,e.val[mi]))),cf:cf.map(f3),rf:f3(rf)});
+          if(ref){let rr=0,a0=9,a1=-9;for(const q of P){const d=[q[0]-ref.c[0],q[1]-ref.c[1],q[2]-ref.c[2]],h=d[0]*ref.a[0]+d[1]*ref.a[1]+d[2]*ref.a[2];rr=Math.max(rr,Math.hypot(d[0]-h*ref.a[0],d[1]-h*ref.a[1],d[2]-h*ref.a[2]));a0=Math.min(a0,h);a1=Math.max(a1,h);}Object.assign(out[out.length-1],{rr:f3(rr),a0:f3(a0),a1:f3(a1)});}}}
+      return out.sort((a,b)=>a.rstd/a.rmean-b.rstd/b.rmean);},
+    /** fit intake tier t (0-5, -1 = none) to the player's race car without touching the save */
+    intake(t){Car.setIntake(player.g,t);return t;},
+    /** hold the player's steering wheel at angle a (radians, + = clockwise for the driver); turn() lets it follow the steering again */
+    turn(a){player.g.userData.cabTurn=a;return (player.g.userData.cabSwap||[]).map(s=>[s[0].material.name||s[0].material.type,s[3]]);},
     camMode(n){roadCam2D=false;camMode=n;camK=(n===2||n===3)?1:0;return CAMS[n][0];},
     /** steering-wheel view tuning: eye(x,y,z) moves the player's eye (model metres), cab({near,glass,drop,fov}) the shared settings; both return what is in use */
     eye(x,y,z){if(x!==undefined)player.g.userData.eye=[x,y,z];const u=player.g.userData;return {kid:u.kid,eye:u.eye,dims:u.dims,cut:(u.cabSwap||[]).map(s=>[s[0].material.name||s[0].material.type,s[3]])};},
@@ -5963,12 +6043,14 @@ const DBG=(function(){
       return {tr,L:Math.round(L),t:+raceT.toFixed(1),state,lap:player.lap,rings:player.rings+'/'+rings.length,hits,walls:player.hitW,pads:player.pads+'/'+pads.length,maxKmh:Math.round(maxV*3.6),best:+lapBest.toFixed(1),info:finishInfo,rivals:rivals.map(r=>r.lap+':'+Math.round(r.s)),bumps:player.bumps,field:rivals.map(r=>r.name[0]+Object.keys(r.parts).map(st=>st[0]+r.parts[st].rar).join('')+(r.decal?'~':'')+(r.wheel?'o':'')).join(' '),rivalBoosts:rb,traffic:traffic.length,freighters:freighters.length};},
     /** is anything standing in the space the car can drive or fly through? Renders thin slices of the corridor all round the lap
         (road: the lanes up to 8 m above the deck; air: the whole flight box plus a margin) with everything that is meant to be there
-        hidden (userData.pass, see-through things). Returns [{s0,s1,air,cover,x:[min,max],y:[min,max],by:[names]}], empty = clear. */
+        hidden (userData.pass, see-through things). Returns [{s0,s1,air,cover,x:[min,max],y:[min,max],by:[names]}], empty = clear.
+        opt.all = also look at the things marked as meant-to-be-there (road furniture, support columns, gates): use it with roadOnly and margin 0,
+        since rings and gates are in the flying box on purpose and the road walls stand at its edge. opt.roadOnly = skip the sky lanes. */
     corridor(opt){opt=opt||{};const stepN=opt.step||2,W=96,H=64,rt=new THREE.WebGLRenderTarget(W,H),cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),buf=new Uint8Array(W*H*4);
       cam.layers.enableAll();const white=new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide,fog:false});
       const hidden=[],hide=o=>{if(o.visible){o.visible=false;hidden.push(o);}};
       scene.children.forEach(c=>{if(c!==world)hide(c);});
-      world.traverse(o=>{if(o===world)return;const m=Array.isArray(o.material)?o.material[0]:o.material;if(o.userData.pass||o.isPoints||o.isLine||(m&&(m.transparent||m.wireframe)))hide(o);});
+      world.traverse(o=>{if(o===world)return;const m=Array.isArray(o.material)?o.material[0]:o.material;if((o.userData.pass&&!opt.all)||o.isPoints||o.isLine||(m&&(m.transparent||m.wireframe)))hide(o);});
       const bg=scene.background,om=scene.overrideMaterial,cc=renderer.getClearColor(new THREE.Color()),ca=renderer.getClearAlpha();scene.background=null;scene.overrideMaterial=white;renderer.setClearColor(0x000000,1);renderer.setRenderTarget(rt);
       const shot=i=>{const a=T.air[i],hw=lerp(ROAD_HW-1.6,AIR_HW,a)+(opt.margin===undefined?2.5:opt.margin),hy=AIR_HY*a*a,y0=Math.min(.4,flyFloor(a,T.py[i])-1.5),y1=hy+lerp(8,5,a);
         cam.left=-hw;cam.right=hw;cam.bottom=y0;cam.top=y1;cam.near=0;cam.far=DS*stepN+.5;cam.updateProjectionMatrix();
@@ -5977,7 +6059,7 @@ const DBG=(function(){
         let n=0,x0=W,x1=-1,yy0=H,yy1=-1;for(let k=0;k<W*H;k++)if(buf[k*4]>8){n++;const x=k%W,y=(k/W)|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<yy0)yy0=y;if(y>yy1)yy1=y;}
         return n?{n,x:[+(-hw+2*hw*x0/W).toFixed(1),+(-hw+2*hw*(x1+1)/W).toFixed(1)],y:[+(y0+(y1-y0)*yy0/H).toFixed(1),+(y0+(y1-y0)*(yy1+1)/H).toFixed(1)]}:null;};
       const out=[];let cur=null;
-      for(let i=0;i<N;i+=stepN){const h=shot(i);if(!h){cur=null;continue;}
+      for(let i=0;i<N;i+=stepN){const h=opt.roadOnly&&T.air[i]>.12?null:shot(i);if(!h){cur=null;continue;}
         if(!cur){cur={s0:i*DS,s1:i*DS,air:+T.air[i].toFixed(2),cover:0,x:h.x,y:h.y,worst:i,by:[]};out.push(cur);}
         cur.s1=i*DS;if(h.n/(W*H)>cur.cover){cur.cover=+(h.n/(W*H)).toFixed(3);cur.worst=i;cur.x=h.x;cur.y=h.y;cur.air=+T.air[i].toFixed(2);}}
       // who is it? draw the candidates one at a time at the worst slice of each finding
