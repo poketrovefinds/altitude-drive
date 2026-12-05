@@ -216,6 +216,7 @@ button.cell.locked:hover .pic{filter:none}
 .prow .pic{width:2.9rem;height:2.9rem;flex:none}.prow .detTxt b{font-size:.92rem}
 .prow .count{font-weight:700;font-variant-numeric:tabular-nums;text-align:right;line-height:1.1}.prow .count small{display:block;font-weight:400;font-size:.64rem;color:var(--soft)}
 .prow button{font-size:.68rem;padding:.5em .8em;white-space:nowrap}
+.sellAll{font-size:.7rem;padding:.5em .9em;white-space:nowrap}.sellAll.arm{background:var(--pink);color:#1b0a22;border-color:var(--pink)}
 .emptyState{display:grid;grid-template-columns:repeat(3,3.6rem);justify-content:center;gap:.4rem .6rem;padding:1.2rem .5rem;text-align:center;border:1px dashed var(--line)}
 .emptyState img{width:3.6rem;height:3.6rem;opacity:.55}.emptyState p{grid-column:1/-1;margin:.2rem 0;color:var(--soft);font-size:.84rem;line-height:1.45}.emptyState button{grid-column:1/-1;justify-self:center}
 /* collection */
@@ -596,7 +597,7 @@ button.cell.locked:hover .pic{filter:none}
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 5, 2026, 5:29 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 5, 2026, 5:33 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -5302,16 +5303,24 @@ function itemsView(type){const c=CARS[sel],lk=save.look[c.id]||{},list=ITEMS.fil
   const none=`<button class="cell plain ${type}${lk[type]?'':' on'}" data-item="-${type}" style="--rc:var(--soft);--i:${n++}" aria-pressed="${!lk[type]}">${type==='paint'?`<img class="pic paint" src="${paintChip(c.paint,c.finish||'metal',c.flip)}" alt="">`:ICO.none}<span class="nm">${type==='paint'?'Factory colour':type==='wheel'?'Factory wheels':'No decal'}</span><span class="rar">Standard</span>${lk[type]?'':'<span class="tick">'+ICO.check+'</span>'}</button>`;
   return `<div class="viewHead"><b>${TYPE_PLURAL[type]}</b><span class="label">${own.length} of ${list.length} collected</span></div><div class="cells ${type}">${none}${own.map(cell).join('')}</div>`+
     (miss.length?`<div class="viewHead sub"><b>Still to find</b><span class="label">point at one to try it on · ${crateFor(type)}</span></div><div class="cells ${type}">${miss.map(cell).join('')}</div>`:`<p class="hint">You have every ${TYPE_NAME[type]} in the game.</p>`);}
+/* sell every spare at once (2026-12-05, the player: "find some way to sell all"). Spares only: a part fitted to any car is never sold. One part ('row') or all of them;
+   the sell-all button has to be pressed twice (sellArm), so one stray click cannot empty the shelf. */
+let sellArm=0;
+const spareWorth=()=>{let n=0,cr=0;for(const id in save.parts){const sp=spare(id);if(sp>0){n+=sp;cr+=sp*Math.round(ITEM(id).value*SELL);}}return {n,cr};};
+function sellMany(id){const ids=id?[id]:Object.keys(save.parts);let cr=0;if(performance.now()<sellLock)return 0;
+  for(const q of ids){const it=ITEM(q),sp=it&&it.type==='part'?spare(q):0;if(sp<=0)continue;cr+=sp*Math.round(it.value*SELL);save.parts[q]-=sp;if(save.parts[q]<=0)delete save.parts[q];}
+  if(!cr)return 0;save.credits+=cr;sellArm=0;sellLock=performance.now()+500;store();blip(880,.08,'triangle',.07);setTimeout(()=>blip(1175,.1,'triangle',.07),70);setTimeout(()=>blip(1568,.2,'triangle',.07),150);refreshShop(true);return cr;}
+function sellAllClick(){if(performance.now()<sellArm){sellMany();return;}sellArm=performance.now()+4000;blip(520,.08,'square',.06);refreshShop(true);setTimeout(()=>{if(sellArm&&performance.now()>=sellArm){sellArm=0;refreshShop(true);}},4100);}
 function partsView(){const c=CARS[sel],mine=save.owned.includes(c.id),f=save.fit[c.id]||{},t=tuned(c),pct=v=>'+'+Math.round(v*100)+'%';
   const parts=ITEMS.filter(i=>i.type==='part'&&held(i.id)>0).sort((a,b)=>b.rar-a.rar||a.stat.localeCompare(b.stat));let total=0;parts.forEach(it=>total+=held(it.id));
   let h=`<div class="viewHead"><b>Fitted to the ${c.name}</b><span class="label">one part per slot</span></div><div class="slots">`+Object.keys(PSTAT).map((st,n)=>{const it=f[st]&&ITEM(f[st]);
       return `<div class="slotCard${it?'':' empty'}" style="--rc:${it?RARITY[it.rar].col:'var(--edge)'};--i:${n}">${it?pic(it):`<img class="pic part ghost" src="${partIcon(st,0)}" alt="">`}<span class="label">${PSTAT[st].name}</span><b>${Math.round(t[st]*100)}${it?`<i>${pct(it.bonus)}</i>`:''}</b>
         <span class="bar"><i style="width:${baseStat(c,st)/statMax(st)*100}%"></i><u style="width:${(t[st]-baseStat(c,st))/statMax(st)*100}%"></u></span><small>${it?it.name:'Empty slot'}</small>${it?`<button data-fit="${it.id}">Remove</button>`:''}</div>`;}).join('')+'</div>';
-  h+=`<div class="viewHead sub"><b>Your parts</b><span class="label">${total?total+' held · spares sell for '+Math.round(SELL*100)+'% of their value':''}</span></div>`;
+  h+=`<div class="viewHead sub"><b>Your parts</b><span class="label">${total?total+' held · spares sell for '+Math.round(SELL*100)+'% of their value':''}</span>${(w=>w.n?`<button class="sellAll${performance.now()<sellArm?' arm':''}" data-sellall="1">${performance.now()<sellArm?'Press again · sell '+w.n+' for +'+w.cr.toLocaleString()+' CR':'Sell all spares · '+w.n+' · +'+w.cr.toLocaleString()+' CR'}</button>`:'')(spareWorth())}</div>`;
   if(!mine)h+=`<p class="hint">Unlock the ${c.name} in the locker room to fit parts to it.</p>`;
   if(!parts.length)h+=`<div class="emptyState"><img src="${partIcon('top',0)}" alt=""><img src="${partIcon('acc',1)}" alt=""><img src="${partIcon('hand',2)}" alt=""><p>No parts yet. Turbines, thrusters and gyros raise air speed, thrust and handling; a gearbox raises top speed on the road; a nitro injector makes boost last, a fuel tank holds more of it, tyres grip the road, a magnet pulls in rings.</p><button data-tab="crates">Open a Parts Crate</button></div>`;
   else h+='<div class="partList">'+parts.map((it,n)=>{const sp=spare(it.id),on=f[it.stat]===it.id,R=RARITY[it.rar];
-      return `<div class="prow" style="--rc:${R.col};--i:${n}">${pic(it)}<div class="detTxt"><b>${it.name}</b><small><span style="color:${R.col}">${R.name}</span> · ${pct(it.bonus)} ${PSTAT[it.stat].name.toLowerCase()}</small></div><span class="count">×${held(it.id)}<small>${sp} spare</small></span><button data-fit="${it.id}" ${mine&&(on||sp>0)?'':'disabled'}>${on?'Remove':'Fit'}</button><button data-sell="${it.id}" ${sp>0?'':'disabled'}>Sell +${Math.round(it.value*SELL)}</button></div>`;}).join('')+'</div>';
+      return `<div class="prow" style="--rc:${R.col};--i:${n}">${pic(it)}<div class="detTxt"><b>${it.name}</b><small><span style="color:${R.col}">${R.name}</span> · ${pct(it.bonus)} ${PSTAT[it.stat].name.toLowerCase()}</small></div><span class="count">×${held(it.id)}<small>${sp} spare</small></span><button data-fit="${it.id}" ${mine&&(on||sp>0)?'':'disabled'}>${on?'Remove':'Fit'}</button><button data-sell="${it.id}" ${sp>0?'':'disabled'}>Sell +${Math.round(it.value*SELL)}</button>${sp>1?`<button data-sellrow="${it.id}">All ${sp} +${(sp*Math.round(it.value*SELL)).toLocaleString()}</button>`:''}</div>`;}).join('')+'</div>';
   return h;}
 function refreshShop(keepScroll){if(state!=='shop')return;setHiCar(sel);const c=CARS[sel],view=$('shopView'),sc=view.scrollTop;cages.forEach((g,i)=>g.visible=i!==sel&&!save.owned.includes(CARS[i].id));      // the car on the stand is shown without its cage, locked or not
   $('shopCredits').textContent=save.credits.toLocaleString()+' CR';$('shopCar').textContent=c.name;$('shopCarState').textContent=save.owned.includes(c.id)?'In your locker':'Not unlocked yet';
@@ -5319,7 +5328,7 @@ function refreshShop(keepScroll){if(state!=='shop')return;setHiCar(sel);const c=
   $('shopTabs').innerHTML=SHOP_TABS.map((t,k)=>`<button class="tab plain${t[0]===shopTab?' on':''}" data-tab="${t[0]}" aria-pressed="${t[0]===shopTab}"><span class="jp">${t[2]}</span><span class="tn">${t[1]}</span><small>${cnt[t[0]]||'&nbsp;'}</small><kbd>${k+1}</kbd></button>`).join('');
   view.className='view-'+shopTab+(keepScroll?' still':'');view.innerHTML=shopTab==='crates'?cratesView():shopTab==='part'?partsView():itemsView(shopTab);view.scrollTop=keepScroll?sc:0;
   shopDetail();shopLook(false);}
-function setShopTab(t){if(!SHOP_TABS.some(q=>q[0]===t))return;shopTab=t;shopPick=shopHover=null;blip(520,.05,'square',.04);refreshShop();}
+function setShopTab(t){if(!SHOP_TABS.some(q=>q[0]===t))return;sellArm=0;shopTab=t;shopPick=shopHover=null;blip(520,.05,'square',.04);refreshShop();}
 function toShop(){state='shop';lastDrop=null;shopPick=shopHover=null;show('shop');Post.view(garage,gcam);refreshShop();engineSound(0,0,false);}
 function leaveShop(){shopPick=shopHover=null;clearTimeout(hoverT);applyLook(sel);$('shopTag').hidden=true;}
 function shopCar(d){shopPick=shopHover=null;clearTimeout(hoverT);pick(d);refreshShop();}      // refreshShop -> setHiCar puts the real look back on the car being left (small atlas), so nothing is repainted for it here
@@ -5327,7 +5336,7 @@ function shopClick(id){const it=id[0]==='-'?null:ITEM(id);audioOn();
   if(it&&!haveItem(it)){shopPick=shopPick===id?null:id;shopHover=null;blip(330,.06,'triangle',.05);refreshShop(true);return;}      // a locked item: keep it on the car to look at
   shopPick=null;shopHover=null;equip(id);}
 $('shop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||rv||b.disabled)return;audioOn();const ds=b.dataset;
-  if(ds.crate)openCrate(ds.crate,+ds.n||1);else if(ds.item)shopClick(ds.item);else if(ds.fit)fitPart(ds.fit);else if(ds.sell)sellPart(ds.sell);else if(ds.tab)setShopTab(ds.tab);
+  if(ds.crate)openCrate(ds.crate,+ds.n||1);else if(ds.item)shopClick(ds.item);else if(ds.fit)fitPart(ds.fit);else if(ds.sell)sellPart(ds.sell);else if(ds.sellrow)sellMany(ds.sellrow);else if(ds.sellall)sellAllClick();else if(ds.tab)setShopTab(ds.tab);
   else if(b.id==='btnShopBack'){leaveShop();toGarage();}else if(b.id==='btnShopAlbum'){leaveShop();toAlbum('shop');}else if(b.id==='btnShopPrev')shopCar(-1);else if(b.id==='btnShopNext')shopCar(1);});
 $('shopView').addEventListener('mouseover',e=>{const b=e.target.closest('[data-item]'),id=b?b.dataset.item:null;if(id===shopHover||rv)return;shopHover=id;shopDetail();shopLook(true);});
 $('shopView').addEventListener('mouseleave',()=>{if(!shopHover)return;shopHover=null;shopDetail();shopLook(false);});
@@ -6218,7 +6227,7 @@ const DBG=(function(){
         return {car:sp.id,cyl:E.prof.cyl,peak:+peak.toFixed(3),bad,rms,zc,bands,loudestHz:Math.round(pkf),revs:log.join(' ')};}
       finally{SNDT=null;ac=live.ac;eng=live.eng;Object.assign(SND,live.S);Object.assign(E,live.E);}},
     /** test helper: own car i (not saved unless something else stores) and stand at its bay */
-    ownCar(i){const c=CARS[i];if(!save.owned.includes(c.id))save.owned.push(c.id);sel=i;return c.id;},sell(id){sellLock=0;return sellPart(id);},skip(){revealSkip();return rv?rv.phase:0;},
+    ownCar(i){const c=CARS[i];if(!save.owned.includes(c.id))save.owned.push(c.id);sel=i;return c.id;},sell(id){sellLock=0;return sellPart(id);},sellAll(id){sellLock=0;return sellMany(id);},sellAllClick(){sellAllClick();return spareWorth();},skip(){revealSkip();return rv?rv.phase:0;},
     /** what is on the road and in the sky right now: metres ahead of the player (negative = behind), lane/side, and e = seconds into its fly-off */
     traffic(){const f=v=>({d:Math.round(wdiff(v.s,player.s)),x:+(v.lane===undefined?v.x:v.lane).toFixed(1),e:+v.exit.toFixed(1)});return {vans:traffic.filter(v=>v.on).map(f),freight:freighters.filter(v=>v.on).map(f),cur:Math.round(TR.cur),fcur:Math.round(TR.fcur)};},
     /** the lap as stretches: [{road|sky, from, len}] in metres (sky = the full-height part of a sky lane, where freighters fly) */
