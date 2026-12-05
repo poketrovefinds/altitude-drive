@@ -439,7 +439,7 @@ button.cell.locked:hover .pic{filter:none}
     <div><button id="btnAcct2" type="button" hidden>Account</button><button id="btnAlbum">Collection · V</button><button id="btnShop">Workshop · X</button><button class="go" id="btnMain">Race</button></div>
   </div>
   <div id="help">
-    <kbd>W</kbd> gas on the road, climb in the air · <kbd>S</kbd> brake on the road, dive in the air · <kbd>A</kbd> <kbd>D</kbd> steer · <kbd>Shift</kbd> + steer to drift on the road: steer into the slide for more angle, against it to swap sides · <kbd>Space</kbd> boost (rings, pads, drifts and near misses fill it) · <kbd>C</kbd> camera: chase, far, steering wheel, first person · <kbd>Esc</kbd> pause · <kbd>M</kbd> sound
+    <kbd>W</kbd> gas on the road, climb in the air · <kbd>S</kbd> brake on the road, dive in the air · <kbd>A</kbd> <kbd>D</kbd> steer · <kbd>Shift</kbd> + steer to drift on the road: steer into the slide for more angle, against it to swap sides · <kbd>Space</kbd> boost (rings, pads, drifts and near misses fill it) · <kbd>C</kbd> camera: chase, far, steering wheel · <kbd>Esc</kbd> pause · <kbd>M</kbd> sound
     <span id="bestLine"></span>
     <span id="buildTag2"></span>
   </div>
@@ -516,7 +516,7 @@ button.cell.locked:hover .pic{filter:none}
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 5, 2026, 12:06 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 5, 2026, 1:32 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -2901,12 +2901,12 @@ const Car=(function(){
     g.userData.wheeled=true;g.userData.padFx={glow,ring:ringM};applyWheels(g);
     g.userData.update=function(dt,st){const air=st.air||0,f=ss(.06,.62,air),on=1-f,psi=st.psi||0;
       if(wheels.length)angle+=(st.v||0)/(wheels[0].radius*SCALE)*dt*on;
-      for(const w of wheels){w.spin.rotation.x=angle;w.steer.rotation.y=w.front?psi*.9*on:0;
+      for(const w of wheels){w.spin.rotation.x=angle;w.steer.rotation.y=w.front?-psi*.9*on:0;      /* psi + = heading to the right; the model's +X is the car's LEFT, so a right turn is a negative yaw (was the wrong way round until 2026-12-05) */
         w.hub.rotation.z=-w.side*f*HALF;w.hub.position.x=w.base.x+w.side*.14*f;w.hub.position.y=w.base.y-.06*f;w.pad.visible=f>.5;}
       const lit=ss(.55,1,f);glow.opacity=.5*lit;ringM.opacity=lit;                 // the pads light up once the wheels are nearly flat
       fl.visible=air>.04;fl.scale.x=fl.scale.z=fl.scale.x*Math.min(1,fl.scale.y*.7);     // a short flame is also a thin one (the game has just set its length)
       const k=Math.min(1,dt*7);roll+=(psi*.11*on-roll)*k;pitch+=((st.brake?.022:0)-pitch)*k;body.rotation.z=roll;body.rotation.x=pitch;
-      if(g.userData.cabWheel)g.userData.cabWheel.rotation.z=g.userData.cabTurn!==undefined?g.userData.cabTurn:-roll/.11*2.6;      /* the steering wheel (fitCabin) follows the front wheels; cabTurn = a fixed angle, for test pictures */
+      if(g.userData.cabWheel)g.userData.cabWheel.rotation.z=g.userData.cabTurn!==undefined?g.userData.cabTurn:roll/.11*2.6;      /* + = the top of the wheel towards the driver's right = a right turn (measured with __sora.wheelDir) */      /* the steering wheel (fitCabin) follows the front wheels; cabTurn = a fixed angle, for test pictures */
       M.own.glassred.emissiveIntensity=st.brake?7:2.4;M.own.light_tail.emissiveIntensity=st.brake?4.5:1.6;M.own.light_brake.emissiveIntensity=st.brake?8:.3;};
     g.userData.update(0,{v:0,psi:0,air:0,brake:false});try{buildIntake(g);}catch(e){console.error('Car intake: '+(e&&e.stack||e));}}
   function fillLegacy(job){const {g,spec,env,opt}=job,old=buildLegacyCar(spec,env);old.scale.setScalar(opt.legacyScale||1);g.add(old);
@@ -5302,6 +5302,10 @@ window.addEventListener('resize',resize);
    - The Intake part (11b-cosmetics.js, stat 'intake') changes the induction: INTAKES[tier] = louder / raspier roar, a ram-air rush, turbo whistle and blow-off flutter,
      a supercharger whine, a turbine howl.
    - Effects (hits, rings, pads, near misses, take-off, the countdown) are small built sounds, not single beeps; blip() is still there for the interface.
+   - 2026-12-05 (the player: "a little nicer", "in a tunnel some reverb"): after the compressor the mix goes through a gentle tone curve (a little more weight at the bottom, a dip
+     in the harsh 3 kHz band, the top rolled off), the square-wave effects became triangles, the tyre screech and turbo whistle are quieter and less piercing. A built
+     impulse response (decaying noise + a few early echoes; no file) in a ConvolverNode is the room: a trace of it always, a lot of it inside a megastructure (SND.gTun,
+     set in engineSound from megas). SND.slowLP closes the top while the near-miss replay runs slow.
    Everything meets in a compressor so nothing clips. engUpdate() takes the time as an argument, so __sora.audioTest() can render a race to numbers without a speaker. */
 let ac=null,eng=null,muted=false,SNDT=null;
 const SND={},E={rpm:900,gear:0,thr:0,spool:0,bst:0,t:0,car:null,tier:-2,prof:null,wasThr:0,shift:0,pops:0,wasBst:false};
@@ -5337,8 +5341,16 @@ function engWave(P,seed){const N=128,re=new Float32Array(N),im=new Float32Array(
   return ac.createPeriodicWave(re,im);}
 function audioBuild(){
   const comp=ac.createDynamicsCompressor();comp.threshold.value=-18;comp.knee.value=14;comp.ratio.value=5;comp.attack.value=.004;comp.release.value=.22;
-  const master=ac.createGain();master.gain.value=.5;      /* the compressor adds its own make-up gain, so the level is set after it */comp.connect(master);master.connect(ac.destination);
+  const master=ac.createGain();master.gain.value=.5;      /* the compressor adds its own make-up gain, so the level is set after it */
+  const tone=(type,f,g,Q)=>{const b=ac.createBiquadFilter();b.type=type;b.frequency.value=f;b.gain.value=g;if(Q)b.Q.value=Q;return b;};
+  const eqLo=tone('lowshelf',150,2.5),eqMid=tone('peaking',2900,-3,.9),eqHi=tone('highshelf',5200,-5),slowLP=ac.createBiquadFilter();slowLP.type='lowpass';slowLP.frequency.value=20000;slowLP.Q.value=.6;
+  comp.connect(eqLo);eqLo.connect(eqMid);eqMid.connect(eqHi);eqHi.connect(slowLP);slowLP.connect(master);master.connect(ac.destination);
   const bus=ac.createGain();bus.connect(comp);
+  /* the room: 2.3 s of decaying noise that gets duller as it dies away, with four early echoes in front of it */
+  const irN=Math.floor(ac.sampleRate*2.3),ir=ac.createBuffer(2,irN,ac.sampleRate);for(let c=0;c<2;c++){const x=ir.getChannelData(c);let z=987+c*555,y=0;
+    for(let i=0;i<irN;i++){z=(z*1103515245+12345)&0x7fffffff;const tt=i/ac.sampleRate,n=(z/0x3fffffff-1)*Math.exp(-tt/.5)*Math.min(1,tt/.015);y+=(n-y)*lerp(.55,.1,i/irN);x[i]=y;}
+    for(const [ms,am] of [[19+c*4,.5],[37-c*3,.38],[61+c*5,.3],[88-c*6,.22]])x[Math.floor(ms*ac.sampleRate/1000)]+=am;}
+  const conv=ac.createConvolver();conv.buffer=ir;const gTun=ac.createGain();gTun.gain.value=.03;bus.connect(conv);conv.connect(gTun);gTun.connect(comp);
   /* effects go through a short echo as well: a little room round them */
   const fx=ac.createGain(),dl=ac.createDelay(.5),fb=ac.createGain(),wet=ac.createGain(),lp=ac.createBiquadFilter();dl.delayTime.value=.105;fb.gain.value=.26;wet.gain.value=.3;lp.type='lowpass';lp.frequency.value=2600;
   fx.connect(bus);fx.connect(dl);dl.connect(lp);lp.connect(fb);fb.connect(dl);lp.connect(wet);wet.connect(bus);
@@ -5347,10 +5359,10 @@ function audioBuild(){
   const filt=(type,f,Q,gain)=>{const b=ac.createBiquadFilter();b.type=type;b.frequency.value=f;if(Q!=null)b.Q.value=Q;if(gain!=null)b.gain.value=gain;return b;};
   const gain=v=>{const g=ac.createGain();g.gain.value=v||0;return g;},osc=(type,f)=>{const o=ac.createOscillator();o.type=type;o.frequency.value=f;o.start();return o;};
   const chain=(...n)=>{for(let i=0;i<n.length-1;i++)n[i].connect(n[i+1]);return n[n.length-1];};
-  Object.assign(SND,{comp,master,bus,fx,nb});
+  Object.assign(SND,{comp,master,bus,fx,nb,gTun,slowLP});
   /* ---- the engine ---- */
   const curve=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;curve[i]=Math.tanh(2.4*x)/Math.tanh(2.4);}
-  const gEng=gain(.5);gEng.connect(bus);
+  const gEng=gain(.5),bodyE=filt('lowshelf',170,null,3);gEng.connect(bodyE);bodyE.connect(bus);      /* a little more chest in every engine */
   const oscE=osc('sawtooth',8),drive=gain(1),sh=ac.createWaveShaper();sh.curve=curve;sh.oversample='2x';
   const lpE=filt('lowpass',600,.7),pk1=filt('peaking',340,1.2,7),pk2=filt('peaking',1500,1.4,4),gE=gain(0);chain(oscE,drive,sh,lpE,pk1,pk2,gE,gEng);
   const bpI=filt('bandpass',1200,1.4),gI=gain(0);chain(oscE,bpI,gI,gEng);                                                    // induction: the same wave, its upper orders
@@ -5366,7 +5378,7 @@ function audioBuild(){
   const bpRam=filt('bandpass',1100,1.1),gRam=gain(0);chain(noise(1.3),bpRam,gRam,bus);
   const lpRoll=filt('lowpass',260,.5),gRoll=gain(0);chain(noise(.5),lpRoll,gRoll,bus);
   const hpH=filt('highpass',3800,.7),gHiss=gain(0);chain(noise(1.4),hpH,gHiss,bus);                                           // nitrous hiss while boosting on the road
-  const sf=filt('bandpass',1000,7),sf2=filt('bandpass',1500,9),sg=gain(0),sk=noise(.7);sk.connect(sf);sk.connect(sf2);sf.connect(sg);sf2.connect(sg);sg.connect(bus);   // tyre screech: two narrow bands
+  const sf=filt('bandpass',1000,4.5),sf2=filt('bandpass',1500,6),sg=gain(0),sk=noise(.7);sk.connect(sf);sk.connect(sf2);sf.connect(sg);sf2.connect(sg);sg.connect(bus);   // tyre screech: two narrow bands
   return {oscE,drive,lpE,pk1,pk2,gE,bpI,gI,oscP,bpN,gN,oscT,gT,oscS,bpS,gS,gEng,lpJ,gJ,bpR,gR,oscW,oscW2,bpW,gW,oscSub,gSub,bpWd,gWd,bpRam,gRam,gRoll,gHiss,sf,sf2,sg};}
 function audioOn(){if(ac||muted)return;try{ac=new (window.AudioContext||window.webkitAudioContext)();eng=audioBuild();E.car=null;}catch(e){ac=null;eng=null;}}
 /* ---- one-shot pieces ---- */
@@ -5379,18 +5391,20 @@ function sndTone(t,f0,f1,dur,type,vol,dest,att){const o=ac.createOscillator(),g=
 /** the interface tone: a soft-edged note with a slightly detuned twin, through the echo */
 function blip(freq,dur,type,vol){if(!ac||muted)return;const t=sndT(),v=(vol||.12)*.75;sndTone(t,freq,freq,dur,type||'sine',v);sndTone(t,freq*1.006,freq*1.006,dur*.9,type==='sine'||!type?'triangle':type,v*.45);}
 /** hard = 0..1: a thump you feel, the crunch of the hit, and a ring of bent metal */
-function sfxHit(hard){if(!ac||muted)return;const t=sndT(),h=clamp(hard,0.15,1);sndTone(t,150,42,.28,'sine',.3*h+.1,SND.bus);sndNoise(t,.16+.1*h,'lowpass',2400*h+700,260,.7,.22*h+.06);sndTone(t,311,290,.09,'square',.05*h);sndTone(t,517,470,.07,'square',.035*h);}
+function sfxHit(hard){if(!ac||muted)return;const t=sndT(),h=clamp(hard,0.15,1);sndTone(t,150,42,.28,'sine',.3*h+.1,SND.bus);sndNoise(t,.16+.1*h,'lowpass',2400*h+700,260,.7,.22*h+.06);sndTone(t,311,290,.11,'triangle',.07*h);sndTone(t,517,470,.08,'triangle',.045*h);}
 /** a ring collected: a small bell, each one a step up a five-note scale */
 function sfxRing(n){if(!ac||muted)return;const t=sndT(),f=[880,988,1109,1319,1480,1760,1976,2217][n%8];sndTone(t,f,f,.5,'sine',.09);sndTone(t,f*2.76,f*2.76,.22,'sine',.03);sndTone(t,f*5.4,f*5.4,.1,'sine',.012);}
 /** a boost pad: a rising zip and a sparkle */
 function sfxPad(){if(!ac||muted)return;const t=sndT();sndTone(t,280,1500,.24,'sawtooth',.08);sndNoise(t,.3,'bandpass',900,5200,1.2,.08);sndTone(t+.08,1976,1976,.35,'sine',.05);sndTone(t+.13,2637,2637,.3,'sine',.035);}
 /** a near miss: the van going by */
-function sfxNear(){if(!ac||muted)return;const t=sndT();sndNoise(t,.3,'bandpass',2600,500,1.1,.16,null,.05);sndTone(t,620,410,.28,'sawtooth',.03);sndTone(t+.05,1568,1568,.18,'sine',.04);}
+function sfxNear(slow){if(!ac||muted)return;const t=sndT();
+  if(slow){sndNoise(t,1.15,'bandpass',420,2400,.8,.15,null,.5);sndNoise(t+.5,.7,'bandpass',2400,300,.9,.12,null,.12);sndTone(t,74,36,1.1,'sine',.24,SND.bus,.04);sndTone(t,392,196,1.0,'triangle',.035,null,.2);sndTone(t+.02,1568,1568,.5,'sine',.03);sndTone(t+.02,2349,2349,.4,'sine',.016);}      /* the replay: the air drawn in and let go, a deep drop under it, a small bell */
+  else{sndNoise(t,.42,'bandpass',900,2800,.9,.13,null,.2);sndNoise(t+.2,.3,'bandpass',2800,500,1,.11,null,.03);sndTone(t,520,330,.34,'triangle',.04,null,.08);sndTone(t+.05,1568,1568,.2,'sine',.035);}}
 /** leaving the road / coming back to it */
 function sfxAir(up){if(!ac||muted)return;const t=sndT();if(up){sndNoise(t,.7,'bandpass',300,3200,.8,.14,null,.25);sndTone(t,220,880,.6,'sawtooth',.035,null,.2);}
   else{sndNoise(t,.11,'bandpass',1300,900,5,.16);sndNoise(t+.05,.1,'bandpass',1500,1000,6,.1);sndTone(t,120,50,.2,'sine',.2,SND.bus);}}
 /** the countdown: three lamps and the green */
-function sfxCount(go){if(!ac||muted)return;const t=sndT();if(go){sndTone(t,880,880,.55,'square',.07);sndTone(t,1320,1320,.5,'sine',.06);sndTone(t,440,440,.5,'triangle',.06);}else{sndTone(t,440,440,.16,'square',.07);sndTone(t,880,880,.12,'sine',.03);}}
+function sfxCount(go){if(!ac||muted)return;const t=sndT();if(go){sndTone(t,880,880,.6,'triangle',.11);sndTone(t,1320,1320,.55,'sine',.06);sndTone(t,440,440,.55,'triangle',.07);sndTone(t,1760,1760,.3,'sine',.02);}else{sndTone(t,440,440,.2,'triangle',.11);sndTone(t,880,880,.14,'sine',.035);}}
 function sfxBov(t,spool,flutter){const v=.1*spool;if(flutter){for(let k=0;k<6;k++)sndNoise(t+k*.045,.05,'bandpass',2800-k*260,1500,2.2,v*(1-k*.12),SND.bus);}else sndNoise(t,.34,'bandpass',3400,900,1.6,v*1.2,SND.bus,.01);}
 function sfxPop(t,vol){sndNoise(t,.035,'bandpass',1500,700,1.5,vol,SND.bus,.002);sndTone(t,130,70,.05,'sine',vol*.8,SND.bus,.002);}
 /* ---- the engine: called every frame while racing ---- */
@@ -5410,10 +5424,10 @@ function engUpdate(t,dt,I){const G=eng,P=E.prof,K=E.kit;if(!G||!P)return;const o
   G.drive.gain.setTargetAtTime(.5+1.7*load,t,.03);G.lpE.frequency.setTargetAtTime(220+1700*load*(.35+.65*frac)+700*frac,t,.03);
   G.gE.gain.setTargetAtTime(eg*(.2+.5*load)*(.55+.45*frac)*.42,t,.03);
   G.bpI.frequency.setTargetAtTime((P.f2*.55+P.f2*.75*frac)*K.f,t,.03);G.gI.gain.setTargetAtTime(eg*load*load*(.3+.7*frac)*.7*K.gain*(P.rasp||1),t,.03);
-  G.bpN.frequency.setTargetAtTime(1100+1500*frac,t,.05);G.gN.gain.setTargetAtTime(eg*(.02+.09*load)*(.4+.6*frac)*(P.ev?.3:1),t,.03);
+  G.bpN.frequency.setTargetAtTime(1100+1500*frac,t,.05);G.gN.gain.setTargetAtTime(eg*(.014+.062*load)*(.4+.6*frac)*(P.ev?.3:1),t,.03);
   /* turbo: spools with load and revs, whistles, and lets go when you lift */
   const tb=Math.max(P.turbo,K.turbo||0),spT=tb?load*clamp((frac-.2)/.4,0,1):0;E.spool+=(spT-E.spool)*(1-Math.exp(-dt/(spT>E.spool?.45:.18)));
-  G.oscT.frequency.setTargetAtTime(2600+6000*E.spool,t,.04);G.gT.gain.setTargetAtTime(eg*E.spool*E.spool*.03*tb,t,.04);
+  G.oscT.frequency.setTargetAtTime(2600+6000*E.spool,t,.04);G.gT.gain.setTargetAtTime(eg*E.spool*E.spool*.02*tb,t,.04);
   if(on&&E.wasThr>.65&&thrT<.2){if(tb&&E.spool>.4)sfxBov(t,E.spool*Math.min(1.4,tb),K.flutter);if(P.pops&&frac>.45&&air<.5)E.pops=.6;}E.wasThr=thrT;
   if(E.pops>0){E.pops-=dt;if(on&&((t*977)%1)<dt*13)sfxPop(t,.05+.07*P.pops*((t*331)%1));}
   G.oscS.frequency.setTargetAtTime(E.rpm/60*13,t,.03);G.bpS.frequency.setTargetAtTime(700+1600*frac,t,.05);G.gS.gain.setTargetAtTime(K.sc?eg*(.3+.7*load)*(.25+.75*frac)*.22:0,t,.04);
@@ -5426,9 +5440,11 @@ function engUpdate(t,dt,I){const G=eng,P=E.prof,K=E.kit;if(!G||!P)return;const o
   G.bpWd.frequency.setTargetAtTime(500+1900*k,t,.08);G.gWd.gain.setTargetAtTime(on*Math.pow(k,1.4)*.055*(I.a>.5?1:.7)+on*clamp(I.v/80,0,1)*.01,t,.08);
   G.gRam.gain.setTargetAtTime(K.ram?on*clamp(I.v/75,0,1.6)*.075*(.5+.5*load):0,t,.08);
   G.gRoll.gain.setTargetAtTime(on*(1-air)*clamp(I.v/70,0,1.3)*.05,t,.08);G.gHiss.gain.setTargetAtTime(on*(1-air)*E.bst*.03,t,.05);
-  G.sg.gain.setTargetAtTime((I.skid||0)*.07,t,.06);G.sf.frequency.setTargetAtTime(780+I.v*7+(I.beta||0)*300,t,.08);G.sf2.frequency.setTargetAtTime(1180+I.v*9+(I.beta||0)*420,t,.08);
+  G.sg.gain.setTargetAtTime((I.skid||0)*.055,t,.06);G.sf.frequency.setTargetAtTime(780+I.v*7+(I.beta||0)*300,t,.08);G.sf2.frequency.setTargetAtTime(1180+I.v*9+(I.beta||0)*420,t,.08);
   if(on&&I.bst&&!E.wasBst){sndNoise(t,.55,'bandpass',260,2600,.7,.16,SND.bus,.12);sndTone(t,90,240,.4,'sawtooth',.05,SND.bus,.1);}E.wasBst=!!(on&&I.bst);}
 function engineSound(v,a,on){if(!eng)return;const t=ac.currentTime,p=player,sp=p.spec;SND.master.gain.setTargetAtTime(muted?0:.5,t,.03);if(E.car!==sp.id||(on&&E.tier!==intakeTier(sp)))setEngine(sp);
+  /* inside a megastructure (road tunnel, tower base, arcology) the sound comes back off the walls; the replay's slow motion closes the top of the whole mix */
+  {const inT=on&&megas.some(m=>(m.kind==='tunnel'||m.kind==='tower'||m.kind==='arcology')&&Math.abs(wdiff(p.s,m.s))<m.len/2+6);SND.inT=inT;SND.gTun.gain.setTargetAtTime(inT?.6:.03,t,inT?.12:.35);SND.slowLP.frequency.setTargetAtTime(TS<.9?520:20000,t,TS<.9?.05:.12);}
   const dt=clamp(t-E.t,0,.1);E.t=t;const racing=on&&state==='race',thr=state==='count'?(keys.w?1:0):racing?(p.gas>0?1:0):0;
   const skid=racing&&a<.3?Math.max(p.drift?.4+Math.abs(p.beta):0,p.slide>0?.45:0)*clamp(p.v/40,0,1):0;
   engUpdate(t,dt,{v,a,on,thr,bst:racing&&p.bst,vtop:V_ROAD*(sp.road||1)*1.22,skid,beta:Math.abs(p.beta)});}
@@ -5441,8 +5457,12 @@ let state='title',sel=Math.max(0,CARS.findIndex(c=>c.id===save.car)),roadCam2D=f
 const ORB={ang:0,pitch:0,zoom:1,p:0,z:1,drag:false,used:false,idle:9,lx:0,ly:0,pinch:0};
 /* camera: C steps through CAMS. 0 chase, 1 far chase, 2 steering wheel (the driver's seat, cabin drawn), 3 first person (the same seat, the car not drawn). Kept in the save.
    The old top-down road view (roadCam2D) is no longer in the list; only the test tools can still switch it on. */
-const CAMS=[['CHASE','close behind'],['FAR CHASE','high and wide'],['STEERING WHEEL','from the driver\'s seat'],['FIRST PERSON','nothing in the way']];
-let camMode=save.cam>=0&&save.cam<4?save.cam|0:0,camK=0;
+const CAMS=[['CHASE','close behind'],['FAR CHASE','high and wide'],['STEERING WHEEL','from the driver\'s seat']];      /* first person was taken out on 2026-12-05 at the player's request; a save that had it gets the steering wheel */
+let camMode=save.cam>=0&&save.cam<4?Math.min(2,save.cam|0):0,camK=0;
+/* near-miss replay (2026-12-05): a close pass slows the game for a moment and the camera swings round to the side of the two vehicles, then goes back to the racing view.
+   slowT = real seconds left, TS = the time scale the race runs at, cineK = how far the camera has moved to the side view, slowCd = real seconds until the next one may start. */
+const SLOW_LEN=1.35,SLOW_TS=.2,SLOW_GAP=7;let slowT=0,slowCd=0,TS=1,cineK=0,slowSide=1,slowRef=null,REAL_DT=0;
+function nearCam(tc){if(slowCd>0||state!=='race')return false;slowT=SLOW_LEN;slowCd=SLOW_GAP;slowRef=tc;slowSide=player.x>=tc.lane?1:-1;return true;}
 /* the steering-wheel view: near plane in metres, how clear the car's own glass becomes (it is .8 from outside), how far the eye looks down at 30 m, field of view at rest */
 let CAB_NEAR=.16,CAB_GLASS=.07,CAB_DROP=2.2,CAB_FOV=70;const CAR_SC=1.3;
 function nextCam(){roadCam2D=false;camMode=(camMode+1)%CAMS.length;save.cam=camMode;store();if(state==='race'||state==='count'){const c=CAMS[camMode];toast(c[0],c[1],.9);}}
@@ -5606,7 +5626,7 @@ function stepPlayer(dt){
   const ps=p.s;p.s+=p.v*Math.cos(p.psi)*dt;p.hitT-=dt;
   // traffic on the road
   if(a<.5&&p.hitT<=0)for(const t of traffic){if(!t.on||t.exit>.5)continue;const ds=wdiff(t.s,p.s),dx=Math.abs(t.lane-p.x);if(Math.abs(ds)<t.hl&&dx<2.5){p.v=Math.min(p.v,t.v*.7);p.x+=(p.x>=t.lane?1:-1)*1.6;p.hitT=.7;shake=.9;flash=.35;sfxHit(.9);t.nm=1;break;}
-    if(!t.nm&&Math.abs(ds)<t.hl-1.6&&dx<4.4&&p.v-t.v>16&&state==='race'){t.nm=1;p.boost=Math.min(cap,p.boost+.06);p.near=(p.near||0)+1;toast('NEAR MISS','+6% boost',.5);sfxNear();}}      // threading past a van a lane's width away pays boost
+    if(!t.nm&&Math.abs(ds)<t.hl-1.6&&dx<4.4&&p.v-t.v>16&&state==='race'){t.nm=1;p.boost=Math.min(cap,p.boost+.06);p.near=(p.near||0)+1;{const rp=nearCam(t);if(!rp)toast('NEAR MISS','+6% boost',.5);sfxNear(rp);}}      /* with the slow-motion replay the picture says it: no lettering over it */}      // threading past a van a lane's width away pays boost
   // slipstream: tucked in close behind a rival (anywhere) or a van (on the road), the air is thinner: up to 7% more top speed
   {let tow=0;if(state==='race'){for(const r of rivals){const ds=wdiff(r.s,p.s);if(ds>4&&ds<46&&Math.abs(r.x-p.x)<2.8&&Math.abs(r.y-p.y)<4){tow=1;break;}}
       if(!tow&&a<.5)for(const t of traffic){if(!t.on||t.exit>0)continue;const ds=wdiff(t.s,p.s);if(ds>6&&ds<40&&Math.abs(t.lane-p.x)<2.4){tow=1;break;}}}
@@ -5769,11 +5789,11 @@ function drawWorld(dt,t){
      Steering wheel = the driver's seat (userData.eye, per model) with the cabin drawn round you. Two things make that possible: the camera's near plane
      comes in from 1 m to CAB_NEAR (at 1 m it cuts the dashboard and wheel away), and the car's own glass is cleared (it is 80% black from outside).
      First person = an eye placed from the model's size (userData.dims) with the car not drawn. */
-  const onCar=(camMode===2||camMode===3)&&state!=='count'&&!roadCam2D;camK+=((onCar?1:0)-camK)*Math.min(1,dt*5);if(camK<.002)camK=0;
+  const onCar=camMode===2&&state!=='count'&&!roadCam2D&&slowT<=0;camK+=((onCar?1:0)-camK)*Math.min(1,dt*5);if(camK<.002)camK=0;
   const real=!!p.g.userData.kid;      /* the stand-in car (models not loaded) has a solid canopy and nothing inside: the steering-wheel view falls back to first person */
-  p.g.visible=!((camMode===3||(camMode===2&&!real))&&camK>.8);
+  p.g.visible=!(camMode===2&&!real&&camK>.8);
   const inK=camMode===2&&real?camK:0,gm=p.g.userData.glassMat;if(real)Car.cabin(p.g,inK>0);camera.near=inK>0?lerp(1,CAB_NEAR,Math.min(1,inK*4)):1;if(gm){const o=lerp(.8,CAB_GLASS,inK);if(gm.opacity!==o)gm.opacity=o;}
-  if(camK>0){const dm=p.g.userData.dims||{top:1.5,nose:2.6},fp=camMode===3||!real;p.g.updateMatrixWorld();const e=p.g.matrixWorld.elements;
+  if(camK>0){const dm=p.g.userData.dims||{top:1.5,nose:2.6},fp=!real;p.g.updateMatrixWorld();const e=p.g.matrixWorld.elements;
     tmpV.set(e[8],e[9],e[10]).normalize();const ux=e[4],uy=e[5],uz=e[6],ul=Math.hypot(ux,uy,uz)||1;
     if(fp){const eh=dm.top*.72;pA.copy(p.g.position).addScaledVector(tmpV,dm.nose*.3);pA.x+=ux/ul*eh;pA.y+=uy/ul*eh;pA.z+=uz/ul*eh;}
     else{const ey=p.g.userData.eye||[.36,dm.top/CAR_SC*.8,dm.nose/CAR_SC*.02],rl=Math.hypot(e[0],e[1],e[2])||1,sc=p.g.userData.kid?CAR_SC:1;
@@ -5781,10 +5801,16 @@ function drawWorld(dt,t){
     tgt.copy(pA).addScaledVector(tmpV,30);tgt.y-=fp?.6:CAB_DROP;frame(p.s+30,F2);tgt.lerp(tmpV.copy(F2.p).addScaledVector(F2.r,p.x*.9).addScaledVector(UP,p.y+1),.25);      // mostly where the car points, a little where the road goes
     tmpV.set(ux/ul*.55,uy/ul*.55+.45,uz/ul*.55).normalize();tmpM.lookAt(pA,tgt,tmpV);qA.setFromRotationMatrix(tmpM);pB.lerp(pA,camK);qB.slerp(qA,camK);}
   camera.position.copy(pB);camera.quaternion.copy(qB);
+  /* near-miss replay: beside the car on the side away from the van, low, sliding from ahead of the door to behind it while the game runs slow. Kept inside the road walls. */
+  {const rd=REAL_DT||dt;cineK+=((slowT>.32&&state==='race'?1:0)-cineK)*Math.min(1,rd*(slowT>.32?9:6));if(cineK<.003)cineK=0;
+    if(cineK>0){const u=clamp(1-slowT/SLOW_LEN,0,1),e=u*u*(3-2*u);frame(p.s,F2);let cx=clamp(p.x+slowSide*lerp(4.4,5.6,e),-12.2,12.2);const tight=Math.abs(cx-p.x)<3;
+      pA.copy(F2.p).addScaledVector(F2.r,cx).addScaledVector(F2.t,lerp(6.5,-4.5,e)).addScaledVector(UP,p.y+lerp(.95,1.7,e)+(tight?1.6:0));
+      tgt.copy(p.g.position);if(slowRef&&slowRef.on&&slowRef.g)tgt.lerp(slowRef.g.position,.34);tgt.y+=.55;tmpM.lookAt(pA,tgt,UP);qA.setFromRotationMatrix(tmpM);
+      const k=cineK*cineK*(3-2*cineK);camera.position.lerp(pA,k);camera.quaternion.slerp(qA,k);}}
   if(tb>.002){frame(p.s+24,F2);pA.copy(F2.p).addScaledVector(F2.r,p.x*.2);pA.y+=150;tgt.copy(F2.p).addScaledVector(F2.r,p.x*.2);
     tmpV.set(F2.t.x,0,F2.t.z).normalize();tmpM.lookAt(pA,tgt,tmpV);qA.setFromRotationMatrix(tmpM);camera.position.lerp(pA,tb);camera.quaternion.slerp(qA,tb);}
-  camera.fov=lerp(lerp(62+6*a+34*clamp(sk,0,1.2),lerp(72+4*a+24*clamp(sk,0,1.2),CAB_FOV+3*a+14*clamp(sk,0,1.2),inK),camK),40,tb);camera.updateProjectionMatrix();
-  const calm=1-.88*inK;      /* inside the cabin the dashboard is half a metre away: the same jolts would throw the eye through the roof */
+  camera.fov=lerp(lerp(lerp(62+6*a+34*clamp(sk,0,1.2),lerp(72+4*a+24*clamp(sk,0,1.2),CAB_FOV+3*a+14*clamp(sk,0,1.2),inK),camK),40,tb),44,cineK);camera.updateProjectionMatrix();
+  const calm=(1-.88*inK)*(1-cineK);      /* inside the cabin the dashboard is half a metre away: the same jolts would throw the eye through the roof */
   if(shake>0){camera.position.x+=(Math.random()-.5)*shake*1.6*calm;camera.position.y+=(Math.random()-.5)*shake*1.6*calm;shake=Math.max(0,shake-dt*2.5);}
   camera.position.y+=Math.sin(t*61)*sk*.1*calm;
   beams.forEach((b,i)=>{b.rotation.z=Math.sin(t*.13+i*2)*.5;b.rotation.x=Math.cos(t*.1+i)*.5;});
@@ -5820,6 +5846,9 @@ function tuneDpr(ms){if(DBG.frozen||document.hidden||state!=='race'||ms>250){dpr
   if(dprSlow>1.5&&dprNow>1){dprNow=Math.max(1,dprNow-.25);dprSlow=0;dprAvg=16;renderer.setPixelRatio(dprNow);resize();}}
 function tick(now){requestAnimationFrame(tick);const raw=now-last,dt=Math.max(0,Math.min(.05,raw/1000));last=now;tuneDpr(raw);step(dt);}
 function step(dt){if(DBG.frozen)dt=0;DBG.frameStart();tAll+=dt;
+  /* the near-miss replay runs the race slow; menus, messages and the camera move itself stay on real time */
+  REAL_DT=dt;if(state==='race'){if(slowT>0)slowT=Math.max(0,slowT-dt);if(slowCd>0)slowCd-=dt;if(player.hitT>.3)slowT=Math.min(slowT,.3);}else if(state!=='pause'){slowT=0;}
+  TS+=((slowT>.3?SLOW_TS:1)-TS)*Math.min(1,dt*(slowT>.3?16:7));if(TS>.995)TS=1;const rdt=dt;
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0;}
   flash=Math.max(0,flash-dt*1.5);Post.fx.flash=flash;Post.fx.time=tAll;W.U.uTime.value=tAll;let viewScene=garage,viewCam=gcam;
   if(state==='title'||state==='garage'||state==='maps'||state==='shop'||state==='album'){
@@ -5831,9 +5860,9 @@ function step(dt){if(DBG.frozen)dt=0;DBG.frameStart();tAll+=dt;
     if(state==='shop'&&tall){gcam.position.set(gx,3.6+19*oz*Math.sin(ORB.p),19*oz*Math.cos(ORB.p));gcam.lookAt(gx,-4.6,0);}else gcam.lookAt(gx+(look&&!tall?-2.0*oz:0),1.05,0);if(typeof garageSpot!=='undefined'){garageSpot.position.x=gx;garageSpot.target.position.x=gx;}DBG.applyCam();Post.fx.garage=true;
   }else{
     if(state==='count'){countT-=dt;const n=Math.ceil(countT);if(n!==Math.ceil(countT+dt)){if(n>0&&n<4){toast(String(n),'',.8);sfxCount(false);}else if(n<=0){toast('GO','出発',.9);sfxCount(true);state='race';}}}
-    if(state==='race'){raceT+=dt;lapT+=dt;stepPlayer(dt);if(state==='race')stepRivals(dt);}
+    if(state==='race'){const g=dt*TS;raceT+=g;lapT+=g;stepPlayer(g);if(state==='race')stepRivals(g);}
     if(state==='results'){player.v=Math.max(40,player.v-30*dt);player.s=wrap(player.s+player.v*dt);player.psi*=.9;stepRivals(dt);}
-    viewScene=scene;viewCam=camera;if(state!=='pause'){stepTraffic(dt);DBG.mark('sim');const a=drawWorld(dt,tAll);DBG.mark('world');DBG.applyCam();FRAME_CTX.air=a;FRAME_CTX.speed=player.v/V_AIR;FRAME_CTX.state=state;Hooks.run('frame',dt,tAll,FRAME_CTX);DBG.mark('hooks');drawHud(a);engineSound(player.v,a,state==='race'||state==='count');DBG.mark('hud');}
+    viewScene=scene;viewCam=camera;if(state!=='pause'){const g=state==='race'?dt*TS:dt;stepTraffic(g);DBG.mark('sim');const a=drawWorld(g,tAll);DBG.mark('world');DBG.applyCam();FRAME_CTX.air=a;FRAME_CTX.speed=player.v/V_AIR;FRAME_CTX.state=state;Hooks.run('frame',dt,tAll,FRAME_CTX);DBG.mark('hooks');drawHud(a);engineSound(player.v,a,state==='race'||state==='count');DBG.mark('hud');}
   }
   PRE_CTX.scene=viewScene;PRE_CTX.camera=viewCam;PRE_CTX.state=state;Hooks.run('preRender',dt,PRE_CTX);DBG.mark('preRender');Post.render();DBG.mark('render');DBG.frameDone();}
 
@@ -5986,6 +6015,10 @@ const DBG=(function(){
     /** the next crate opened gives this rarity (0 common .. 5 altitude) */
     force(rar){save.forceRar=rar;return rar;},
     /** puts a truck, a bus and another truck just ahead of the player, to look at them */
+    /** stage a near miss: the player at 70 m/s in lane 1, a van 26 m ahead in lane 2 at 34 m/s; then step(1/60) n times in real-time steps. Returns the replay state along the way. */
+    nearDemo(n,s0){api.race({s:s0||300,v:70,x:LANES[1]+2.1,auto:false});api.frozen=false;step(1/60);      /* the jump makes stepTraffic lay the traffic out afresh: let it, then stage ours */traffic.forEach(t=>{t.on=false;});TR.fms.length=0;slowCd=0;slowT=0;const t=traffic[0],fm={s:wrap(player.s+26),v:34,cv:34,n:1,len:0};TR.fms.push(fm);Object.assign(t,{on:true,nm:0,fm,off:0,s:fm.s,lane:LANES[2],v:34,fade:1,exit:0});
+      keys.w=true;api.frozen=false;const log=[];for(let i=0;i<(n||0);i++){if(!t.nm)t.lane=player.x+3.4;      /* the test car wanders: keep the van a near-miss width away until it has been passed */step(1/60);if(i%6===0)log.push([+slowT.toFixed(2),+TS.toFixed(2),+cineK.toFixed(2),+wdiff(t.s,player.s).toFixed(1),+player.v.toFixed(0),+t.v.toFixed(0),t.hl,+(t.lane-player.x).toFixed(1),t.on?1:0,t.nm]);}api.frozen=true;return log;},
+    slow(){return {slowT,TS,cineK,slowCd,inT:SND.inT,s:Math.round(player.s),megas:megas.map(m=>m.kind+' '+Math.round(m.s-m.len/2)+'-'+Math.round(m.s+m.len/2))};},
     heavyDemo(d){const mk=(i,ds,lane)=>{const t=traffic[i],v=player.v*.9,fm={s:wrap(player.s+ds),v,cv:v,n:1,len:0};TR.fms.push(fm);Object.assign(t,{on:true,nm:1,fm,off:0,s:fm.s,lane:LANES[lane],v,fade:1,exit:0});return t.kind;};return [mk(3,d?90:30,1),mk(4,d||46,d?2:3),mk(7,d?120:74,2)];},
     /** meshes (= draws per pass) in the player's car and in each rival */
     carDraws(){const n=g=>{let k=0,mats=new Set();if(!g)return '-';g.traverse(o=>{if(o.isMesh&&o.visible){k++;mats.add(o.material.uuid);}});return k+'/'+mats.size;};return {player:n(player.g),rivals:rivals.map(r=>r.name+' '+n(r.g))};},
@@ -6019,8 +6052,11 @@ const DBG=(function(){
     /** fit intake tier t (0-5, -1 = none) to the player's race car without touching the save */
     intake(t){Car.setIntake(player.g,t);return t;},
     /** hold the player's steering wheel at angle a (radians, + = clockwise for the driver); turn() lets it follow the steering again */
+    /** which way the steering wheel's top has moved, seen from the driver's seat: + = to the driver's right (a right turn), - = left. Also the steering state. */
+    wheelDir(){const u=player.g.userData,sp=u.cabWheel;if(!sp)return null;player.g.updateMatrixWorld(true);camera.updateMatrixWorld(true);const c=sp.localToWorld(new V3(0,0,0)),tp=sp.localToWorld(new V3(0,.15,0)),e=camera.matrixWorld.elements,g=player.g.matrixWorld.elements;
+      return {topRight:+((tp.x-c.x)*e[0]+(tp.y-c.y)*e[1]+(tp.z-c.z)*e[2]).toFixed(4),rz:+sp.rotation.z.toFixed(3),psi:+player.psi.toFixed(3),stv:+player.stv.toFixed(3),x:+player.x.toFixed(2),carXisCamRight:+(g[0]*e[0]+g[1]*e[1]+g[2]*e[2]).toFixed(2)};},
     turn(a){player.g.userData.cabTurn=a;return (player.g.userData.cabSwap||[]).map(s=>[s[0].material.name||s[0].material.type,s[3]]);},
-    camMode(n){roadCam2D=false;camMode=n;camK=(n===2||n===3)?1:0;return CAMS[n][0];},
+    camMode(n){roadCam2D=false;camMode=n;camK=n===2?1:0;return CAMS[n][0];},
     /** steering-wheel view tuning: eye(x,y,z) moves the player's eye (model metres), cab({near,glass,drop,fov}) the shared settings; both return what is in use */
     eye(x,y,z){if(x!==undefined)player.g.userData.eye=[x,y,z];const u=player.g.userData;return {kid:u.kid,eye:u.eye,dims:u.dims,cut:(u.cabSwap||[]).map(s=>[s[0].material.name||s[0].material.type,s[3]])};},
     cab(o){o=o||{};if(o.near)CAB_NEAR=o.near;if(o.glass!==undefined)CAB_GLASS=o.glass;if(o.drop!==undefined)CAB_DROP=o.drop;if(o.fov)CAB_FOV=o.fov;return {near:CAB_NEAR,glass:CAB_GLASS,drop:CAB_DROP,fov:CAB_FOV};},
