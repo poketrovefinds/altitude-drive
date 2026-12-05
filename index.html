@@ -439,7 +439,7 @@ button.cell.locked:hover .pic{filter:none}
     <div><button id="btnAcct2" type="button" hidden>Account</button><button id="btnAlbum">Collection · V</button><button id="btnShop">Workshop · X</button><button class="go" id="btnMain">Race</button></div>
   </div>
   <div id="help">
-    <kbd>W</kbd> gas on the road, climb in the air · <kbd>S</kbd> brake on the road, dive in the air · <kbd>A</kbd> <kbd>D</kbd> steer · <kbd>Shift</kbd> + steer to drift on the road: steer into the slide for more angle, against it to swap sides · <kbd>Space</kbd> boost (rings, pads, drifts and near misses fill it) · <kbd>C</kbd> camera: chase, far, bumper, first person, top-down · <kbd>Esc</kbd> pause · <kbd>M</kbd> sound
+    <kbd>W</kbd> gas on the road, climb in the air · <kbd>S</kbd> brake on the road, dive in the air · <kbd>A</kbd> <kbd>D</kbd> steer · <kbd>Shift</kbd> + steer to drift on the road: steer into the slide for more angle, against it to swap sides · <kbd>Space</kbd> boost (rings, pads, drifts and near misses fill it) · <kbd>C</kbd> camera: chase, far, steering wheel, first person · <kbd>Esc</kbd> pause · <kbd>M</kbd> sound
     <span id="bestLine"></span>
     <span id="buildTag2"></span>
   </div>
@@ -516,7 +516,7 @@ button.cell.locked:hover .pic{filter:none}
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 4, 2026, 4:33 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 4, 2026, 9:40 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -2549,6 +2549,9 @@ const Car=(function(){
     datsun:{file:'datsun.glb',exhaust:[.38,.3,-2.3],rules:[[/^paint$/,'paint'],[/^glass$/,'glass'],[/^red_glass$/,'tail'],[/^orange_glass$/,'amber'],[/^headlights$/,'head'],[/^tire$/,'rubber'],[/^chrome$/,'chrome'],[/^alloy$/,'metal'],[/^black_paint$/,'dark2'],[/./,'dark']]},
     p911:{file:'p911.glb',exhaust:[0,.33,-2.3],rules:[[/^paint$/,'paint'],[/^window$/,'glass'],[/^glass$/,'lens'],[/lights_rear/,'tail'],[/lights_front|^lights$/,'head'],[/^rubber$/,'rubber'],[/^silver$/,'chrome'],[/^Material\.001$/,'accent'],[/./,'dark']]}
   };
+  /* the driver's eye for the steering-wheel camera, per model, in the model's own metres: [x (+ = the car's left), y above the ground, z ahead of the middle].
+     Found by looking: each model has its seat, wheel and dashboard somewhere else, and some are right-hand drive. */
+  const EYES={kimera:[.37,.98,-.03],r34:[-.35,1.08,-.12],f40:[.3,.9,-.05],concept:[0,1.01,.22],urus:[.38,1.27,.15],gtr:[-.38,1.12,-.06],gt3r:[.33,.9,-.1],countach:[.36,.86,.22],datsun:[-.36,1.12,-.1],p911:[.37,1.08,-.05],f458:[.38,1.02,.02]};
   const kitId=spec=>spec.model==='hover'?null:(KITS[spec.model]?spec.model:'kimera');
   const lin=hex=>new THREE.Color(hex).convertSRGBToLinear();
   const kits={};                                               // id -> {lods}|null once loaded (undefined while loading)
@@ -2716,6 +2719,58 @@ const Car=(function(){
     U.body.add(grp);U.intakeObj=grp;}
   function setIntake(g,tier){g.userData.intake=tier;try{buildIntake(g);}catch(e){console.error('Car intake: '+(e&&e.stack||e));}}
 
+  /* ---- a cabin for the models that have none ----
+     Three models are empty behind the glass (a dark slab, or nothing: from the driver's seat you would look at the front wheels and the road). For those a
+     dashboard, an instrument hood with dials and a steering wheel are built here, in the model's own metres, round the driver's eye (EYES). It is made the
+     first time the steering-wheel view is used on that car and shown only in that view. The wheel turns with the steering (see update in fillReal).
+     cowl = [z, y] of the foot of the windscreen, where the dashboard ends; half = half the cabin's width there; floor = how far down the dashboard reaches;
+     screen = a display in the middle of the dashboard (left out of the 1972 car); cut = the model's own filler behind the glass: a flat plate at window-sill
+     height, part of a larger mesh, that would bury the wheel. Its triangles (flat, inside the box x, y, z) are left out while the view is in use. */
+  const CABINS={urus:{cowl:[1.16,1.08],half:.8,floor:.45,screen:true,cut:{x:.9,y:[.9,1.14],z:[-1.6,1.12]}},datsun:{cowl:[.75,.84],half:.68,floor:.3,screen:false},p911:{cowl:[.86,.87],half:.76,floor:.3,screen:true}};
+  let cabM=null;
+  function cabMats(){if(cabM)return cabM;const S=o=>new THREE.MeshStandardMaterial(o),C=(r,g,b)=>new THREE.Color(r,g,b);
+    const dial=canvasTex(512,256,(c,w,h)=>{c.fillStyle='#07070a';c.fillRect(0,0,w,h);
+      const gauge=(cx,cy,R,n,red,val,lab)=>{c.save();c.translate(cx,cy);c.fillStyle='#0d0d12';c.beginPath();c.arc(0,0,R,0,7);c.fill();c.strokeStyle='#3a3a44';c.lineWidth=4;c.beginPath();c.arc(0,0,R-2,0,7);c.stroke();
+        const a0=Math.PI*.75,a1=Math.PI*2.25;for(let i=0;i<=n*2;i++){const a=a0+(a1-a0)*i/(n*2),big=i%2===0,hot=i/(n*2)>red;c.strokeStyle=hot?'#ff4a3a':'#f2ead8';c.lineWidth=big?5:2.5;c.beginPath();c.moveTo(Math.cos(a)*(R-10),Math.sin(a)*(R-10));c.lineTo(Math.cos(a)*(R-(big?30:22)),Math.sin(a)*(R-(big?30:22)));c.stroke();
+          if(big){c.fillStyle=hot?'#ff4a3a':'#f2ead8';c.font='bold 19px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(String(i/2*(lab==='km/h'?40:1)),Math.cos(a)*(R-46),Math.sin(a)*(R-46));}}
+        c.fillStyle='#9a968c';c.font='bold 14px sans-serif';c.textAlign='center';c.fillText(lab,0,R*.42);
+        const a=a0+(a1-a0)*val;c.strokeStyle='#ff7a1a';c.lineWidth=6;c.lineCap='round';c.beginPath();c.moveTo(-Math.cos(a)*14,-Math.sin(a)*14);c.lineTo(Math.cos(a)*(R-26),Math.sin(a)*(R-26));c.stroke();c.fillStyle='#1c1c22';c.beginPath();c.arc(0,0,13,0,7);c.fill();c.restore();};
+      gauge(132,128,116,8,.78,.42,'x1000 rpm');gauge(380,128,116,8,2,.36,'km/h');});
+    const screen=canvasTex(256,160,(c,w,h)=>{c.fillStyle='#0a1020';c.fillRect(0,0,w,h);c.strokeStyle='rgba(111,243,255,.28)';c.lineWidth=1;for(let i=1;i<8;i++){c.beginPath();c.moveTo(i*32,0);c.lineTo(i*32-30,h);c.stroke();}for(let i=1;i<5;i++){c.beginPath();c.moveTo(0,i*32);c.lineTo(w,i*32-12);c.stroke();}
+      c.strokeStyle='#ff4fa3';c.lineWidth=5;c.lineJoin='round';c.beginPath();c.moveTo(40,150);c.lineTo(70,104);c.lineTo(130,96);c.lineTo(150,52);c.lineTo(214,30);c.stroke();c.fillStyle='#6ff3ff';c.beginPath();c.moveTo(70,92);c.lineTo(80,112);c.lineTo(60,112);c.fill();
+      c.fillStyle='rgba(10,16,32,.8)';c.fillRect(0,0,w,26);c.fillStyle='#e8f6ff';c.font='bold 15px sans-serif';c.textBaseline='middle';c.fillText('SKY LANE  2.4 km',10,14);});
+    return cabM={dash:S({color:C(.034,.034,.04),roughness:.74,metalness:.05,envMapIntensity:.3}),pad:S({color:C(.02,.02,.024),roughness:.5,metalness:.1,envMapIntensity:.45,side:THREE.DoubleSide}),
+      rim:S({color:C(.018,.018,.02),roughness:.4,metalness:.1,envMapIntensity:.6}),metal:S({color:C(.42,.42,.45),roughness:.32,metalness:.9}),
+      dial:new THREE.MeshBasicMaterial({map:dial,color:C(.85,.85,.85)}),screen:new THREE.MeshBasicMaterial({map:screen,color:C(.7,.7,.7)})};}
+  function fitCabin(g){const u=g.userData,cfg=CABINS[u.kid],E=u.eye;if(u.cabin!==undefined)return;if(!cfg||!E||!u.body){u.cabin=null;return;}
+    const M=cabMats(),grp=new THREE.Group(),HALF=Math.PI/2;
+    const add=(geo,mat,x,y,z,par)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);(par||grp).add(m);if(u.layer!=null)m.layers.set(u.layer);return m;};
+    const wz=E[2]+.46,wy=E[1]-.24,zf=wz+.17,zb=cfg.cowl[0],top=cfg.cowl[1],H=top-cfg.floor;
+    add(new THREE.BoxGeometry(cfg.half*2,H,zb-zf),M.dash,0,cfg.floor+H/2,(zb+zf)/2);                                   // the dashboard itself, down to the floor
+    add(new THREE.CylinderGeometry(.06,.06,cfg.half*2,14,1),M.pad,0,top-.058,zf).rotation.z=HALF;                      // its padded edge, towards the driver
+    add(new THREE.CylinderGeometry(.2,.2,.24,24,1,true,-HALF,Math.PI),M.pad,E[0],top-.04,zf+.06).rotation.x=-HALF; // instrument hood: half a tube, arch upwards
+    const dt=new THREE.Group();dt.position.set(E[0],top+.052,zf+.07);dt.rotation.x=.3;grp.add(dt);add(new THREE.PlaneGeometry(.34,.17),M.dial,0,0,0,dt).rotation.y=Math.PI;
+    if(cfg.screen){const sc=new THREE.Group();sc.position.set(E[0]>0?-.06:.06,top+.075,zf+.06);sc.rotation.x=.22;grp.add(sc);
+      add(new THREE.BoxGeometry(.25,.16,.014),M.pad,0,0,.009,sc);add(new THREE.PlaneGeometry(.23,.14),M.screen,0,0,0,sc).rotation.y=Math.PI;}
+    /* the wheel: leant back like a real one (its top further from the driver), on a column into the dashboard; "spin" is what the steering turns */
+    const tilt=new THREE.Group();tilt.position.set(E[0],wy,wz);tilt.rotation.x=.42;grp.add(tilt);const spin=new THREE.Group();tilt.add(spin);
+    add(new THREE.CylinderGeometry(.034,.042,.36,12),M.pad,0,0,.2,tilt).rotation.x=HALF;
+    add(new THREE.TorusGeometry(.172,.0175,10,44),M.rim,0,0,0,spin);
+    add(new THREE.BoxGeometry(.165,.034,.014),M.rim,-.088,0,.004,spin);add(new THREE.BoxGeometry(.165,.034,.014),M.rim,.088,0,.004,spin);add(new THREE.BoxGeometry(.036,.165,.014),M.rim,0,-.088,.004,spin);
+    add(new THREE.CylinderGeometry(.056,.06,.04,22),M.rim,0,0,.012,spin).rotation.x=HALF;
+    add(new THREE.CircleGeometry(.021,20),M.metal,0,0,-.0085,spin).rotation.y=Math.PI;
+    grp.visible=false;u.body.add(grp);u.cabin=grp;u.cabWheel=spin;if(cfg.cut)u.cabSwap=cutPlate((u.bodyMeshes||[]).filter(m=>m.material!==u.paintMat),cfg.cut);}      /* never the painted panels: the bonnet is flat too */
+  /* [mesh, its geometry, the same geometry without the flat triangles inside the box] for every mesh that has such triangles; the copy shares the vertex data */
+  function cutPlate(meshes,c){const out=[];for(const m of meshes){const g=m.geometry,p=g.attributes.position;if(!p||m.material.transparent)continue;const n=g.index?g.index.count:p.count,ix=i=>g.index?g.index.getX(i):i,keep=[];let cut=0;
+      const inb=i=>{const x=p.getX(i),y=p.getY(i),z=p.getZ(i);return Math.abs(x)<=c.x&&y>=c.y[0]&&y<=c.y[1]&&z>=c.z[0]&&z<=c.z[1];};
+      for(let t=0;t<n;t+=3){const a=ix(t),b=ix(t+1),d=ix(t+2);let drop=false;
+        if(inb(a)&&inb(b)&&inb(d)){const ux=p.getX(b)-p.getX(a),uy=p.getY(b)-p.getY(a),uz=p.getZ(b)-p.getZ(a),vx=p.getX(d)-p.getX(a),vy=p.getY(d)-p.getY(a),vz=p.getZ(d)-p.getZ(a),nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;drop=Math.abs(ny)>.9*Math.hypot(nx,ny,nz);}
+        if(drop)cut++;else keep.push(a,b,d);}
+      if(cut){const alt=new THREE.BufferGeometry();for(const k in g.attributes)alt.setAttribute(k,g.attributes[k]);alt.setIndex(keep);alt.boundingBox=g.boundingBox;alt.boundingSphere=g.boundingSphere;out.push([m,g,alt,cut]);}}
+    return out;}
+  /* called every frame for the player's car: on = the steering-wheel view is in use */
+  function cabin(g,on){const u=g.userData;if(on&&u.cabin===undefined)fitCabin(g);if(u.cabin&&u.cabin.visible!==on){u.cabin.visible=on;if(u.cabSwap)for(const s of u.cabSwap)s[0].geometry=on?s[2]:s[1];}}
+
   function materialsFor(spec,env,kid){const own={};
     own.paint=new THREE.MeshPhysicalMaterial(Object.assign({color:lin(spec.paint),envMapIntensity:1.05},FIN[spec.finish]||FIN.metal));
     own.oempaint=own.paint;decalize(own.paint);
@@ -2739,7 +2794,7 @@ const Car=(function(){
     const put=(parent,list)=>{const out=[];for(const src of list){const mat=M.get(src.material),m=new THREE.Mesh(src.geometry,mat);if(opt.layer!=null)m.layers.set(opt.layer);      /* opt.layer: draw this car on one render layer only (rivals: not in the reflection cube) */
       if(mat.transparent){m.renderOrder=mat===M.own.glassmtl?2:3;}else if(!mat.isMeshBasicMaterial)m.castShadow=true;
       parent.add(m);out.push(m);}return out;};
-    g.userData.bodyMeshes=put(body,L.body);g.userData.body=body;g.userData.kid=kid;g.userData.lodRef=L;g.userData.layer=opt.layer;
+    g.userData.bodyMeshes=put(body,L.body);g.userData.body=body;g.userData.kid=kid;g.userData.eye=EYES[kid]||null;g.userData.glassMat=M.own.glassmtl;g.userData.lodRef=L;g.userData.layer=opt.layer;
     const glow=new THREE.MeshBasicMaterial({color:hdr(spec.accent,2.4),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});
     const ringM=new THREE.MeshBasicMaterial({color:hdr(spec.accent,3.2),transparent:true,opacity:0,depthWrite:false,fog:false});
     const wheels=[];
@@ -2768,6 +2823,7 @@ const Car=(function(){
       const lit=ss(.55,1,f);glow.opacity=.5*lit;ringM.opacity=lit;                 // the pads light up once the wheels are nearly flat
       fl.visible=air>.04;fl.scale.x=fl.scale.z=fl.scale.x*Math.min(1,fl.scale.y*.7);     // a short flame is also a thin one (the game has just set its length)
       const k=Math.min(1,dt*7);roll+=(psi*.11*on-roll)*k;pitch+=((st.brake?.022:0)-pitch)*k;body.rotation.z=roll;body.rotation.x=pitch;
+      if(g.userData.cabWheel)g.userData.cabWheel.rotation.z=-roll/.11*2.6;      /* the built steering wheel (fitCabin) follows the front wheels */
       M.own.glassred.emissiveIntensity=st.brake?7:2.4;M.own.light_tail.emissiveIntensity=st.brake?4.5:1.6;M.own.light_brake.emissiveIntensity=st.brake?8:.3;};
     g.userData.update(0,{v:0,psi:0,air:0,brake:false});try{buildIntake(g);}catch(e){console.error('Car intake: '+(e&&e.stack||e));}}
   function fillLegacy(job){const {g,spec,env,opt}=job,old=buildLegacyCar(spec,env);old.scale.setScalar(opt.legacyScale||1);g.add(old);
@@ -2800,7 +2856,7 @@ const Car=(function(){
     add('car-air-below',()=>{at(1500,250);cam(3,-4,4,0,.6,45);});
     add('car-rivals',()=>{at(300,60,5);const p=P();api.cam({s:p.s+18,back:0,up:2.2,side:0,ahead:40,lookSide:0,lookUp:.8,fov:55});});
   });
-  return {SCALE,ready,build,setLook,setIntake};
+  return {SCALE,ready,build,setLook,setIntake,EYES,CABINS,cabin};
 })();
 function buildCar(spec,env,opt){return Car.build(spec,env,opt);}
 /* ---------- locker room: an open rooftop bay at sunset ---------- */
@@ -5294,10 +5350,13 @@ let state='title',sel=Math.max(0,CARS.findIndex(c=>c.id===save.car)),roadCam2D=f
    (pitch, radians above the usual view; it stops at about 40 degrees, below the roof steel), wheel or pinch to zoom, double click to reset.
    The car turns by itself until it is touched, and again after five seconds left alone. p and z are the smoothed values the camera uses. */
 const ORB={ang:0,pitch:0,zoom:1,p:0,z:1,drag:false,used:false,idle:9,lx:0,ly:0,pinch:0};
-/* camera: C steps through CAMS. 0 chase, 1 far chase, 2 bumper (low on the nose), 3 first person (the car is not drawn), then the top-down road view (roadCam2D). Kept in the save. */
-const CAMS=[['CHASE','close behind'],['FAR CHASE','high and wide'],['BUMPER','low on the nose'],['FIRST PERSON','driver\'s eye'],['TOP-DOWN','road only']];
+/* camera: C steps through CAMS. 0 chase, 1 far chase, 2 steering wheel (the driver's seat, cabin drawn), 3 first person (the same seat, the car not drawn). Kept in the save.
+   The old top-down road view (roadCam2D) is no longer in the list; only the test tools can still switch it on. */
+const CAMS=[['CHASE','close behind'],['FAR CHASE','high and wide'],['STEERING WHEEL','from the driver\'s seat'],['FIRST PERSON','nothing in the way']];
 let camMode=save.cam>=0&&save.cam<4?save.cam|0:0,camK=0;
-function nextCam(){const i=(roadCam2D?4:camMode)+1;roadCam2D=i%5===4;if(!roadCam2D)camMode=i%5;save.cam=roadCam2D?0:camMode;store();if(state==='race'||state==='count'){const c=CAMS[roadCam2D?4:camMode];toast(c[0],c[1],.9);}}
+/* the steering-wheel view: near plane in metres, how clear the car's own glass becomes (it is .8 from outside), how far the eye looks down at 30 m, field of view at rest */
+let CAB_NEAR=.16,CAB_GLASS=.07,CAB_DROP=2.2,CAB_FOV=70;const CAR_SC=1.3;
+function nextCam(){roadCam2D=false;camMode=(camMode+1)%CAMS.length;save.cam=camMode;store();if(state==='race'||state==='count'){const c=CAMS[camMode];toast(c[0],c[1],.9);}}
 let raceT=0,lapT=0,lapBest=0,countT=0,shake=0,flash=0,toastT=0,camBlend=0,gx=0,finishInfo=null,resumeTo='race';
 const keys={};
 const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1);};
@@ -5609,29 +5668,36 @@ function drawWorld(dt,t){
     for(const sd of [-1,1]){if(p.drift&&Math.random()<.45)continue;tmpV.copy(p.g.position).addScaledVector(F.t,wh?-1.75:-2.2).addScaledVector(F.r,sd*1.05+p.psi*2);tmpV.y+=wh?.25:-.45;puff(tmpV,(Math.random()-.5)*3-F.t.x*2,1.2+Math.random()*1.5,(Math.random()-.5)*3-F.t.z*2);}}
   stepSmoke(dt);
   tmpV.copy(F.t);headLight.position.copy(p.g.position).addScaledVector(tmpV,3).add(new V3(0,.6,0));headLight.target.position.copy(p.g.position).addScaledVector(tmpV,60);
-  // camera: always behind the car, low and close on the road, pulled back in the air; C lifts it to a top-down view on the road
+  // camera: behind the car, low and close on the road, pulled back in the air; C steps through the other views (CAMS in 14-state.js)
   const want=roadCam2D?ss(.75,.12,a):0;camBlend+=(want-camBlend)*Math.min(1,dt*3);
   const far=camMode===1?1:0,cd=lerp(7.9,14,a)*(1+.62*far),chh=lerp(2.25,4.2,a)*(1+.7*far);
   frame(p.s-cd,F3);pB.copy(F3.p).addScaledVector(F3.r,p.x*.92).addScaledVector(UP,p.y*.93+chh);
   frame(p.s+lerp(28,48,a),F2);tgt.copy(F2.p).addScaledVector(F2.r,p.x*.72).addScaledVector(UP,p.y*.8+1.2);tmpM.lookAt(pB,tgt,UP);qB.setFromRotationMatrix(tmpM);
   if(state==='count'){const k=clamp(countT/3.4,0,1),k2=k*k;frame(p.s,F);pB.addScaledVector(F.r,18*k2).addScaledVector(UP,4*k2).addScaledVector(F.t,24*k2);tmpM.lookAt(pB,p.g.position,UP);qB.slerp(new THREE.Quaternion().setFromRotationMatrix(tmpM),ss(0,.5,k));}
   const sk=p.v/V_AIR,tb=state==='count'?0:camBlend,m=1-tb;
-  /* bumper and first person ride on the car itself: the eye is placed from the model's own size (userData.dims), looks where the car points and leans
-     with it. Bumper = low on the nose, ahead of the bodywork. First person = the driver's eye, with the car not drawn (the camera's near plane is 1 m,
-     which would cut the cabin open). camK blends from the chase camera, so the change of view (and the hand-over after the start sequence) is a move, not a cut. */
+  /* steering wheel and first person ride on the car itself: the eye looks where the car points and leans with it. camK blends from the chase camera,
+     so the change of view (and the hand-over after the start sequence) is a move, not a cut.
+     Steering wheel = the driver's seat (userData.eye, per model) with the cabin drawn round you. Two things make that possible: the camera's near plane
+     comes in from 1 m to CAB_NEAR (at 1 m it cuts the dashboard and wheel away), and the car's own glass is cleared (it is 80% black from outside).
+     First person = an eye placed from the model's size (userData.dims) with the car not drawn. */
   const onCar=(camMode===2||camMode===3)&&state!=='count'&&!roadCam2D;camK+=((onCar?1:0)-camK)*Math.min(1,dt*5);if(camK<.002)camK=0;
-  p.g.visible=!(camMode===3&&camK>.8);
-  if(camK>0){const dm=p.g.userData.dims||{top:1.5,nose:2.6},fp=camMode===3;p.g.updateMatrixWorld();const e=p.g.matrixWorld.elements;
+  const real=!!p.g.userData.kid;      /* the stand-in car (models not loaded) has a solid canopy and nothing inside: the steering-wheel view falls back to first person */
+  p.g.visible=!((camMode===3||(camMode===2&&!real))&&camK>.8);
+  const inK=camMode===2&&real?camK:0,gm=p.g.userData.glassMat;if(real)Car.cabin(p.g,inK>0);camera.near=inK>0?lerp(1,CAB_NEAR,Math.min(1,inK*4)):1;if(gm){const o=lerp(.8,CAB_GLASS,inK);if(gm.opacity!==o)gm.opacity=o;}
+  if(camK>0){const dm=p.g.userData.dims||{top:1.5,nose:2.6},fp=camMode===3||!real;p.g.updateMatrixWorld();const e=p.g.matrixWorld.elements;
     tmpV.set(e[8],e[9],e[10]).normalize();const ux=e[4],uy=e[5],uz=e[6],ul=Math.hypot(ux,uy,uz)||1;
-    const eh=fp?dm.top*.72:.92;      /* not lower: the near plane would cut through the road just ahead */pA.copy(p.g.position).addScaledVector(tmpV,fp?dm.nose*.3:dm.nose+.2);pA.x+=ux/ul*eh;pA.y+=uy/ul*eh;pA.z+=uz/ul*eh;
-    tgt.copy(pA).addScaledVector(tmpV,30);tgt.y-=fp?.6:.1;frame(p.s+30,F2);tgt.lerp(tmpV.copy(F2.p).addScaledVector(F2.r,p.x*.9).addScaledVector(UP,p.y+1),.25);      // mostly where the car points, a little where the road goes
+    if(fp){const eh=dm.top*.72;pA.copy(p.g.position).addScaledVector(tmpV,dm.nose*.3);pA.x+=ux/ul*eh;pA.y+=uy/ul*eh;pA.z+=uz/ul*eh;}
+    else{const ey=p.g.userData.eye||[.36,dm.top/CAR_SC*.8,dm.nose/CAR_SC*.02],rl=Math.hypot(e[0],e[1],e[2])||1,sc=p.g.userData.kid?CAR_SC:1;
+      pA.copy(p.g.position).addScaledVector(tmpV,ey[2]*sc);pA.x+=(e[0]/rl*ey[0]+ux/ul*ey[1])*sc;pA.y+=(e[1]/rl*ey[0]+uy/ul*ey[1])*sc;pA.z+=(e[2]/rl*ey[0]+uz/ul*ey[1])*sc;}
+    tgt.copy(pA).addScaledVector(tmpV,30);tgt.y-=fp?.6:CAB_DROP;frame(p.s+30,F2);tgt.lerp(tmpV.copy(F2.p).addScaledVector(F2.r,p.x*.9).addScaledVector(UP,p.y+1),.25);      // mostly where the car points, a little where the road goes
     tmpV.set(ux/ul*.55,uy/ul*.55+.45,uz/ul*.55).normalize();tmpM.lookAt(pA,tgt,tmpV);qA.setFromRotationMatrix(tmpM);pB.lerp(pA,camK);qB.slerp(qA,camK);}
   camera.position.copy(pB);camera.quaternion.copy(qB);
   if(tb>.002){frame(p.s+24,F2);pA.copy(F2.p).addScaledVector(F2.r,p.x*.2);pA.y+=150;tgt.copy(F2.p).addScaledVector(F2.r,p.x*.2);
     tmpV.set(F2.t.x,0,F2.t.z).normalize();tmpM.lookAt(pA,tgt,tmpV);qA.setFromRotationMatrix(tmpM);camera.position.lerp(pA,tb);camera.quaternion.slerp(qA,tb);}
-  camera.fov=lerp(lerp(62+6*a+34*clamp(sk,0,1.2),72+4*a+24*clamp(sk,0,1.2),camK),40,tb);camera.updateProjectionMatrix();
-  if(shake>0){camera.position.x+=(Math.random()-.5)*shake*1.6;camera.position.y+=(Math.random()-.5)*shake*1.6;shake=Math.max(0,shake-dt*2.5);}
-  camera.position.y+=Math.sin(t*61)*sk*.1;
+  camera.fov=lerp(lerp(62+6*a+34*clamp(sk,0,1.2),lerp(72+4*a+24*clamp(sk,0,1.2),CAB_FOV+3*a+14*clamp(sk,0,1.2),inK),camK),40,tb);camera.updateProjectionMatrix();
+  const calm=1-.88*inK;      /* inside the cabin the dashboard is half a metre away: the same jolts would throw the eye through the roof */
+  if(shake>0){camera.position.x+=(Math.random()-.5)*shake*1.6*calm;camera.position.y+=(Math.random()-.5)*shake*1.6*calm;shake=Math.max(0,shake-dt*2.5);}
+  camera.position.y+=Math.sin(t*61)*sk*.1*calm;
   beams.forEach((b,i)=>{b.rotation.z=Math.sin(t*.13+i*2)*.5;b.rotation.x=Math.cos(t*.1+i)*.5;});
   // streaks
   const so=m*a*clamp((p.v-90)/200,0,1);stMat.opacity=so*.28;streaks.visible=so>.01;
@@ -5743,7 +5809,7 @@ const DBG=(function(){
     /** resolves after n more rendered frames */
     frames(n){return new Promise(res=>waiters.push({at:frameNo+(n||1),res}));},
     applyCam(){if(!camSpec)return;const c=camSpec,cam=(state==='title'||state==='garage'||state==='shop'||state==='album'||state==='maps')?gcam:camera;
-      if(c.pos){cam.position.set(c.pos[0],c.pos[1],c.pos[2]);cam.up.set(0,1,0);cam.lookAt(c.look[0],c.look[1],c.look[2]);}
+      if(c.pos){cam.position.set(c.pos[0],c.pos[1],c.pos[2]);if(c.upv)cam.up.set(c.upv[0],c.upv[1],c.upv[2]);else cam.up.set(0,1,0);cam.lookAt(c.look[0],c.look[1],c.look[2]);if(c.near){cam.near=c.near;cam.updateProjectionMatrix();}}
       else if(c.s!==undefined){frame(c.s-(c.back||0),F);cam.position.copy(F.p).addScaledVector(F.r,c.side||0).addScaledVector(UP,c.up===undefined?4:c.up);
         frame(c.s+(c.ahead===undefined?60:c.ahead),F2);tgt.copy(F2.p).addScaledVector(F2.r,c.lookSide||0).addScaledVector(UP,c.lookUp||0);cam.up.set(0,1,0);cam.lookAt(tgt);}
       if(c.fov){cam.fov=c.fov;cam.updateProjectionMatrix();}},
@@ -5835,7 +5901,12 @@ const DBG=(function(){
     /** meshes (= draws per pass) in the player's car and in each rival */
     carDraws(){const n=g=>{let k=0,mats=new Set();if(!g)return '-';g.traverse(o=>{if(o.isMesh&&o.visible){k++;mats.add(o.material.uuid);}});return k+'/'+mats.size;};return {player:n(player.g),rivals:rivals.map(r=>r.name+' '+n(r.g))};},
     /** camera view: 0 chase, 1 far chase, 2 bumper, 3 first person, 4 top-down */
-    camMode(n){roadCam2D=n===4;camMode=n===4?0:n;camK=(n===2||n===3)?1:0;return CAMS[n][0];},
+    camMode(n){roadCam2D=false;camMode=n;camK=(n===2||n===3)?1:0;return CAMS[n][0];},
+    /** steering-wheel view tuning: eye(x,y,z) moves the player's eye (model metres), cab({near,glass,drop,fov}) the shared settings; both return what is in use */
+    eye(x,y,z){if(x!==undefined)player.g.userData.eye=[x,y,z];const u=player.g.userData;return {kid:u.kid,eye:u.eye,dims:u.dims,cut:(u.cabSwap||[]).map(s=>[s[0].material.name||s[0].material.type,s[3]])};},
+    cab(o){o=o||{};if(o.near)CAB_NEAR=o.near;if(o.glass!==undefined)CAB_GLASS=o.glass;if(o.drop!==undefined)CAB_DROP=o.drop;if(o.fov)CAB_FOV=o.fov;return {near:CAB_NEAR,glass:CAB_GLASS,drop:CAB_DROP,fov:CAB_FOV};},
+    /** the show car in bay i: its kit, size and wheel hubs (model metres), for placing the eye */
+    cabin(i,full){const g=showCars[i],u=g.userData,pb=u.paintBox;if(full)return (u.bodyMeshes||[]).map(m=>{m.geometry.computeBoundingBox();const b=m.geometry.boundingBox,r=v=>+v.toFixed(2);return [m.material.name||m.material.type,r(b.min.x),r(b.max.x),r(b.min.y),r(b.max.y),r(b.min.z),r(b.max.z),Math.round((m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3)];});return {kid:u.kid,dims:u.dims,box:pb?{min:pb.min.toArray().map(v=>+v.toFixed(2)),size:pb.size.toArray().map(v=>+v.toFixed(2))}:null,pos:g.position.toArray(),rot:+g.rotation.y.toFixed(3)};},
     /** drive the player by script for `sec` seconds with these keys held (e.g. {w:1,d:1,shift:1}); returns the drift state. For checking the handling. */
     drive(k,sec){auto=false;api.frozen=false;for(const q of ['w','a','s','d',' ','shift'])keys[q]=!!k[q===' '?'space':q];let n=Math.round(sec*60);const o=[];for(let i=0;i<n;i++){raceT+=1/60;if(k.clear)traffic.forEach(t=>{t.on=false;});stepPlayer(1/60);stepRivals(1/60);if(!k.clear)stepTraffic(1/60);}
       const p=player;return {v:+p.v.toFixed(1),x:+p.x.toFixed(1),psi:+p.psi.toFixed(2),beta:+p.beta.toFixed(2),drift:p.drift,chain:p.chain,driftT:+p.driftT.toFixed(2),boost:+p.boost.toFixed(2),s:Math.round(p.s),walls:p.hitW};},
