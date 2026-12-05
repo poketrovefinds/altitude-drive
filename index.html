@@ -313,7 +313,7 @@ button.cell.locked:hover .pic{filter:none}
 #reveal.p3 .rv-crate{opacity:.4;transform:scale(.72) translateY(1.2rem);transition:opacity .4s,transform .4s}
 #reveal.p3 .rv-btns{opacity:1;pointer-events:auto;transition:opacity .3s}
 #reveal.p3 .rv-hint{display:none}
-/* Mythic and Altitude: the long opening */#rvTitle{position:fixed;left:0;right:0;top:7vh;text-align:center;font-family:var(--display);font-size:clamp(3rem,15vw,9rem);line-height:1;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;color:transparent;-webkit-text-stroke:1.5px var(--rc);text-shadow:0 0 50px color-mix(in srgb,var(--rc) 60%,transparent);opacity:0;pointer-events:none}
+/* Mythic and Altitude: the long opening */
 #rvEmbers{position:fixed;inset:0;pointer-events:none;opacity:0;overflow:hidden}
 #rvEmbers i{position:absolute;bottom:-1rem;left:var(--x);width:var(--w);height:var(--w);border-radius:50%;background:var(--rc);box-shadow:0 0 10px 2px var(--rc)}
 .rv-beam{position:absolute;left:50%;bottom:5rem;width:9rem;height:120vh;margin-left:-4.5rem;background:linear-gradient(0deg,#fff,var(--rc) 18%,transparent 92%);opacity:0;pointer-events:none;transform-origin:50% 100%;filter:blur(6px)}
@@ -332,44 +332,34 @@ button.cell.locked:hover .pic{filter:none}
 #reveal.hi.p2 .rv-stage{animation:rvQuake .55s linear}
 #reveal.hi.p2 .rv-ring{animation:rvRing 1.15s cubic-bezier(.1,.6,.3,1) forwards}#reveal.hi.p2 .rv-ring:nth-of-type(2){animation-delay:.16s}#reveal.hi.p2 .rv-ring:nth-of-type(3){animation-delay:.34s}
 #reveal.hi.p2 .rv-beam{animation:rvBeam 1.15s ease-out forwards}#reveal.hi.p3 .rv-beam{opacity:.22;transform:scaleX(.55)}
-#reveal.hi.p2 .rv-card{animation:rvCardHi 1.15s cubic-bezier(.2,1.1,.3,1) forwards}
+#reveal.hi.p2 .rv-card{animation:rvCardHi 1.15s cubic-bezier(.3,.7,.2,1) forwards}
+#reveal.hi::after{content:"";position:fixed;left:50%;top:45%;width:170vmax;height:170vmax;margin:-85vmax;pointer-events:none;opacity:0;filter:blur(70px);z-index:-1;background:conic-gradient(from 0deg,transparent 0 8%,var(--rc) 18%,transparent 30% 42%,#fff 50%,transparent 58% 70%,var(--rc) 82%,transparent 94%)}
+#reveal.hi.p2::after,#reveal.hi.p3::after{opacity:.3;animation:rvAurora 1.4s ease-out,rvSpin 16s linear infinite}
+#reveal.top.p2::after,#reveal.top.p3::after{opacity:.42;background:conic-gradient(from 0deg,transparent 0 6%,#5dffd0 16%,transparent 28% 36%,#6ff3ff 46%,#fff 50%,#c26bff 56%,transparent 66% 74%,#5dffd0 84%,transparent 95%)}
 #reveal.hi .rv-card{overflow:hidden}
 #reveal.hi.p3 .rv-card{animation:rvPulse 1.8s ease-in-out infinite}
 #reveal.hi.p2 .rv-rays,#reveal.hi.p3 .rv-rays{opacity:.75;animation:rvRaysIn .9s ease-out,rvSpin 20s linear infinite}
 #reveal.hi.p2 .rv-rays.b,#reveal.hi.p3 .rv-rays.b{display:block;opacity:.3;animation:rvRaysIn 1.2s ease-out,rvSpin 34s linear infinite reverse}
 #reveal.hi.p2 #rvSparks s{animation-duration:1.5s}
 #reveal:not(.hi) #rvSparks s:nth-child(n+19){display:none}
-#reveal.hi.p2 #rvTitle{animation:rvTitle 1.15s cubic-bezier(.15,.9,.3,1) forwards}
-#reveal.hi.p3 #rvTitle{opacity:.6;animation:rvTitleIdle 3.2s ease-in-out infinite}
-#reveal.hi.multi.p3 #rvTitle{opacity:.22;animation:none}
 #reveal.top.p3 .rv-card,#reveal.top.p3 .rvMini.hi{border-image:linear-gradient(135deg,#5dffd0,#fff,#6ff3ff,#c26bff,#5dffd0) 1}
-#reveal.top.p2 #rvTitle,#reveal.top.p3 #rvTitle{-webkit-text-stroke-color:#fff;text-shadow:0 0 40px var(--rc),0 0 110px var(--rc)}
 @keyframes rvDark{0%{opacity:0}100%{opacity:1}}
-@keyframes rvLift{0%{scale:1;transform:none}70%{scale:1.12;transform:translateY(-1.6rem)}100%{scale:1.32;transform:translateY(-3.4rem)}}
+@keyframes rvLift{0%{scale:1;transform:none}70%{scale:1.12;transform:translateY(-1.6rem)}93%{scale:1.36;transform:translateY(-3.6rem)}100%{scale:.72;transform:translateY(-3.2rem)}}
+@keyframes rvAurora{0%{opacity:0;scale:.2}100%{opacity:.3;scale:1}}
 @keyframes rvBeamIn{0%,55%{opacity:0;transform:scaleX(.02)}100%{opacity:.55;transform:scaleX(.12)}}
 @keyframes rvBeam{0%{opacity:1;transform:scaleX(.12)}18%{opacity:1;transform:scaleX(2.4)}100%{opacity:.22;transform:scaleX(.55)}}
 @keyframes rvFlashHi{0%{opacity:1}22%{opacity:1}100%{opacity:0}}
 @keyframes rvQuake{0%,100%{translate:0 0}10%{translate:-.9rem .5rem}25%{translate:.8rem -.6rem}40%{translate:-.6rem -.3rem}55%{translate:.5rem .4rem}70%{translate:-.3rem .2rem}85%{translate:.2rem -.1rem}}
 @keyframes rvRing{0%{opacity:.95;scale:.15}100%{opacity:0;scale:8}}
-@keyframes rvCardHi{0%,26%{transform:translate(-50%,40%) scale(.1) rotate(-14deg);opacity:0}72%{transform:translate(-50%,-52%) scale(1.13) rotate(1.5deg);opacity:1}100%{transform:translate(-50%,-50%) scale(1) rotate(0);opacity:1}}
-@keyframes rvTitle{0%,20%{opacity:0;scale:2.6;filter:blur(14px)}60%{opacity:1;scale:.97;filter:blur(0)}100%{opacity:.6;scale:1}}
-@keyframes rvTitleIdle{0%,100%{opacity:.6;letter-spacing:.14em}50%{opacity:.85;letter-spacing:.17em}}
+@keyframes rvCardHi{0%,22%{transform:translate(-50%,40%) perspective(50rem) rotateY(-1080deg) scale(.08);opacity:0;filter:brightness(7) saturate(0)}34%{opacity:1;filter:brightness(7) saturate(0)}78%{transform:translate(-50%,-53%) perspective(50rem) rotateY(-24deg) scale(1.12);filter:brightness(1.8) saturate(1)}100%{transform:translate(-50%,-50%) perspective(50rem) rotateY(0) scale(1);opacity:1;filter:none}}
 @keyframes rvEmber{0%{transform:translateY(0) translateX(0);opacity:0}12%{opacity:.9}100%{transform:translateY(-105vh) translateX(2.5rem);opacity:0}}
 /* the race intro: film bars, the map's name, the head-up display held back until the countdown */
 #cineBars{position:fixed;inset:0;z-index:6;pointer-events:none}
 #cineBars i{position:absolute;left:0;right:0;height:11.5vh;background:#000;transition:transform .7s cubic-bezier(.6,0,.2,1)}
 #cineBars i:first-child{top:0;transform:translateY(-101%)}#cineBars i:last-child{bottom:0;transform:translateY(101%)}
 #cineBars.on i{transform:none}
-#introCard{position:absolute;left:max(6vw,env(safe-area-inset-left,0px));bottom:17vh;display:none;flex-direction:column;gap:.3rem;z-index:7;pointer-events:none}
-#introCard b{font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack);font-weight:400;font-size:clamp(1.8rem,6vw,4.4rem);line-height:1;text-shadow:0 0 34px var(--pink)}
-#introCard small{font-weight:700;font-style:italic;letter-spacing:.2em;font-size:clamp(.7rem,1.5vw,1rem);color:var(--peach);text-transform:uppercase}
-#introCard::before{content:"";display:block;width:4.5rem;height:3px;background:var(--pink);margin-bottom:.3rem}
-#introSkip{position:absolute;right:max(6vw,env(safe-area-inset-right,0px));bottom:13.2vh;display:none;z-index:7;opacity:.7}
-#hud.intro>*:not(#toast):not(#introCard):not(#introSkip){visibility:hidden}
-#hud.intro #introCard{display:flex}#hud.intro #introSkip{display:block}
-#hud.intro #introCard>*{animation:introIn .7s cubic-bezier(.16,1,.3,1) backwards}#hud.intro #introCard b{animation-delay:.1s}#hud.intro #introCard small{animation-delay:.22s}
+#hud.intro>*:not(#toast){visibility:hidden}
 #hud.hudIn>*:not(#toast){animation:hudIn .6s ease-out backwards}
-@keyframes introIn{0%{opacity:0;transform:translateX(-2.4rem)}100%{opacity:1;transform:none}}
 @keyframes hudIn{0%{opacity:0}100%{opacity:1}}
 @keyframes rvShake{0%{translate:-.22rem 0;rotate:-1.6deg}50%{translate:.22rem -.12rem;rotate:1.6deg}100%{translate:-.22rem 0;rotate:-1.6deg}}
 @keyframes rvSwell{0%{scale:1}85%{scale:1.08}100%{scale:1.16}}
@@ -436,7 +426,7 @@ button.cell.locked:hover .pic{filter:none}
   #hud .tl{gap:.8rem}
   #mode{top:4.2rem}
 }
-@media (prefers-reduced-motion:reduce){.bar i,.bar u,#toast{transition:none}#reveal *,#reveal::before{animation:none!important;transition:none!important}#cineBars i{transition:none}.cells>*,.crateCard,.slotCard,.prow{animation:none}.cell,.crateCard,.tab,.kit{transition:none}}
+@media (prefers-reduced-motion:reduce){.bar i,.bar u,#toast{transition:none}#reveal *,#reveal::before,#reveal::after{animation:none!important;transition:none!important}#cineBars i{transition:none}.cells>*,.crateCard,.slotCard,.prow{animation:none}.cell,.crateCard,.tab,.kit{transition:none}}
 </style>
 </head>
 <body>
@@ -495,7 +485,6 @@ button.cell.locked:hover .pic{filter:none}
 <div id="reveal" hidden>
   <div class="rv-flash"></div>
   <div id="rvEmbers"></div>
-  <div id="rvTitle"></div>
   <div class="rv-stage">
     <div class="rv-rays"></div><div class="rv-rays b"></div><div class="rv-beam"></div>
     <div class="rv-ring"></div><div class="rv-ring"></div><div class="rv-ring"></div>
@@ -546,8 +535,6 @@ button.cell.locked:hover .pic{filter:none}
   <div id="paneWrap"><canvas id="pane" width="230" height="200"></canvas></div>
   <div id="speedo"><div id="speed">0</div><div class="label">km/h</div><div id="boostBar"><i id="boostFill"></i></div><div class="label">Boost · Space &nbsp; Drift · Shift</div></div>
   <div id="toast"></div>
-  <div id="introCard"><span class="label" id="introTop"></span><b id="introName"></b><small id="introSub"></small></div>
-  <div id="introSkip" class="label">Enter · skip</div>
   <div id="touch">
     <button data-k="a">◀</button><button data-k="s">▼</button><button data-k="c">Cam</button><button data-k="shift">Drift</button><button data-k=" ">Boost</button><button data-k="w">▲</button><button data-k="d">▶</button>
   </div>
@@ -609,7 +596,7 @@ button.cell.locked:hover .pic{filter:none}
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 5, 2026, 4:50 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 5, 2026, 5:29 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -5111,7 +5098,7 @@ const miniNote=d=>d.it.type==='part'?'+'+Math.round(d.it.bonus*100)+'% '+PSTAT[d
    drops = the ten of a ten-crate opening (class multi): the card is replaced by a grid that deals itself out. */
 function startReveal(cr,d,drops){const el=$('reveal'),rar=d.it.rar,R=RARITY[rar],hi=rar>=4,T1=hi?2500+(rar-4)*600:900+rar*280;
   rv={cr,d,drops,hi,timers:[],phase:0,lock:0,cls:(hi?' hi':'')+(rar>4?' top':'')+(drops?' multi':'')};
-  el.style.setProperty('--rc',hi?RARITY[0].col:R.col);el.style.setProperty('--cc',cr.col);el.style.setProperty('--t1',T1+'ms');$('rvJp').textContent=cr.jp;$('rvCrateName').textContent=drops?cr.name+' × '+drops.length:cr.name;$('rvTitle').textContent=R.name;
+  el.style.setProperty('--rc',hi?RARITY[0].col:R.col);el.style.setProperty('--cc',cr.col);el.style.setProperty('--t1',T1+'ms');$('rvJp').textContent=cr.jp;$('rvCrateName').textContent=drops?cr.name+' × '+drops.length:cr.name;
   $('rvIcon').outerHTML=pic(d.it).replace('<img ','<img id="rvIcon" ');$('rvRar').textContent=R.name+' '+TYPE_NAME[d.it.type];$('rvName').textContent=d.it.name;$('rvNote').textContent=dropNote(d);
   $('rvGrid').innerHTML=drops?drops.map((x,i)=>`<div class="rvMini${x.it.rar>=4?' hi':''}${x.dup?' dup':''}" style="--rc:${RARITY[x.it.rar].col};--i:${i}">${pic(x.it)}<span>${RARITY[x.it.rar].name}</span><b>${x.it.name}</b><small>${miniNote(x)}</small></div>`).join(''):'';
   if($('rvSparks').children.length<36)$('rvSparks').innerHTML=Array.from({length:36},(_,k)=>`<s style="--a:${k*20+(k%3)*7+(k>17?10:0)}deg;--d:${(k>17?15:9)+(k*7%5)*2.2}rem;--w:${.25+(k%4)*.09}rem"></s>`).join('');
@@ -5647,7 +5634,7 @@ function startRace(){
   Object.assign(player,{s:8,x:-5.2,y:0,v:0,psi:0,th:0,lap:0,boost:.3,rings:0,hitT:0,done:false,yaw:0,beta:0,drift:0,driftT:0,chain:0,hold:0,sPrev:false,draft:0,towT:0,near:0,bumps:0,kick:0,slide:0,stv:0,hitW:0,pads:0});
   rivals.forEach((r,i)=>Object.assign(r,{s:20+i*10,x:LANES[[3,1,4,0,2][i%5]],y:0,v:0,lap:0,lane:LANES[[3,1,4,0,2][i%5]]}));tuneRivals();      // ten on the grid, the player at the back
   resetRings();resetTraffic();raceT=0;lapT=0;lapBest=0;countT=COUNT_LEN+INTRO_LEN;introShot=-1;camBlend=0;finishInfo=null;slowT=0;slowCd=0;TS=1;cineK=0;
-  {const m=MAPS[MAP_ID],c=CARS[ci];$('introTop').textContent=m.jp||'';$('introName').textContent=m.name;$('introSub').textContent=m.laps+' laps · '+m.km.toFixed(1)+' km · '+(rivals.length+1)+' cars';$('hud').classList.remove('hudIn');$('hud').classList.add('intro');introOn=true;}
+  {$('hud').classList.remove('hudIn');$('hud').classList.add('intro');introOn=true;}
   state='count';show('hud');Post.view(scene,camera);Hooks.run('raceStart');$('lapBest').textContent=save[BEST_KEY]?'Best lap '+fmt(save[BEST_KEY]):'';}
 /* Every race deals the rivals new upgrade parts (so the field is never the same twice): each of the six slots is empty or holds a part of a random
    tier, rarer the better. A rival's turbine and thruster count for 60% of what the same part gives the player, so a lucky draw is quick, not out of
@@ -5901,13 +5888,18 @@ function drawWorld(dt,t){
   const far=camMode===1?1:0,cd=lerp(7.9,14,a)*(1+.62*far),chh=lerp(2.25,4.2,a)*(1+.7*far);
   frame(p.s-cd,F3);pB.copy(F3.p).addScaledVector(F3.r,p.x*.92).addScaledVector(UP,p.y*.93+chh);
   frame(p.s+lerp(28,48,a),F2);tgt.copy(F2.p).addScaledVector(F2.r,p.x*.72).addScaledVector(UP,p.y*.8+1.2);tmpM.lookAt(pB,tgt,UP);qB.setFromRotationMatrix(tmpM);
-  if(state==='count'&&countT>COUNT_LEN){      /* the intro, three shots: down from above the grid, low along the row of cars toward the back, then round the player's car to where the countdown's own move begins */
-    const e=INTRO_LEN-(countT-COUNT_LEN),sh=e<2.3?0:e<4.2?1:2;frame(p.s,F);
-    if(sh!==introShot){introShot=sh;sfxIntro(sh);introFov=[52,34,46][sh];
-      if(sh===2){const c=$('introCard');$('introTop').textContent='Your car · grid '+(rivals.length+1);$('introName').textContent=p.spec.name;$('introSub').textContent=CAMS[camMode][0]+' camera · C to change';c.style.display='none';void c.offsetWidth;c.style.display='';}}
-    if(sh===0){const u=e/2.3,q=u*(1.6-.6*u);frame(p.s+lerp(178,126,q),F2);pA.copy(F2.p).addScaledVector(F2.r,lerp(-7,4,q)).addScaledVector(UP,lerp(36,12,q));frame(p.s+52,F3);tgt.copy(F3.p).addScaledVector(UP,1.2);}
-    else if(sh===1){const u=(e-2.3)/1.9,sc=p.s+lerp(118,26,u);frame(sc,F2);pA.copy(F2.p).addScaledVector(F2.r,10.8).addScaledVector(UP,lerp(.7,1.2,u));frame(sc-16,F3);tgt.copy(F3.p).addScaledVector(F3.r,.5).addScaledVector(UP,.9);}
-    else{const u=ss(0,1,(e-4.2)/2);pA.copy(pB).addScaledVector(F.r,18).addScaledVector(UP,4).addScaledVector(F.t,24);tmpV.copy(p.g.position).addScaledVector(F.t,6.4).addScaledVector(F.r,3.4);tmpV.y+=.2;pA.lerpVectors(tmpV,pA,u*u);tgt.copy(p.g.position);tgt.y+=.35;}
+  if(state==='count'&&countT>COUNT_LEN){      /* the intro, second version (2026-12-05: no words, no ground cut away, a close-up along the car): down from above the grid; then close along the
+       player's car from the right door forward to the right headlight; then out and up from the headlight to where the countdown's own move begins. Heights are measured from the road under
+       the camera and the near plane comes in to .12 m (step sets it), so the road is never cut open in front of a low camera. */
+    const e=INTRO_LEN-(countT-COUNT_LEN),sh=e<2?0:e<4.4?1:2;frame(p.s,F);const dm=p.g.userData.dims||{nose:2.6},ns=clamp(dm.nose||2.6,1.8,3.2);
+    if(sh!==introShot){introShot=sh;sfxIntro(sh);}
+    const road=(v,s,x,h)=>{frame(s,F2);v.copy(F2.p).addScaledVector(F2.r,x).addScaledVector(UP,h);return v;};
+    /* the end of the close-up = the start of the pull-out: off the front right corner, looking at the headlight */
+    const cs=p.s+ns+1.5,cx=p.x+2.0,ch=.62,ls=p.s+ns-.2,lx=p.x+.62,lh=.62;
+    if(sh===0){const u=e/2,q=u*(1.6-.6*u);road(pA,p.s+lerp(178,132,q),lerp(-7,4,q),lerp(36,14,q));road(tgt,p.s+52,0,1.2);introFov=52;}
+    else if(sh===1){const u=ss(0,1,(e-2)/2.4);road(pA,lerp(p.s-.5,cs,u),p.x+lerp(3.1,2.0,u),lerp(.85,ch,u));road(tgt,lerp(p.s+.9,ls,u),lerp(p.x+.9,lx,u),lerp(.72,lh,u));introFov=lerp(33,34,u);}
+    else{const u=ss(0,1,(e-4.4)/(INTRO_LEN-4.4)),w=u*u;pA.copy(pB).addScaledVector(F.r,18).addScaledVector(UP,4).addScaledVector(F.t,24);road(tmpV,cs,cx,ch);pA.lerpVectors(tmpV,pA,w);
+      road(tmpV,ls,lx,lh);tgt.copy(p.g.position).lerpVectors(tmpV,tgt,w);introFov=lerp(34,48,w);}
     pB.copy(pA);tmpM.lookAt(pB,tgt,UP);qB.setFromRotationMatrix(tmpM);}
   else if(state==='count'){const k=clamp(countT/COUNT_LEN,0,1),k2=k*k;frame(p.s,F);pB.addScaledVector(F.r,18*k2).addScaledVector(UP,4*k2).addScaledVector(F.t,24*k2);tmpM.lookAt(pB,p.g.position,UP);qB.slerp(new THREE.Quaternion().setFromRotationMatrix(tmpM),ss(0,.5,k));}
   const sk=p.v/V_AIR,tb=state==='count'?0:camBlend,m=1-tb;
@@ -5919,7 +5911,7 @@ function drawWorld(dt,t){
   const onCar=camMode===2&&state!=='count'&&!roadCam2D&&slowT<=SLOW_OUT*.55;camK+=((onCar?1:0)-camK)*Math.min(1,dt*5);if(camK<.002)camK=0;
   const real=!!p.g.userData.kid;      /* the stand-in car (models not loaded) has a solid canopy and nothing inside: the steering-wheel view falls back to first person */
   p.g.visible=!(camMode===2&&!real&&camK>.8);
-  const inK=camMode===2&&real?camK:0,gm=p.g.userData.glassMat;if(real)Car.cabin(p.g,inK>0);camera.near=inK>0?lerp(1,CAB_NEAR,Math.min(1,inK*4)):1;if(gm){const o=lerp(.8,CAB_GLASS,inK);if(gm.opacity!==o)gm.opacity=o;}
+  const inK=camMode===2&&real?camK:0,gm=p.g.userData.glassMat;if(real)Car.cabin(p.g,inK>0);camera.near=inK>0?lerp(1,CAB_NEAR,Math.min(1,inK*4)):1;if(state==='count'&&countT>COUNT_LEN-.5)camera.near=.12;if(gm){const o=lerp(.8,CAB_GLASS,inK);if(gm.opacity!==o)gm.opacity=o;}
   if(camK>0){const dm=p.g.userData.dims||{top:1.5,nose:2.6},fp=!real;p.g.updateMatrixWorld();const e=p.g.matrixWorld.elements;
     tmpV.set(e[8],e[9],e[10]).normalize();const ux=e[4],uy=e[5],uz=e[6],ul=Math.hypot(ux,uy,uz)||1;
     if(fp){const eh=dm.top*.72;pA.copy(p.g.position).addScaledVector(tmpV,dm.nose*.3);pA.x+=ux/ul*eh;pA.y+=uy/ul*eh;pA.z+=uz/ul*eh;}
