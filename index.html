@@ -461,7 +461,8 @@ button.cell.locked:hover .pic{filter:none}
    the scale is an arc from the bottom edge round to the right edge, with long and short ticks across it; the needle runs from the corner out past the scale and ends in
    a point; the speed is written inside in outlined figures. The boost is the second arc inside the
    scale (the first sketch had one). Everything is drawn in a 204 x 204 box (the pivot sits 14 in from the corner, so the hub is whole and the needle at rest is clear of the screen edge) and sized by --dial. */
-#speedo{--dial:clamp(11rem,22vw,18rem);position:absolute;right:0;bottom:0;width:var(--dial);height:var(--dial)}
+#hud{--dial:clamp(11rem,22vw,18rem)}
+#speedo{position:absolute;right:0;bottom:0;width:var(--dial);height:var(--dial)}
 #dial{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
 #dial .dBack{fill:rgba(11,6,22,.66)}
 #dial .dUnder{fill:none;stroke:rgba(11,6,22,.7);stroke-width:7}   /* a dark line under the white scale, so it reads against a bright sky */
@@ -496,9 +497,15 @@ html.standin #speed{-webkit-text-stroke-width:.19em;letter-spacing:.17em;font-si
 #pane{display:block;width:clamp(120px,19vw,230px);height:auto;transform:rotateY(22deg) rotateX(6deg);transform-origin:left bottom;border:1px solid var(--edge);background:var(--glass)}
 #toast{position:absolute;left:50%;top:26%;transform:translateX(-50%);font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack);font-size:clamp(2rem,8vw,6rem);text-shadow:0 0 40px var(--pink);opacity:0;transition:opacity .25s;white-space:nowrap;text-align:center}
 #toast small{display:block;font-family:var(--body);-webkit-text-stroke-width:0;letter-spacing:normal;font-weight:700;font-style:italic;font-size:.3em;letter-spacing:.2em;color:var(--peach)}
+/* faults (14b-damage.js): one chip per damaged system, to the left of the dial: the part's picture and what it has cost. Deeper red with every level. */
+#dmgRow{position:absolute;right:calc(var(--dial) + .7rem);bottom:var(--pb);display:flex;flex-direction:row-reverse;gap:.35rem}
+.dmgChip{display:flex;align-items:center;gap:.3rem;padding:.2rem .55rem .2rem .25rem;background:rgba(11,6,22,.72);border-bottom:.16rem solid #ffb347;animation:dmgIn .5s ease-out}
+.dmgChip img{width:1.9rem;height:1.9rem;display:block;filter:grayscale(.75) brightness(.95)}.dmgChip b{font-size:.8rem;font-weight:700;font-variant-numeric:tabular-nums;color:#ffb347}
+.dmgChip.l2{border-bottom-color:#ff7a3c}.dmgChip.l2 b{color:#ff7a3c}.dmgChip.l3{border-bottom-color:#ff3b4e}.dmgChip.l3 b{color:#ff3b4e}
+@keyframes dmgIn{0%{transform:scale(1.5);background:#ff3b4e}100%{transform:none}}
 #touch{position:absolute;inset:auto 0 max(16px,env(safe-area-inset-bottom,0px)) 0;display:none;justify-content:center;gap:.5rem}
 #touch button{padding:.9em 1.1em;transform:none}
-@media (pointer:coarse){#touch{display:flex}#paneWrap{bottom:5.5rem}#speedo{bottom:5.5rem}}
+@media (pointer:coarse){#touch{display:flex}#paneWrap{bottom:5.5rem}#speedo{bottom:5.5rem}#dmgRow{bottom:6rem}}
 
 /* results: the finishing order */
 .stand{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.12rem .7rem;align-items:center;font-size:.82rem;font-variant-numeric:tabular-nums}
@@ -647,6 +654,7 @@ html.standin #speed{-webkit-text-stroke-width:.19em;letter-spacing:.17em;font-si
     </svg>
     <div id="speed" data-v="0">0</div><div class="label" id="speedUnit">km/h</div>
   </div>
+  <div id="dmgRow" aria-live="polite"></div>
   <div id="toast"></div>
   <div id="touch">
     <button data-k="a">◀</button><button data-k="s">▼</button><button data-k="c">Cam</button><button data-k="shift">Drift</button><button data-k=" ">Boost</button><button data-k="w">▲</button><button data-k="d">▶</button>
@@ -741,7 +749,7 @@ html.standin #speed{-webkit-text-stroke-width:.19em;letter-spacing:.17em;font-si
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 6:50 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 6:57 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -6284,6 +6292,9 @@ function sndTone(t,f0,f1,dur,type,vol,dest,att){const o=ac.createOscillator(),g=
 /** the interface tone: a soft-edged note with a slightly detuned twin, through the echo */
 function blip(freq,dur,type,vol){if(!ac||muted)return;const t=sndT(),v=(vol||.12)*.75;sndTone(t,freq,freq,dur,type||'sine',v);sndTone(t,freq*1.006,freq*1.006,dur*.9,type==='sine'||!type?'triangle':type,v*.45);}
 /** hard = 0..1: a thump you feel, the crunch of the hit, and a ring of bent metal */
+/* something has broken (14b-damage.js): a clank, a falling whine and a cough of noise. A spin: tyres howling for as long as it lasts, falling in pitch as the car slows */
+function sfxBreak(){if(!ac||muted)return;const t=sndT();sndTone(t,196,61,.5,'sawtooth',.09,SND.bus);sndTone(t+.02,740,520,.09,'triangle',.08);sndTone(t+.09,523,392,.12,'triangle',.06);sndNoise(t+.05,.42,'bandpass',1300,380,1.2,.12);}
+function sfxSpin(len){if(!ac||muted)return;const t=sndT();sndNoise(t,len,'bandpass',2300,900,5,.13);sndNoise(t,len*.9,'bandpass',1500,620,7,.08);}
 function sfxHit(hard){if(!ac||muted)return;const t=sndT(),h=clamp(hard,0.15,1);sndTone(t,150,42,.28,'sine',.3*h+.1,SND.bus);sndNoise(t,.16+.1*h,'lowpass',2400*h+700,260,.7,.22*h+.06);sndTone(t,311,290,.11,'triangle',.07*h);sndTone(t,517,470,.08,'triangle',.045*h);}
 /** a ring collected: a small bell, each one a step up a five-note scale */
 function sfxRing(n){if(!ac||muted)return;const t=sndT(),f=[880,988,1109,1319,1480,1760,1976,2217][n%8];sndTone(t,f,f,.5,'sine',.09);sndTone(t,f*2.76,f*2.76,.22,'sine',.03);sndTone(t,f*5.4,f*5.4,.1,'sine',.012);}
@@ -6495,7 +6506,7 @@ function startRace(){
   RACE_PAY=carPay(CARS[ci]);RACE_HARD=carHard(CARS[ci]);
   {const T=tourLive();tourRace=null;if(T&&T.car===CARS[ci].id&&MAP_ID===T.maps[T.round]){tourRace=T;T.racing=true;if(!Array.isArray(T.field)||T.field.length!==TOUR[T.round].left-1)T.field=RIVAL_POOL.map((r,k)=>k).sort((a,b)=>RIVAL_POOL[b].skill-RIVAL_POOL[a].skill).slice(0,TOUR[T.round].left-1);store();RACE_HARD+=TOUR_HARD[T.round];}
     const ch=$('tourChip');if(ch){ch.hidden=!tourRace;if(tourRace){const R=TOUR[T.round];ch.textContent='Cup · '+R.name+' · '+(T.round<3?'top '+R.need+' of '+R.left+' go through':'win it');}}}
-  Object.assign(player,{s:8,x:-5.2,y:0,v:0,psi:0,th:0,lap:0,boost:.3,rings:0,hitT:0,done:false,yaw:0,beta:0,drift:0,driftT:0,chain:0,hold:0,sPrev:false,draft:0,towT:0,near:0,bumps:0,kick:0,slide:0,stv:0,hitW:0,pads:0,crash:0});ghostBuild(player.g);ghRec=[];ghNext=0;ghrRec=[];ghrNext=0;ghI=0;
+  Object.assign(player,{s:8,x:-5.2,y:0,v:0,psi:0,th:0,lap:0,boost:.3,rings:0,hitT:0,done:false,yaw:0,beta:0,drift:0,driftT:0,chain:0,hold:0,sPrev:false,draft:0,towT:0,near:0,bumps:0,kick:0,slide:0,stv:0,hitW:0,pads:0,crash:0});ghostBuild(player.g);ghRec=[];ghNext=0;ghrRec=[];ghrNext=0;ghI=0;dmgReset();
   /* the field: the nine regulars, or in a cup round everyone still in it. Nine line up one behind the other as they always have; a bigger field forms rows of five
      over the same 90 m, the quickest at the front, so the player starts at the back of all of them */
   {const want=tourRace?tourRace.field:[0,1,2,3,4,5,6,7,8];if(want.length!==rivals.length||want.some((q,k)=>RIVAL_POOL[q]!==rivals[k])){setField(want);dressRivals();}
@@ -6585,6 +6596,44 @@ function tourAlt(){const T=tourLive();if(!T)return;if(!tourArm){tourArm=true;$('
 function quitRace(){if(tourRace){Object.assign(tourRace,{live:false,racing:false,out:tourRace.round,left:true});tourRace=null;store();}toGarage();}
 function againMain(){if(tourLive())tourGo();else if(save.tour)toGarage();else startRace();}
 
+/* ---------- damage and spin-outs (2026-12-06) ----------
+   The player: "bumping in or crashing can increase the odds of getting mechanical errors decreasing top speed or ground speed or other stats, and while drifting
+   hitting into something can spin it out of control".
+   DAMAGE. Every knock (a wall, another race car, a van, a freighter) is a roll of the dice: DMG.odds[kind] is the chance that it breaks something on a car that
+   has not been hit yet, and every knock, whether it broke anything or not, adds DMG.wear[kind] to the odds of all later ones. So a clean driver is almost
+   never hurt by one touch, and a car that has been bounced off everything is likely to lose something at the next. A fault takes DMG.step off one stat (which
+   one depends on what was hit: DMG.pick), up to DMG.levels faults per stat, and lasts until the race ends. The stats are the car's own (player.spec), so a
+   fault acts through the same numbers as a fitted part does. Only the player's car is damaged; rivals are not. Autopilot runs (the test tools) are not damaged.
+   SPIN. Hit anything while the car is in a slide and it spins: one turn, or two at speed, with no steering, throttle or boost until it has come round, losing
+   speed all the way. The slide's boost pay-out is lost. */
+const DMG={
+  odds:{rub:.02,rival:.06,wall:.09,van:.28,freight:.42},
+  wear:{rub:.008,rival:.015,wall:.025,van:.07,freight:.1},
+  max:.8,step:.06,levels:3,
+  sys:{road:['Gearbox','road speed'],top:['Turbine','air speed'],acc:['Thruster','thrust'],hand:['Gyro','handling'],grip:['Tyres','road grip'],intake:['Intake','boost power'],tank:['Fuel tank','boost held']},
+  pick:{rub:['hand','grip','road'],rival:['road','acc','hand','grip','intake'],wall:['hand','grip','road','tank'],van:['road','acc','hand','grip','intake','tank','top'],freight:['top','acc','intake','tank','hand']},
+  spin:{len:[1.35,1.9],fast:46,drag:6},      /* a spin lasts len[0] s (one turn) or len[1] s (two turns, above `fast` m/s); drag = m/s2 lost while it turns */
+  test:false};
+function dmgReset(){const p=player;p.spec0=Object.assign({},p.spec);p.dmg={};p.dmgN=0;p.wear=0;p.dmgCd=0;p.spin=0;p.spinT=1;p.spinDir=1;p.spinN=1;p.spins=0;dmgHud();}
+function dmgApply(){const p=player;let n=0;for(const st in DMG.sys){const k=p.dmg[st]||0;n+=k;if(k||p.spec[st]!==undefined)p.spec[st]=(p.spec0[st]===undefined?1:p.spec0[st])*(1-DMG.step*k);}p.dmgN=n;
+  const cap=p.spec.tank||1;if(p.boost>cap)p.boost=cap;}
+function dmgHud(){const e=$('dmgRow');if(!e)return;const p=player;let h='';for(const st in DMG.sys){const k=p.dmg&&p.dmg[st];if(k)h+='<div class="dmgChip l'+k+'" title="'+DMG.sys[st][0]+'"><img alt="" src="'+partIcon(st,0)+'"><b>−'+Math.round(DMG.step*k*100)+'%</b></div>';}e.innerHTML=h;}
+/* a knock of this kind has just happened: count it, roll for a fault. force = a stat to break whatever the dice say (test hook). Returns the stat that broke, or null */
+function dmgHit(kind,force){const p=player;if(!force&&(state!=='race'||p.done||p.dmgCd>0||(auto&&!DMG.test)))return null;if(!p.dmg)dmgReset();
+  const odds=Math.min(DMG.max,DMG.odds[kind]+p.wear);p.wear+=DMG.wear[kind];p.dmgCd=.5;
+  if(!force&&Math.random()>=odds)return null;
+  const pool=(force?[force]:DMG.pick[kind]).filter(st=>(p.dmg[st]||0)<DMG.levels);if(!pool.length)return null;
+  const st=pool[Math.floor(Math.random()*pool.length)];p.dmg[st]=(p.dmg[st]||0)+1;dmgApply();dmgHud();
+  toast('−'+Math.round(DMG.step*p.dmg[st]*100)+'% '+DMG.sys[st][1].toUpperCase(),DMG.sys[st][0]+' damaged',1.5);sfxBreak();flash=Math.max(flash,.25);return st;}
+/* the odds that the next knock of this kind breaks something (for the test tools) */
+const dmgOdds=kind=>Math.min(DMG.max,DMG.odds[kind]+(player.wear||0));
+/* the car has hit something in the middle of a slide. dir = which way it turns (+1 = nose to the right) */
+function spinOut(dir){const p=player;if(p.spin>0||state!=='race'||p.done)return false;const two=p.v>DMG.spin.fast;p.spinT=p.spin=DMG.spin.len[two?1:0];p.spinN=two?2:1;p.spinDir=dir>=0?1:-1;p.spins=(p.spins||0)+1;
+  p.drift=0;p.chain=0;p.driftT=0;p.hold=0;toast('SPIN','スピン',.8);sfxSpin(p.spinT);return true;}
+/* called every step of the player's car, after its steering: while a spin lasts it owns the car's angle */
+function spinStep(dt){const p=player;if(p.dmgCd>0)p.dmgCd-=dt;if(!(p.spin>0))return;p.spin-=dt;const u=clamp(1-p.spin/p.spinT,0,1),e=1-Math.pow(1-u,2.3);
+  p.beta=p.spinDir*6.28318*p.spinN*e;p.v=Math.max(0,p.v-(DMG.spin.drag+.13*p.v)*dt);p.slide=.25;p.psi-=p.psi*Math.min(1,dt*2.5);p.yaw=0;p.drift=0;
+  if(p.spin<=0){p.spin=0;p.beta=0;}}
 /* ---------- simulation ---------- */
 /* Road handling (2026-12-02). The car now has a real heading: a bend turns the road away under it, so it has to be steered through
    (STEER_ASSIST = the share of each bend the steering follows by itself, so the keyboard stays usable), the tyres hold ROAD_G m/s2 of
@@ -6610,6 +6659,7 @@ function stepPlayer(dt){
   const p=player,sp=p.spec,cap=sp.tank||1,BST=1+.22*(sp.intake||1);      /* BST: how much faster boost makes the car (x1.22 as standard; the Intake part raises it) */frame(p.s,F);      /* cap: how much the boost bar holds (1 = the standard tank; the Fuel Tank part makes it bigger) */
   const a=F.air,road=a<.25,kap=F.kap;
   let W=keys.w,S=keys.s,A=keys.a,D=keys.d,B=keys[' '],H=keys.shift;
+  if(p.spin>0)W=S=A=D=B=H=false;      /* spinning (14b-damage.js): nothing the driver does counts until the car has come round */
   if(auto){W=true;S=false;H=false;
     if(road){const tx=autoLane(p),want=clamp((tx-p.x)*.05,-.22,.22);A=p.psi>want+.025;D=p.psi<want-.025;const vc=cornerV(p.s,ROAD_G*sp.hand*(sp.grip||1))*.94;if(p.v>vc+1){W=false;S=p.v>vc+5;}frame(p.s,F);}
     else{const tx=a>.5?ringX(p.s+60)*a*a:autoLane(p);A=p.x>tx+1.5;D=p.x<tx-1.5;if(a>.5){const ty=Math.max(ringY(p.s+60)*a,flyFloor(a,F.p.y)+2);W=p.y<ty-1;S=p.y>ty+1;}}
@@ -6653,23 +6703,24 @@ function stepPlayer(dt){
     p.psi+=(st*lerp(.36,.2,a)*sp.hand-p.psi)*Math.min(1,dt*lerp(9,6,a));
     const drift=clamp(kap*p.v*p.v*AIR_DRIFT,-AIR_DRIFT_MAX,AIR_DRIFT_MAX);
     p.x+=(p.v*Math.sin(p.psi)-drift)*dt;}
+  spinStep(dt);
   const pt=a>.15?((W?1:0)-(S?1:0)):0;p.th+=(pt*.15-p.th)*Math.min(1,dt*6);
   const hy=AIR_HY*a*a;p.y+=p.v*Math.sin(p.th)*dt*.8;if(p.y>hy)p.y=lerp(p.y,hy,Math.min(1,dt*6));{const lo=flyFloor(a,F.p.y);if(p.y<lo)p.y=lerp(p.y,lo,Math.min(1,dt*6));}
   const hw=lerp(ROAD_HW-1.6,AIR_HW,a);
   if(Math.abs(p.x)>hw){const out=Math.sign(p.x);p.x=clamp(p.x,-hw,hw);
-    if(a<.4){if(road&&p.psi*out>0){const hit=Math.abs(Math.sin(p.psi));if(hit>.08&&p.hitT<=0){p.v*=1-Math.min(.45,hit*1.1);shake=Math.max(shake,.3+hit*2);sfxHit(.5);p.hitW=(p.hitW||0)+1;}p.psi=-p.psi*.25;p.yaw=0;p.drift=0;p.chain=0;}
-      else if(road&&p.drift&&p.hitT<=0){p.v*=.78;p.drift=0;p.chain=0;p.driftT=0;p.hitT=.35;shake=Math.max(shake,.7);sfxHit(.5);p.hitW=(p.hitW||0)+1;}      /* a slide that runs out of road: the wall ends it and its pay-out */
+    if(a<.4){if(road&&p.psi*out>0){const hit=Math.abs(Math.sin(p.psi));if(hit>.08&&p.hitT<=0){const vin=hit*p.v,sl=p.drift||(Math.abs(p.beta)>.14?Math.sign(p.beta):0);p.v*=1-Math.min(.45,hit*1.1);shake=Math.max(shake,.3+hit*2);sfxHit(.5);p.hitW=(p.hitW||0)+1;if(vin>5)dmgHit('wall');if(sl&&p.v>24)spinOut(sl);}      /* into the wall at more than 5 m/s is a knock that can break something; in a slide it spins the car */p.psi=-p.psi*.25;p.yaw=0;p.drift=0;p.chain=0;}
+      else if(road&&p.drift&&p.hitT<=0){const sl=p.drift;p.v*=.78;p.drift=0;p.chain=0;p.driftT=0;p.hitT=.35;shake=Math.max(shake,.7);sfxHit(.5);p.hitW=(p.hitW||0)+1;dmgHit('wall');if(p.v>24)spinOut(sl);}      /* a slide that runs out of road: the wall ends it and its pay-out */
       p.v*=Math.pow(.45,dt);shake=Math.max(shake,.2);}else p.v*=Math.pow(.6,dt);}
   const ps=p.s;p.s+=p.v*Math.cos(p.psi)*dt;p.hitT-=dt;
   // traffic on the road
-  if(a<.5&&p.hitT<=0)for(const t of traffic){if(!t.on||t.exit>.5)continue;const ds=wdiff(t.s,p.s),dx=Math.abs(t.lane-p.x);if(Math.abs(ds)<t.hl&&dx<2.5){p.v=Math.min(p.v,t.v*.7);p.x+=(p.x>=t.lane?1:-1)*1.6;p.hitT=.7;shake=.9;flash=.35;sfxHit(.9);p.crash=(p.crash||0)+1;t.nm=1;break;}
+  if(a<.5&&p.hitT<=0)for(const t of traffic){if(!t.on||t.exit>.5)continue;const ds=wdiff(t.s,p.s),dx=Math.abs(t.lane-p.x);if(Math.abs(ds)<t.hl&&dx<2.5){const sl=p.drift||(Math.abs(p.beta)>.14?Math.sign(p.beta):0);p.v=Math.min(p.v,t.v*.7);p.x+=(p.x>=t.lane?1:-1)*1.6;p.hitT=.7;shake=.9;flash=.35;sfxHit(.9);p.crash=(p.crash||0)+1;t.nm=1;dmgHit('van');if(sl)spinOut(sl);break;}
     if(!t.nm&&Math.abs(ds)<t.hl-1.6&&dx<4.4&&p.v-t.v>16&&state==='race'){t.nm=1;p.boost=Math.min(cap,p.boost+.06);p.near=(p.near||0)+1;{const rp=nearCam(t);if(!rp)toast('NEAR MISS','+'+nearPayOf()+' CR · +6% boost',.5);sfxNear(rp);}}      /* with the slow-motion replay the picture says it: no lettering over it */}      // threading past a van a lane's width away pays boost
   // slipstream: tucked in close behind a rival (anywhere) or a van (on the road), the air is thinner: up to 7% more top speed
   {let tow=0;if(state==='race'){for(const r of rivals){const ds=wdiff(r.s,p.s);if(ds>4&&ds<46&&Math.abs(r.x-p.x)<2.8&&Math.abs(r.y-p.y)<4){tow=1;break;}}
       if(!tow&&a<.5)for(const t of traffic){if(!t.on||t.exit>0)continue;const ds=wdiff(t.s,p.s);if(ds>6&&ds<40&&Math.abs(t.lane-p.x)<2.4){tow=1;break;}}}
     const was=p.draft||0;p.draft=was+(tow-was)*Math.min(1,dt*(tow?1.3:2.5));if(was<.6&&p.draft>=.6&&(p.towT||0)<=0){toast('SLIPSTREAM','+7% top speed',.7);p.towT=6;}p.towT=(p.towT||0)-dt;}
   // freighters in the air
-  if(a>.9&&p.hitT<=0)for(const f of freighters){if(!f.on)continue;const ds=wdiff(f.s,p.s);if(Math.abs(ds)<26&&Math.abs(f.x-p.x)<9.5&&Math.abs(f.y+f.lift-p.y)<7.5){p.v*=.35;p.hitT=1;shake=1.4;flash=.5;sfxHit(1);p.crash=(p.crash||0)+1;break;}}
+  if(a>.9&&p.hitT<=0)for(const f of freighters){if(!f.on)continue;const ds=wdiff(f.s,p.s);if(Math.abs(ds)<26&&Math.abs(f.x-p.x)<9.5&&Math.abs(f.y+f.lift-p.y)<7.5){p.v*=.35;p.hitT=1;shake=1.4;flash=.5;sfxHit(1);p.crash=(p.crash||0)+1;dmgHit('freight');break;}}
   // boost pads on the road
   if(a<.3)for(const b of pads){const d0=wdiff(b.s,ps),d1=wdiff(b.s,p.s);if(d0>=0&&d1<0&&Math.abs(b.x-p.x)<(PAD_HW+1.1)*(sp.mag||1)){p.boost=Math.min(cap,p.boost+.4);p.pads=(p.pads||0)+1;sfxPad();toast('+40% BOOST','ブースト',.6);}}
   // rings
@@ -6722,7 +6773,7 @@ function stepRivals(dt){const p=player,pp=p.lap*L+p.s,racing=state==='race';
   for(let i=0;i<rivals.length;i++)for(let j=i+1;j<rivals.length;j++){const A=rivals[i],B=rivals[j],ds=wdiff(B.s,A.s);if(Math.abs(ds)<CAR_LEN&&bump(A,B,ds,dt)===2){A.shove=B.shove=.3;}}
   if(racing)for(const r of rivals){const ds=wdiff(r.s,p.s);if(Math.abs(ds)>=CAR_LEN)continue;const v0=p.v,kind=bump(p,r,ds,dt);if(!kind)continue;
       if(kind===2){r.shove=.35;p.psi-=(r.x>=p.x?1:-1)*.5*dt;}
-      if(r.bumpT<=0){r.bumpT=.6;const hard=kind===1?clamp(Math.abs(v0-p.v)/20,.15,1):.25;shake=Math.max(shake,.25+hard*.6);sfxHit(kind===1?.25+hard*.5:.2);p.bumps=(p.bumps||0)+1;if(p.drift&&kind===1){p.drift=0;p.chain=0;}}}}
+      if(r.bumpT<=0){r.bumpT=.6;const hard=kind===1?clamp(Math.abs(v0-p.v)/20,.15,1):.25;shake=Math.max(shake,.25+hard*.6);sfxHit(kind===1?.25+hard*.5:.2);p.bumps=(p.bumps||0)+1;{const sl=p.drift||(Math.abs(p.beta)>.14?Math.sign(p.beta):0);dmgHit(kind===1&&hard>.3?'rival':'rub');if(sl)spinOut(sl);else if(p.drift&&kind===1){p.drift=0;p.chain=0;}}}}}
 /* ---- traffic manager. TR.cur / TR.fcur = how far ahead of the player the next road formation / sky freighter goes down. They shrink as the player
    advances; whenever one comes inside the horizon the next formation is placed there, if that stretch of road (or sky lane) has room for it, and the
    cursor moves on by a gap. So a vehicle first shows small and far ahead.
@@ -6837,6 +6888,7 @@ function drawWorld(dt,t){
   shadowLight.target.position.copy(p.g.position);shadowLight.position.copy(p.g.position).add(tmpV.set(SUN.x*70,130,SUN.z*70));
   if(a<.3&&state==='race'&&p.v>8&&(p.drift||p.slide>0||(Math.abs(p.psi)>.3&&p.v>24)||keys.s||(p.v<32&&keys.w)||p.hitT>.3)){const wh=p.g.userData.wheeled;   // tyre smoke from the rear wheels
     for(const sd of [-1,1]){if(p.drift&&Math.random()<.45)continue;tmpV.copy(p.g.position).addScaledVector(F.t,wh?-1.75:-2.2).addScaledVector(F.r,sd*1.05+p.psi*2);tmpV.y+=wh?.25:-.45;puff(tmpV,(Math.random()-.5)*3-F.t.x*2,1.2+Math.random()*1.5,(Math.random()-.5)*3-F.t.z*2);}}
+  if(p.dmgN>0&&state==='race'&&Math.random()<dt*Math.min(2.4,.55*p.dmgN)){const dm=p.g.userData.dims||{nose:2.4};tmpV.copy(p.g.position).addScaledVector(F.t,dm.nose*.55);tmpV.y+=.9;puff(tmpV,(Math.random()-.5)*2+F.t.x*p.v*.25,1.6+Math.random()*1.4,(Math.random()-.5)*2+F.t.z*p.v*.25);}      /* a damaged car trails steam from under the bonnet, more of it with every fault */
   stepSmoke(dt);
   tmpV.copy(F.t);headLight.position.copy(p.g.position).addScaledVector(tmpV,3).add(new V3(0,.6,0));headLight.target.position.copy(p.g.position).addScaledVector(tmpV,60);
   // camera: behind the car, low and close on the road, pulled back in the air; C steps through the other views (CAMS in 14-state.js)
@@ -7200,6 +7252,10 @@ const DBG=(function(){
     camPos(){return camera.position.toArray().concat(camera.quaternion.toArray());},
     /** how many of the field are drawn, and how far the hidden ones really are from the camera (a hidden car that is close is a bug) */
     fieldVis(){frame(player.s,F);const out={n:rivals.length,shown:0,hiddenNear:0,nearest:[]};for(const r of rivals){if(r.g.visible)out.shown++;else{frame(r.s,F2);const d=Math.round(Math.hypot(F2.p.x-camera.position.x,F2.p.y-camera.position.y,F2.p.z-camera.position.z));if(d<400){out.hiddenNear++;if(out.nearest.length<6)out.nearest.push(r.name+' '+d+'m');}}}return out;},
+    /** damage and spins (14b-damage.js): dmg(stat) breaks that stat now, dmg() = the state; dmgRoll(kind,n) = n knocks of a kind with the real dice; spin(dir) spins the car; DMG = the numbers */
+    dmg(st){if(st)dmgHit('van',st);const p=player;return {dmg:Object.assign({},p.dmg),n:p.dmgN,wear:+(p.wear||0).toFixed(3),spin:+(p.spin||0).toFixed(2),spins:p.spins||0,beta:+p.beta.toFixed(2),v:+p.v.toFixed(1),spec:{road:p.spec.road,top:p.spec.top,acc:p.spec.acc,hand:p.spec.hand,grip:p.spec.grip,intake:p.spec.intake,tank:p.spec.tank}};},
+    dmgRoll(kind,n){const was=DMG.test,st=state;DMG.test=true;state='race';const out=[];for(let i=0;i<(n||1);i++){player.dmgCd=0;out.push(+dmgOdds(kind).toFixed(2)+':'+(dmgHit(kind)||'-'));}DMG.test=was;state=st;return out;},
+    spin(dir){return spinOut(dir||1);},get DMG(){return DMG;},
     tour(){return save.tour?JSON.parse(JSON.stringify(save.tour)):null;},tourEnter(maps){return tourEnter(maps);},tourGo(){tourGo();return state;},
     tourForce(place){rivals.forEach((r,i)=>{r.lap=i<place-1?LAPS+1:0;r.s=10;});player.lap=LAPS;player.s=20;finish();return {info:finishInfo,tour:save.tour&&JSON.parse(JSON.stringify(save.tour)),credits:save.credits};},
     /** show intake tier t (0-5, -1 = none) on locker-room car i without touching the save */
