@@ -114,6 +114,10 @@ body.in #title>*{opacity:1}body.in #title h1{transition-delay:.7s}body.in #title
 #titleFoot{position:absolute;left:var(--pl);bottom:var(--pb);display:flex;align-items:center;gap:1.2rem}
 button.link{background:none;border:0;padding:.2em 0;transform:none;color:var(--soft);text-decoration:underline;font-style:normal;font-weight:500;letter-spacing:.2em;font-size:.72rem;cursor:pointer}button.link:hover{background:none;color:var(--ink)}
 #sellSheet{z-index:42;background:rgba(11,6,22,.6);pointer-events:auto}#sellAskBody{margin:0;line-height:1.5;color:var(--soft)}#sellAskBody b{color:var(--rc,var(--ink))}#sellSheet .btns{display:grid;grid-template-columns:1fr 1fr}
+#tourSheet{z-index:41;background:rgba(11,6,22,.6);pointer-events:auto}#tourSheet>div{max-width:36rem}#tourBody p{margin:0 0 .8rem;line-height:1.5}#tourBody p.fine{font-size:.82rem;color:var(--soft);margin:.8rem 0 0}
+.tourLadder{display:grid;grid-template-columns:auto auto 1fr auto;gap:.5rem 1.1rem;align-items:baseline;padding:.8rem 1rem;background:rgba(10,4,20,.45);border:1px solid var(--edge)}
+.tourLadder span:nth-child(4n+1){font-weight:700;letter-spacing:.06em;text-transform:uppercase}.tourLadder span.on{color:var(--aqua)}.tourLadder span.done{color:var(--soft);text-decoration:line-through}.tourLadder span{font-size:.86rem}.tourLadder b{color:var(--peach);text-align:right;white-space:nowrap}
+#tourChip{margin-top:.3rem;padding:.2rem .6rem;font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:rgba(10,4,20,.6);color:var(--peach);border-left:3px solid var(--peach)}#tourChip.ok{color:var(--aqua);border-left-color:var(--aqua)}
 #creditsSheet{z-index:41;background:rgba(11,6,22,.6);pointer-events:auto}#creditsSheet>div{max-width:40rem;max-height:90vh;overflow:auto}
 /* a key on a button: the letter in pink on a dark chip after the word (no dot between them) */
 button kbd{display:inline-block;margin-left:.55em;padding:.12em .5em;border:0;background:rgba(8,3,16,.78);color:var(--pink);font-style:normal;font-weight:700;letter-spacing:.04em;vertical-align:.04em}
@@ -425,6 +429,7 @@ button.cell.locked:hover .pic{filter:none}
 @keyframes rvSpark{0%{transform:rotate(var(--a)) translateY(0) scale(1);opacity:1}100%{transform:rotate(var(--a)) translateY(calc(-1*var(--d))) scale(.2);opacity:0}}
 @keyframes rvCard{0%{transform:translate(-50%,40%) scale(.1) rotate(-8deg);opacity:0}100%{transform:translate(-50%,-50%) scale(1) rotate(0);opacity:1}}.item.on{outline:2px solid var(--aqua);outline-offset:1px;background:rgba(111,243,255,.14)}
 #maps{display:flex;flex-direction:column;gap:1rem;background:linear-gradient(180deg,rgba(11,6,22,.72),rgba(11,6,22,.5))}
+#carPay{margin-top:.2rem;color:var(--soft)}#carPay b{color:var(--peach);font-size:1.05em;letter-spacing:.04em}
 #mapCards{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem;align-content:start;min-height:0;overflow:auto}
 /* 2026-12-06, the player: "the top bar cuts off ... it breaks the immersion". The list has no box round it, so cards that scroll away must not end at a hard line in
    mid-air: they fade out over the first and last 3rem of the list, and the list starts and ends that far in so a resting row is never faded. */
@@ -574,10 +579,11 @@ button.cell.locked:hover .pic{filter:none}
     <div id="carName"></div>
     <div id="carStats"></div>
     <div id="carKit"></div>
+    <div class="label" id="carPay"></div>
     <div id="carState"></div>
   </div>
   <div class="actions">
-    <div><button id="btnAcct2" type="button" hidden>Account</button><button id="btnOpts" type="button">Settings<kbd>O</kbd></button><button id="btnAlbum">Collection<kbd>V</kbd></button><button id="btnShop">Workshop<kbd>X</kbd></button><button class="go" id="btnMain">Race</button></div>
+    <div><button id="btnAcct2" type="button" hidden>Account</button><button id="btnOpts" type="button">Settings<kbd>O</kbd></button><button id="btnAlbum">Collection<kbd>V</kbd></button><button id="btnShop">Workshop<kbd>X</kbd></button><button id="btnTour">Cup<kbd>T</kbd></button><button class="go" id="btnMain">Race</button></div>
   </div>
   <button id="btnPrev" aria-label="Previous car">◀<kbd>A</kbd></button><button id="btnNext" aria-label="Next car">▶<kbd>D</kbd></button>
   <div id="help"><kbd>W</kbd><kbd>S</kbd> gas, brake &nbsp; <kbd>A</kbd><kbd>D</kbd> steer &nbsp; <kbd>Shift</kbd> drift &nbsp; <kbd>Space</kbd> boost &nbsp; <kbd>C</kbd> camera &nbsp; <kbd>G</kbd> ghost &nbsp; <kbd>Esc</kbd> pause
@@ -591,7 +597,7 @@ button.cell.locked:hover .pic{filter:none}
     <div><div class="label">Place</div><div class="big" id="pos">6/6</div></div>
   </div>
   <div id="mode" class="glass road">ROAD · 道路</div>
-  <div class="tr"><div class="label">Time</div><div class="big" id="time">0:00.0</div><div class="label" id="lapBest"></div><div id="ghostChip" hidden><span id="ghLabel"></span><b id="ghGap"></b></div></div>
+  <div class="tr"><div class="label">Time</div><div class="big" id="time">0:00.0</div><div class="label" id="lapBest"></div><div id="ghostChip" hidden><span id="ghLabel"></span><b id="ghGap"></b></div><div id="tourChip" hidden></div></div>
   <div id="paneWrap"><canvas id="pane" width="230" height="200"></canvas></div>
   <div id="speedo"><div id="speed">0</div><div class="label" id="speedUnit">km/h</div><div id="boostBar"><i id="boostFill"></i></div><div class="label">Boost · Space &nbsp; Drift · Shift</div></div>
   <div id="toast"></div>
@@ -646,6 +652,13 @@ button.cell.locked:hover .pic{filter:none}
     <div class="btns"><button class="go" id="sellNo">Keep it<kbd>Esc</kbd></button><button id="sellYes">Sell</button></div>
   </div>
 </section>
+<section id="tourSheet" class="layer sheet" hidden>
+  <div class="glass">
+    <h2 class="plate">Altitude Cup</h2>
+    <div id="tourBody"></div>
+    <div class="btns"><button class="go" id="tourGo">Enter</button><button id="tourAlt" hidden>Withdraw</button><button id="tourBack">Back<kbd>Esc</kbd></button></div>
+  </div>
+</section>
 <div id="blackout"></div>
 <section id="opts" class="layer sheet" hidden>
   <div class="glass">
@@ -681,7 +694,7 @@ button.cell.locked:hover .pic{filter:none}
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 12:43 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 1:13 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -1357,12 +1370,12 @@ Core.Loader.add('Props',1,()=>PROPS.ready);
    minR / airR (optional) = the tightest radius a road bend / a sky lane may have, in metres (makeTrack in 03-track.js rounds anything tighter out to it). Defaults 260 / 340:
    flat out for a stock car. The technical maps set less on purpose (hairpins, street corners). */
 const MAPS={
-  tokyo:{id:'tokyo',name:'Tokyo Skyline Loop',jp:'東京スカイライン',laps:2,km:14.8,cp:null,net:null,tower:[-1180,-150],
+  tokyo:{id:'tokyo',par:197,name:'Tokyo Skyline Loop',jp:'東京スカイライン',laps:2,km:14.8,cp:null,net:null,tower:[-1180,-150],
     skyline:{file:'fut.glb',mode:'landmarks',count:64,near:[45,320],spacing:185,size:[110,170],tint:.72},
     blurb:'Four road stretches, a rooftop expressway and a figure of eight over downtown. The all-rounder.'},
-  carla:{id:'carla',name:'CARLA Town Circuit',jp:'カーラ市街',laps:3,km:6.4,cp:null,net:null,tower:[350,-250],gap:.6,minR:48,airR:220,
+  carla:{id:'carla',par:206,name:'CARLA Town Circuit',jp:'カーラ市街',laps:3,km:6.4,cp:null,net:null,tower:[350,-250],gap:.6,minR:48,airR:220,
     blurb:'Real streets from the CARLA town: an arterial, a freeway and tight city corners in traffic. Mostly on the road.'},
-  stratos:{id:'stratos',name:'Stratos Run',jp:'成層圏ラン',laps:2,km:12.5,net:null,tower:[700,-100],
+  stratos:{id:'stratos',par:153,name:'Stratos Run',jp:'成層圏ラン',laps:2,km:12.5,net:null,tower:[700,-100],
     skyline:{file:'cp3.glb',mode:'all',reach:900,variety:8,stretch:1.8,tint:.62},
     blurb:'Three short rooftop roads 220 m up, joined by long sky lanes that dive through downtown. Mostly flying, very fast.',
     cp:[[-420,250,1400,'R'],[-150,250,1330,'R'],[150,256,1420,'R'],[430,262,1340,'R'],
@@ -1381,46 +1394,46 @@ const MAPS={
   {const cp=[],X=420,R=90;for(let i=0;i<5;i++){const d=i%2?-1:1,z=-360+i*2*R,y=50+i*16;cp.push(...line(-X*d,z,X*d,z,5,y,y+6,'R',i%2?-26:26));
       if(i<4)cp.push(...arc(X*d,z+R,R,R,d>0?-45:225,d>0?45:135,3,y+8,y+14,'R'));}
     cp.push([760,150,520,'A'],[420,240,800,'A'],[-250,270,820,'A'],[-880,230,600,'A'],[-1180,160,180,'A'],[-1120,90,-240,'A'],[-860,52,-360,'R'],[-640,50,-360,'R']);
-    MAPS.touge={id:'touge',name:'Hakone Touge',jp:'箱根峠',laps:2,km:9.1,cp,net:null,tower:[0,-950],minR:80,airR:180,
+    MAPS.touge={id:'touge',par:202,name:'Hakone Touge',jp:'箱根峠',laps:2,km:9.1,cp,net:null,tower:[0,-950],minR:80,airR:180,
       blurb:'Five stretches of mountain road stacked up a hillside and joined by four tight hairpins. Brake, turn in, and hold Shift: this is the drift map.'};}
   // 2. Speedway: a flat-out oval; the back stretch is a sky hop
   {const cp=[...line(-600,350,600,350,5,50,50,'R'),...arc(600,0,350,350,45,-45,3,50,50,'R'),[600,50,-350,'R'],
       [300,110,-390,'A'],[0,170,-430,'A'],[-300,110,-390,'A'],[-600,50,-350,'R'],...arc(-600,0,350,350,225,135,3,50,50,'R')];
-    MAPS.speedway={id:'speedway',name:'Harbor Speedway',jp:'港スピードウェイ',laps:4,km:4.6,cp,net:null,tower:[0,0],
+    MAPS.speedway={id:'speedway',par:208,name:'Harbor Speedway',jp:'港スピードウェイ',laps:4,km:4.6,cp,net:null,tower:[0,0],
       blurb:'A harbour oval: two long bends you can take flat out and a short hop over the water on the back stretch. Four quick laps, all slipstream and boost.'};}
   // 3. Wangan: a long bayside expressway of fast sweeping curves with two sky lanes
   {const cp=[],n=40;for(let i=0;i<n;i++){const th=i/n*Math.PI*2,r=1300+220*Math.sin(3*th),air=(i>=11&&i<=17)||(i>=28&&i<=33),h=air?Math.sin((i-(i<20?11:28))/(i<20?6:5)*Math.PI):0;
       cp.push([Math.round(r*Math.cos(th)),Math.round(52+10*Math.sin(2*th)+h*150),Math.round(.82*r*Math.sin(th)),air?'A':'R']);}
-    MAPS.wangan={id:'wangan',name:'Wangan Bayline',jp:'湾岸線',laps:2,km:8.0,cp,net:null,tower:[0,0],gap:.6,
+    MAPS.wangan={id:'wangan',par:157,name:'Wangan Bayline',jp:'湾岸線',laps:2,km:8.0,cp,net:null,tower:[0,0],gap:.6,
       blurb:'The bayshore route: long, wide, sweeping curves at full speed with traffic to thread, and two sky lanes across the water.'};}
   // 4. Helix: a sky lane that winds up round the broadcast tower to a rooftop road, then dives back to the street
   {const cp=[...line(-500,-900,300,-900,4,50,50,'R'),...arc(0,0,900,520,-60,750,19,80,400,'A').slice(0,18),...arc(0,0,520,520,30,120,4,400,400,'R'),
       [-606,330,350,'A'],[-1000,240,0,'A'],[-1133,150,-528,'A'],[-966,80,-870,'A'],[-800,50,-900,'R'],[-650,50,-900,'R']];
-    MAPS.helix={id:'helix',name:'Tower Helix',jp:'螺旋タワー',laps:2,km:14.1,cp,net:null,tower:[0,0],
+    MAPS.helix={id:'helix',par:134,name:'Tower Helix',jp:'螺旋タワー',laps:2,km:14.1,cp,net:null,tower:[0,0],
       blurb:'A street start, then two full turns of sky lane climbing round the broadcast tower to a rooftop road 370 m up, and a long dive home.'};}
   // 5. Slalom: mostly flying, weaving left and right between the towers, with a rooftop road at the far end
   {const cp=[...line(-300,1200,200,1200,3,60,60,'R')];for(let k=0;k<5;k++)cp.push([k%2?-420:480,Math.round(150+70*Math.sin(k*1.3)+k*14),880-k*400,'A']);
     cp.push([420,240,-1300,'R'],[100,240,-1380,'R'],[-250,240,-1320,'R']);for(let k=0;k<5;k++)cp.push([k%2?-800:-1350,Math.round(250-k*36),-1000+k*440,'A']);
     cp.push([-1000,70,1160,'A'],[-720,60,1200,'R'],[-520,60,1200,'R']);
-    MAPS.slalom={id:'slalom',name:'Cloud Slalom',jp:'雲のスラローム',laps:3,km:8.8,cp,net:null,tower:[1400,0],airR:230,
+    MAPS.slalom={id:'slalom',par:144,name:'Cloud Slalom',jp:'雲のスラローム',laps:3,km:8.8,cp,net:null,tower:[1400,0],airR:230,
       blurb:'Almost all flying: a left-right weave between the towers out to a rooftop road at the far end, then a zigzag dive back. Rings everywhere.'};}
   /* ---- three more (2026-12-03) ---- */
   // 6. Esses: a road that swings left and right seven times (radius about 95 m: too tight to take flat out, made for linking one drift into the next), and a sky lane home round the north side
   {const cp=[];for(let i=0;i<=28;i++){const x=-1120+i*80;cp.push([x,Math.round(72-i*.7),Math.round(300+110*Math.sin((x+1120)/640*Math.PI*2)),'R']);}
     cp.push([1420,150,90,'A'],[1400,250,-420,'A'],[820,310,-820,'A'],[0,330,-930,'A'],[-820,310,-820,'A'],[-1420,250,-420,'A'],[-1480,150,60,'A']);
-    MAPS.esses={id:'esses',name:'Daikoku Esses',jp:'大黒エス',laps:3,km:7.8,cp,net:null,tower:[0,-330],gap:1.5,minR:95,
+    MAPS.esses={id:'esses',par:194,name:'Daikoku Esses',jp:'大黒エス',laps:3,km:7.8,cp,net:null,tower:[0,-330],gap:1.5,minR:95,
       blurb:'Seven linked bends, left then right then left, on one long road. Hold Shift and steer against the slide to swing from one drift into the next, then fly home.'};}
   // 7. C1: a short inner-city circuit: a straight with a jump, a long right-hander, an S and a sweeping return. Four laps, almost all on the road
   {const cp=[[-800,50,-500,'R'],[-550,50,-500,'R'],[-300,50,-500,'R'],[-120,104,-500,'A'],[80,112,-500,'A'],[300,60,-500,'R'],[500,50,-500,'R'],
       ...arc(500,-300,200,200,-60,60,4,50,56,'R'),[500,58,-100,'R'],[300,58,-100,'R'],[150,58,-100,'R'],[10,58,-50,'R'],[-100,56,60,'R'],[-210,54,170,'R'],[-350,52,205,'R'],[-520,50,200,'R'],
       [-720,50,170,'R'],[-900,50,60,'R'],[-985,50,-140,'R'],[-950,50,-360,'R']];
-    MAPS.c1={id:'c1',name:'Shuto C1 Loop',jp:'首都高C1',laps:4,km:4.1,cp,net:null,tower:[-250,-180],gap:.75,minR:180,
+    MAPS.c1={id:'c1',par:212,name:'Shuto C1 Loop',jp:'首都高C1',laps:4,km:4.1,cp,net:null,tower:[-250,-180],gap:.75,minR:180,
       blurb:'The inner ring: a straight with a jump in it, a long right-hander, a quick left-right and a sweeping return. Short, busy and nearly all on the road.'};}
   // 8. Skyfall: a rooftop road 390 m up, a long dive to the street, a street sprint, and the climb back
   {const cp=[...line(-300,-1000,500,-1000,4,420,420,'R'),[820,400,-940,'A'],[1150,330,-700,'A'],[1300,240,-300,'A'],[1250,150,100,'A'],[1050,90,450,'A'],[800,60,700,'A'],
       [500,50,820,'R'],[100,50,865,'R'],[-300,50,820,'R'],[-700,50,700,'R'],
       [-1000,90,480,'A'],[-1250,170,150,'A'],[-1300,260,-250,'A'],[-1150,350,-600,'A'],[-850,410,-880,'A'],[-560,422,-985,'A']];
-    MAPS.skyfall={id:'skyfall',name:'Skyfall',jp:'空落ち',laps:3,km:7.3,cp,net:null,tower:[0,-150],
+    MAPS.skyfall={id:'skyfall',par:150,name:'Skyfall',jp:'空落ち',laps:3,km:7.3,cp,net:null,tower:[0,-150],
       blurb:'A rooftop road 390 m up, then a two-kilometre dive through the towers to the street, a sprint along it and the long climb back to the roof.'};}
   /* ---- three long premium maps (2026-12-04; the player: "more maps, this time they reward better, cost coins to unlock, and harder races, longer track") ----
      cost = credits to unlock (kept in save.maps), pay = what the finish prize and the ring bonus are multiplied by, hard = added to every rival's pace
@@ -1432,16 +1445,16 @@ const MAPS={
       const q=plan.find(q=>d>=q[0]&&d<q[1])||plan[plan.length-1],f=(d-q[0])/(q[1]-q[0]);o.push([Math.round(r*Math.cos(th)),Math.round(lerp(q[3],q[4],S(f))+(q[5]||0)*Math.sin(Math.PI*f)),Math.round(r*Math.sin(th)),q[2]]);}return o;};
   // 9. Mitsuba: three big leaves, round twice. Pass one on the street, pass two climbs to a rooftop road and dives home across the first
   {const cp=rose(1560,460,1.5,2,40,[[0,50,'R',50,50],[50,80,'A',50,50,60],[80,160,'R',50,56],[160,300,'A',56,60,250],[300,372,'R',60,50],[372,450,'A',50,330],[450,478,'A',330,330,20],[478,532,'R',330,330],[532,640,'A',330,250,20],[640,720,'A',250,50]],[40,6]);
-    MAPS.mitsuba={id:'mitsuba',name:'Mitsuba Expressway',jp:'三つ葉高速',laps:2,km:20.7,cp,net:null,tower:[0,0],cost:8000,pay:2,hard:1,gap:.85,
+    MAPS.mitsuba={id:'mitsuba',par:244,name:'Mitsuba Expressway',jp:'三つ葉高速',laps:2,km:20.7,cp,net:null,tower:[0,0],cost:8000,pay:2,hard:1,gap:.85,
       blurb:'Three great leaves, round twice: first along the street, then up to a rooftop road and a long dive home over the lap you just drove. Long, fast and flowing.'};}
   // 10. Hoshi: a five-pointed star, round twice: it swings left, right, left the whole way, and every point is crossed by the other pass
   {const cp=rose(1850,450,2.5,2,52,[[0,40,'R',50,50],[40,112,'A',50,56,170],[112,176,'R',56,56],[176,262,'A',56,52,210],[262,330,'R',52,50],[330,440,'A',50,300],[440,500,'R',300,300],[500,590,'A',300,380,60],[590,640,'R',380,380],[640,720,'A',380,50,30]]);
-    MAPS.hoshi={id:'hoshi',name:'Hoshi Grand Prix',jp:'星グランプリ',laps:2,km:25.4,cp,net:null,tower:[0,0],cost:20000,pay:3,hard:2,gap:.7,
-      blurb:'A five-pointed star driven twice round: one long left-right-left with no straight in it, three street roads, two rooftop roads and a dive from 350 m. A faster field and busier roads.'};}
+    MAPS.hoshi={id:'hoshi',par:340,name:'Hoshi Grand Prix',jp:'星グランプリ',laps:2,km:25.4,cp,net:null,tower:[0,0],cost:20000,pay:3,hard:2,gap:.7,
+      blurb:'A five-pointed star driven twice round: one long left-right-left with no straight in it, three street roads, two rooftop roads and a dive from 350 m. Busier roads than most.'};}
   // 11. Crown: four leaves, three times round, each time a level higher (street, 230 m, 410 m), then one dive from the top to the start line
   {const cp=rose(1640,560,4/3,3,60,[[0,56,'R',50,50],[56,122,'A',50,54,70],[122,200,'R',54,54],[200,290,'A',54,60,150],[290,330,'A',60,64],[330,385,'A',64,230],[385,452,'R',230,230],[452,560,'A',230,236,70],[560,622,'R',236,236],[622,792,'A',236,410,30],[792,850,'R',410,410],[850,896,'A',410,414,50],[896,950,'R',414,414],[950,1080,'A',414,50,20]]);
-    MAPS.crown={id:'crown',name:'Altitude Crown',jp:'天空の王冠',laps:2,km:32.6,cp,net:null,tower:[0,0],cost:45000,pay:5,hard:3,gap:.7,
-      blurb:'The long one. Three times round the city, a level higher each time: the street, rooftops at 200 m, rooftops at 380 m, then one dive from the top to the line. The quickest field in the game and the biggest purse.'};}
+    MAPS.crown={id:'crown',par:394,name:'Altitude Crown',jp:'天空の王冠',laps:2,km:32.6,cp,net:null,tower:[0,0],cost:45000,pay:5,hard:3,gap:.7,
+      blurb:'The long one. Three times round the city, a level higher each time: the street, rooftops at 200 m, rooftops at 380 m, then one dive from the top to the line. The longest race there is.'};}
   /* ---- three more premium maps (2026-12-04, second round: "more maps"; cars now cost 22,000-320,000 CR, so these pay x4, x8 and x12) ----
      along(): n control points along any closed line xz(degrees) -> [x, z], with the same plan of roads, lanes, heights and humps that rose() takes. */
   const along=(n,total,plan,xz)=>{const o=[],S=t=>t*t*(3-2*t);for(let i=0;i<n;i++){const d=i/n*total,p=xz(d),q=plan.find(q=>d>=q[0]&&d<q[1])||plan[plan.length-1],f=(d-q[0])/(q[1]-q[0]);
@@ -1450,25 +1463,80 @@ const MAPS={
   {const cp=[],X=440,R=95,N=9;for(let i=0;i<N;i++){const d=i%2?-1:1,z=-760+i*2*R,y=50+i*14;cp.push(...line(-X*d,z,X*d,z,5,y,y+6,'R',i%2?-24:24));
       if(i<N-1)cp.push(...arc(X*d,z+R,R,R,d>0?-45:225,d>0?45:135,3,y+8,y+12,'R'));}
     cp.push([820,190,800,'A'],[1250,250,480,'A'],[1400,270,-250,'A'],[1150,240,-950,'A'],[450,180,-1320,'A'],[-400,130,-1340,'A'],[-1000,100,-1260,'A'],[-1290,78,-1010,'A'],[-1120,58,-800,'A'],[-880,52,-760,'R'],[-680,50,-760,'R']);
-    MAPS.iroha={id:'iroha',name:'Irohazaka Climb',jp:'いろは坂',laps:2,km:16.4,cp,net:null,tower:[-300,1250],minR:80,airR:180,gap:1.2,cost:30000,pay:4,hard:2,
-      blurb:'The drift map, grown up: nine stretches of mountain road and eight hairpins, one after another, then a long glide back to the bottom. Nothing here is flat out. A quick field, and four times the prize money.'};}
+    MAPS.iroha={id:'iroha',par:365,name:'Irohazaka Climb',jp:'いろは坂',laps:2,km:16.4,cp,net:null,tower:[-300,1250],minR:80,airR:180,gap:1.2,cost:30000,pay:4,hard:2,
+      blurb:'The drift map, grown up: nine stretches of mountain road and eight hairpins, one after another, then a long glide back to the bottom. Nothing here is flat out.'};}
   // 13. Musubi: a pretzel (a 2:3 Lissajous figure) that crosses itself seven times. It climbs a level at a time, street to 320 m, so every crossing is one road over another, then dives to the line
   {const cp=along(56,360,[[0,30,'R',50,50],[30,70,'A',50,130,40],[70,120,'R',130,130],[120,160,'A',130,220,40],[160,205,'R',220,220],[205,250,'A',220,320,40],[250,300,'R',320,320],[300,318,'A',320,420,30],[318,360,'A',420,50]],
       d=>{const t=(d+12)*Math.PI/180;return [1900*Math.sin(2*t),1400*Math.sin(3*t)];});
-    MAPS.musubi={id:'musubi',name:'Musubi Knot',jp:'結び',laps:2,km:24,cp,net:null,tower:[0,-700],gap:.7,cost:90000,pay:8,hard:4,
-      blurb:'A knot tied over the city: one line that crosses itself seven times, each crossing a level higher than the last, from the street to 320 m and a dive from the top. Flat out all the way against a very fast field. Eight times the prize money.'};}
+    MAPS.musubi={id:'musubi',par:385,name:'Musubi Knot',jp:'結び',laps:2,km:24,cp,net:null,tower:[0,-700],gap:.7,cost:90000,pay:8,hard:4,
+      blurb:'A knot tied over the city: one line that crosses itself seven times, each crossing a level higher than the last, from the street to 320 m and a dive from the top. Flat out all the way.'};}
   // 14. Jet Stream: one rooftop road and a ring of sky lane round the whole city, rising to 520 m, sinking between the towers to 170 m, and rising again
   {const cp=along(36,360,[[0,26,'R',320,320],[26,138,'A',320,330,200],[138,250,'A',330,310,-150],[250,360,'A',310,320,170]],d=>{const t=d*Math.PI/180,r=2000+240*Math.cos(4*t);return [r*Math.cos(t),r*Math.sin(t)];});
-    MAPS.jet={id:'jet',name:'Jet Stream',jp:'ジェット気流',laps:4,km:13.3,cp,net:null,tower:[0,0],cost:150000,pay:12,hard:4.5,
-      blurb:'The fastest map there is. One short rooftop road, then a ring of sky lane round the whole city: up to 520 m, down between the towers, and up again, at well over 1,000 km/h. The quickest field of all, and twelve times the prize money.'};}
+    MAPS.jet={id:'jet',par:196,name:'Jet Stream',jp:'ジェット気流',laps:4,km:13.3,cp,net:null,tower:[0,0],cost:150000,pay:12,hard:4.5,
+      blurb:'The fastest map there is. One short rooftop road, then a ring of sky lane round the whole city: up to 520 m, down between the towers, and up again, at well over 1,000 km/h.'};}
+  /* ---- eight more paid maps (2026-12-06; the player: "the jump between maps price wise ... feels very large, but instead of making them cheaper, can you add more
+     maps for each tier"). With the six above they make a ladder of fourteen: 4, 8, 12, 16, 20, 25, 30, 38, 45, 60, 75, 90, 120 and 150 thousand. A paid map no longer
+     multiplies the prizes (see carPay below): it is a new place to race, and a venue licence that adds to everything won anywhere. ---- */
+  // 15. Sumida: a long loop along the river, nearly all road, with two hops over the water
+  {const cp=along(40,360,[[0,150,'R',50,56],[150,200,'A',56,56,90],[200,330,'R',56,50],[330,360,'A',50,50,70]],d=>{const t=d*Math.PI/180,k=1+.1*Math.sin(3*t);return [1500*k*Math.cos(t),640*k*Math.sin(t)];});
+    MAPS.sumida={id:'sumida',par:255,name:'Sumida Riverside',jp:'隅田リバーサイド',laps:3,km:7.1,cp,net:null,tower:[0,0],cost:4000,
+      blurb:'Out along one bank of the river and back along the other: long easy bends, almost all of it on the road, and a hop over the water at each end. The gentle one.'};}
+  // 16. Rainbow: a figure of eight; the second pass crosses the first on a rooftop road 150 m above it
+  {const cp=along(44,360,[[0,60,'R',50,50],[60,150,'A',50,200,40],[150,210,'R',200,200],[210,300,'A',200,50,30],[300,360,'R',50,50]],d=>{const t=(d+0)*Math.PI/180;return [1500*Math.sin(t),820*Math.sin(2*t)];});
+    MAPS.rainbow={id:'rainbow',par:259,name:'Rainbow Eight',jp:'レインボーエイト',laps:3,km:9.6,cp,net:null,tower:[0,-1150],cost:12000,
+      blurb:'A figure of eight. One loop is on the street; the other climbs to a rooftop road that crosses the first 150 m overhead, then dives back to the start.'};}
+  // 17. Kanjo: a rounded square of ring road, four long corners and one jump, in heavy traffic
+  {const cp=along(40,360,[[0,165,'R',50,54],[165,198,'A',54,54,60],[198,360,'R',54,50]],d=>{const t=d*Math.PI/180,c=Math.cos(t),z=Math.sin(t),e=.62;return [1150*Math.sign(c)*Math.pow(Math.abs(c),e),900*Math.sign(z)*Math.pow(Math.abs(z),e)];});
+    MAPS.kanjo={id:'kanjo',par:262,name:'Kanjo Ring',jp:'環状リング',laps:3,km:7.0,cp,net:null,tower:[0,0],gap:.55,minR:200,cost:16000,
+      blurb:'The ring road: four straights, four long corners and one jump, with more traffic than anywhere else. Three laps of threading the gaps.'};}
+  // 18. Spiral: a rooftop road at 400 m, two turns of sky lane winding down and in to the street, a street sprint, and the long climb back round the outside
+  {const cp=[...arc(0,0,1400,1400,-20,40,5,400,400,'R'),...arc(0,0,1340,520,56,780,22,388,72,'A'),...line(150,560,-640,1010,4,60,56,'R'),
+      [-1000,90,1160,'A'],[-1380,140,1010,'A'],[-1720,210,520,'A'],[-1800,280,-120,'A'],[-1520,340,-800,'A'],[-820,385,-1300,'A'],[0,400,-1520,'A'],[720,400,-1310,'A'],[1150,400,-860,'A']];
+    MAPS.spiral={id:'spiral',par:183,name:'Shinjuku Spiral',jp:'新宿スパイラル',laps:2,km:21.0,cp,net:null,tower:[0,0],cost:25000,
+      blurb:'From a rooftop road 400 m up, two full turns of sky lane wind down and inwards to the street; then a sprint and a long climb back round the outside of the city.'};}
+  // 19. Clover: three round leaves, once round; street, rooftop and street again, a sky lane between each
+  {const cp=rose(1300,480,3,1,42,[[0,58,'R',50,50],[58,122,'A',50,240,40],[122,180,'R',240,240],[180,242,'A',240,60],[242,300,'R',60,60],[300,360,'A',60,50,130]]);
+    MAPS.clover={id:'clover',par:251,name:'Yokohama Clover',jp:'横浜クローバー',laps:3,km:10.4,cp,net:null,tower:[0,0],cost:38000,
+      blurb:'Three round leaves and no straight anywhere: a street road, a climb to a rooftop road, a dive to the street again and a long hop back to the line.'};}
+  // 20. Inner Loop: a big outer circuit with a small tight loop inside it; the loop is flown up to a rooftop road that crosses the outer circuit 200 m above it
+  {const cp=along(48,360,[[0,150,'R',50,50],[150,200,'A',50,260],[200,250,'R',260,260],[250,330,'A',260,50],[330,360,'R',50,50]],d=>{const t=d*Math.PI/180,r=900+1350*Math.cos(t);return [r*Math.cos(t)-650,r*Math.sin(t)];});
+    MAPS.inner={id:'inner',par:260,name:'Odaiba Inner Loop',jp:'お台場インナーループ',laps:3,km:8.4,cp,net:null,tower:[900,0],minR:200,airR:220,cost:60000,
+      blurb:'A wide outer circuit on the street with a tight loop wound inside it. The loop climbs to a rooftop road that crosses the outer circuit 200 m overhead, then drops back onto it.'};}
+  // 21. Typhoon: twice round, a wide turn and a close one, crossing itself once; the close turn is 270 m higher than the wide one
+  {const cp=rose(1500,560,.5,2,56,[[0,240,'R',50,54],[240,330,'A',54,56,140],[330,420,'R',56,60],[420,500,'A',60,320],[500,580,'R',320,320],[580,720,'A',320,50,40]]);
+    MAPS.typhoon={id:'typhoon',par:338,name:'Typhoon Eye',jp:'台風の目',laps:2,km:19.1,cp,net:null,tower:[0,0],gap:.8,cost:75000,
+      blurb:'Twice round the city, once wide and once close in, like the arms of a storm. The wide turn is on the street; the close one climbs to a rooftop road over the top of it and dives home.'};}
+  // 22. Stratosphere: a speedway at 450 m: two long rooftop straights joined by sky lanes, one that dips and one that climbs
+  {const turn=(cx,a0,ys)=>ys.map((y,i)=>{const a=(a0-i*30)*Math.PI/180;return [Math.round(cx+720*Math.cos(a)),y,Math.round(720*Math.sin(a)),'A'];});
+    const cp=[...line(-900,720,900,720,5,450,450,'R'),...turn(900,60,[430,380,350,380,430]),...line(900,-720,-900,-720,5,450,450,'R'),...turn(-900,240,[470,520,540,520,470])];
+    MAPS.strato5={id:'strato5',par:325,name:'Stratosphere 500',jp:'成層圏500',laps:5,km:8.1,cp,net:null,tower:[0,0],cost:120000,
+      blurb:'A speedway in the sky: two long rooftop straights 450 m up, a sky lane that dips between them at one end and climbs over at the other. Five laps, flat out, nowhere to hide.'};}
 })();
-const MAP_IDS=Object.keys(MAPS);
+/* the track screen lists the free maps first, then the paid ones from the cheapest up */
+const MAP_IDS=Object.keys(MAPS).sort((a,b)=>(MAPS[a].cost||0)-(MAPS[b].cost||0));
 /* premium maps (cost) are bought on the track screen and kept in save.maps. A #map=<id> address still opens any map: that is how the test tools reach them. */
 if(!Array.isArray(save.maps))save.maps=[];save.maps=save.maps.filter(id=>MAPS[id]);
 const mapOwned=id=>!MAPS[id].cost||save.maps.includes(id);
 const MAP_ID=(()=>{const m=/(?:^|[#&])map=(\w+)/.exec(location.hash),id=m?m[1]:(save.map||'tokyo');return MAPS[id]?id:'tokyo';})();
 /* what this map multiplies the prize money by, and how much quicker its field is (hard 1-3: each step adds 2.7% to every rival's pace and deals them better parts) */
-const MAP_PAY=MAPS[MAP_ID].pay||1,MAP_HARD=MAPS[MAP_ID].hard||0;
+/* ---- prize money, 2026-12-06 ----
+   The player: "the jump between maps price wise and rewards wise feels very large ... the cars are better and then the multiplier is larger instead of the map,
+   so that players can feel like they can play on any map without being restricted by reward."
+   Until now a paid map multiplied the prizes (x2 .. x12) and quickened its field, so once you owned the dearest map nothing else was worth racing on. Now:
+     - the CAR sets the class of the race. carPay(car) = what the prizes are multiplied by (x1 for the starter, +.5 for every 20,000 CR of the car's price, x9.5 at
+       the top), and carHard(car) = how much quicker the field is and how good the parts are that it is dealt. A better car earns more against better opposition,
+       on whichever map you like;
+     - every map pays the same for the same TIME: each map carries par = the seconds its race takes (the autopilot in the starter car, measured 2026-12-06;
+       distance would not do: a kilometre of sky lane goes by three times as fast as a kilometre of road). mapLen(map) = par against the Tokyo loop's 197 s, and
+       the finish prize and the clean-race bonus are multiplied by it, so a four-minute race pays twice a two-minute one. Measure par when a map is added
+       (node tools/shot.mjs --hash map=<id> --sim, the "t" it prints);
+     - a paid map is a venue licence: each one owned adds 1% for every 8,000 CR of its price to everything you win, anywhere (venueK). Buying maps still pays,
+       but no map is the one you have to race on.
+   RACE_PAY / RACE_HARD are set at the start of each race (startRace in 14-state.js; a tournament round adds to RACE_HARD). */
+const carPay=c=>Math.round((1+(c.cost||0)/40000)*2)/2,carHard=c=>(carPay(c)-1)*.5;
+const venueK=()=>1+save.maps.reduce((s,id)=>s+((MAPS[id]&&MAPS[id].cost)||0),0)/800000;
+const mapLen=m=>(m.par||197)/197,MAP_LEN=mapLen(MAPS[MAP_ID]);
+let RACE_PAY=1,RACE_HARD=0;
 const MAP=MAPS[MAP_ID],BEST_KEY=MAP_ID==='tokyo'?'best':'best_'+MAP_ID;
 /* go = true: the reloaded page drops straight into the race on that map (the track screen uses this), instead of showing the title again */
 const AUTO_GO=/(?:^|[#&])go(?:&|$)/.test(location.hash);
@@ -6167,14 +6235,16 @@ function refreshGarage(){const c=CARS[sel],own=save.owned.includes(c.id);setHiCa
       Object.keys(PSTAT).map(st=>{const it=f[st]&&ITEM(f[st]);return `<button class="kit plain part${it?'':' off'}" data-tab="part" title="${PSTAT[st].name}: ${it?it.name:'empty slot'}" aria-label="${PSTAT[st].name}: ${it?it.name:'empty slot'}"><img class="pic part" src="${partIcon(st,it?it.rar:0)}" alt=""></button>`;}).join('');}
   $('credits').innerHTML=crHtml(save.credits);
   $('carState').textContent=own?'Owned':'Locked · '+c.cost.toLocaleString()+' CR';$('carState').classList.toggle('own',own);
-  const b=$('btnMain');if(own){b.textContent='Choose track ▸';b.disabled=false;}
+  if($('carPay'))$('carPay').innerHTML='Prize money <b>×'+carPay(c)+'</b>';
+  const b=$('btnMain');if(tourLive()){b.textContent='Cup · '+TOUR[tourLive().round].name+' ▸';b.disabled=false;}
+  else if(own){b.textContent='Choose track ▸';b.disabled=false;}
   else if(save.credits>=c.cost){b.textContent=carArm===c.id?'Press again to pay '+c.cost.toLocaleString()+' CR':'Unlock for '+c.cost.toLocaleString()+' CR';b.disabled=false;}
   else{b.textContent='Need '+(c.cost-save.credits).toLocaleString()+' more CR';b.disabled=true;}
   cages.forEach((g,i)=>g.visible=!save.owned.includes(CARS[i].id));}
-function toGarage(){state='garage';show('garage');Post.view(garage,gcam);refreshGarage();engineSound(0,0,false);}
+function toGarage(){state='garage';show('garage');Post.view(garage,gcam);refreshGarage();engineSound(0,0,false);if(save.tour&&!save.tour.live)tourShow();}
 /* a car now costs as much as a real one (2026-12-04), so buying takes two presses: the first arms it, the second pays. Looking at another car disarms it. */
 let carArm=null;
-function garageMain(){const c=CARS[sel];if(save.owned.includes(c.id)){save.car=c.id;store();toMaps();}
+function garageMain(){if(tourLive()){tourShow();return;}const c=CARS[sel];if(save.owned.includes(c.id)){save.car=c.id;store();toMaps();}
   else if(save.credits>=c.cost&&carArm!==c.id){carArm=c.id;blip(520,.08,'square',.06);refreshGarage();}
   else if(save.credits>=c.cost){carArm=null;save.credits-=c.cost;save.owned.push(c.id);save.car=c.id;store();blip(660,.15,'triangle');setTimeout(()=>blip(990,.3,'triangle'),120);refreshGarage();}}
 /* ---- the track screen: the locker room only picks the car; this picks where to race.
@@ -6187,15 +6257,15 @@ function drawMapThumb(cv,m){const g=cv.getContext('2d'),w=cv.width,h=cv.height,c
       const m0=mid(a,b),m1=mid(b,c);g.moveTo(m0[0],m0[1]);g.quadraticCurveTo(X(b),Y(b),m1[0],m1[1]);}
     g.strokeStyle=road?'#fff3f8':'#6ff3ff';g.lineWidth=road?5:2.5;g.setLineDash(road?[]:[7,5]);g.lineCap='round';g.stroke();}
   g.setLineDash([]);g.fillStyle='#ff4fa3';g.beginPath();g.arc(X(cp[0]),Y(cp[0]),6,0,6.3);g.fill();}
-function refreshMaps(){$('mapCar').textContent='Driving the '+CARS[sel].name;
+function refreshMaps(){$('mapCar').textContent='Driving the '+CARS[sel].name+' · prizes ×'+carPay(CARS[sel])+(venueK()>1?' · venue licences +'+Math.round((venueK()-1)*100)+'%':'');
   const box=$('mapCards');if(!box.children.length)MAP_IDS.forEach((id,i)=>{const m=MAPS[id],b=document.createElement('button');b.className='mapCard glass';b.dataset.id=id;
     b.innerHTML='<canvas width="400" height="250"></canvas><span class="price"></span><div class="jp"></div><div class="nm"></div><div class="meta"></div><p></p><div class="state"></div>';
     b.querySelector('.jp').textContent=m.jp;b.querySelector('.nm').textContent=m.name;b.querySelector('p').textContent=m.blurb;drawMapThumb(b.querySelector('canvas'),m);
     b.onclick=()=>{mapSel=i;audioOn();pickMap();};b.onmouseenter=()=>{if(!mapWait&&mapSel!==i){mapSel=i;mapArm=null;refreshMaps();}};box.appendChild(b);});
   if($('mapCr'))$('mapCr').innerHTML=crHtml(save.credits);
   [...box.children].forEach((b,i)=>{const m=MAPS[b.dataset.id],best=save[m.id==='tokyo'?'best':'best_'+m.id];const own=mapOwned(m.id),cost=m.cost?m.cost.toLocaleString()+' CR':'';b.classList.toggle('sel',i===mapSel);b.classList.toggle('locked',!own);b.classList.toggle('premium',!!m.cost);
-    b.querySelector('.price').textContent=m.cost?(own?'Pays ×'+m.pay:'Locked · '+cost):'';
-    b.querySelector('.meta').textContent=m.laps+' laps · '+m.km.toFixed(1)+' km a lap'+(m.pay?' · prizes ×'+m.pay:'')+(best?' · best '+fmt(best):'');
+    b.querySelector('.price').textContent=m.cost?(own?'Owned · +'+(m.cost/8000).toFixed(m.cost%8000?1:0)+'% everywhere':'Locked · '+cost):'';
+    b.querySelector('.meta').textContent=m.laps+' laps · '+m.km.toFixed(1)+' km a lap · wins '+(Math.round(PRIZES[0]*carPay(CARS[sel])*mapLen(m)/10)*10).toLocaleString()+' CR'+(best?' · best '+fmt(best):'');
     b.querySelector('.state').textContent=mapWait&&i===mapSel?(m.id===MAP_ID?'Building the city… '+Math.round(Core.Loader.progress*100)+'%':'Loading…'):(i!==mapSel?'':own?'Enter to race ▸':save.credits<m.cost?'Needs '+cost+' · you have '+save.credits.toLocaleString():mapArm===m.id?'Press again to pay '+cost+' ▸':'Unlock for '+cost+' ▸');});}
 function toMaps(){state='maps';mapWait=false;mapArm=null;show('maps');Post.view(garage,gcam);refreshMaps();engineSound(0,0,false);}
 function moveMap(d){if(mapWait)return;mapArm=null;mapSel=(mapSel+d+MAP_IDS.length)%MAP_IDS.length;blip(440,.06,'square',.05);refreshMaps();}
@@ -6204,11 +6274,14 @@ function pickMap(){if(mapWait)return;const id=MAP_IDS[mapSel],m=MAPS[id];
   save.car=CARS[sel].id;store();mapWait=true;refreshMaps();
   if(id!==MAP_ID){setMap(id,true);return;}
   if(Core.Loader.finished){mapWait=false;startRace();}}                     // else boot's progress callback starts the race when the city is ready
-function mapsProgress(){if(state!=='maps')return;if(mapWait&&MAP_IDS[mapSel]===MAP_ID&&Core.Loader.finished){mapWait=false;startRace();}else refreshMaps();}
+function mapsProgress(){if(tourWait&&Core.Loader.finished){tourWait=false;tourGo();return;}if(state!=='maps')return;if(mapWait&&MAP_IDS[mapSel]===MAP_ID&&Core.Loader.finished){mapWait=false;startRace();}else refreshMaps();}
 function pick(d){carArm=null;sel=(sel+d+CARS.length)%CARS.length;blip(440,.06,'square',.05);refreshGarage();}
 
 function startRace(){
   const ci=CARS.findIndex(c=>c.id===save.car);setHiCar(ci);player.spec=tuned(CARS[ci]);playerCars.forEach((g,i)=>g.visible=i===ci);player.g=playerCars[ci];
+  RACE_PAY=carPay(CARS[ci]);RACE_HARD=carHard(CARS[ci]);
+  {const T=tourLive();tourRace=null;if(T&&T.car===CARS[ci].id&&MAP_ID===T.maps[T.round]){tourRace=T;T.racing=true;store();RACE_HARD+=TOUR_HARD[T.round];}
+    const ch=$('tourChip');if(ch){ch.hidden=!tourRace;if(tourRace){const R=TOUR[T.round];ch.textContent='Cup · '+R.name+' · '+(T.round<3?'top '+R.need+' go through':'win it');}}}
   Object.assign(player,{s:8,x:-5.2,y:0,v:0,psi:0,th:0,lap:0,boost:.3,rings:0,hitT:0,done:false,yaw:0,beta:0,drift:0,driftT:0,chain:0,hold:0,sPrev:false,draft:0,towT:0,near:0,bumps:0,kick:0,slide:0,stv:0,hitW:0,pads:0,crash:0});ghostBuild(player.g);ghRec=[];ghNext=0;ghrRec=[];ghrNext=0;ghI=0;
   rivals.forEach((r,i)=>Object.assign(r,{s:20+i*10,x:LANES[[3,1,4,0,2][i%5]],y:0,v:0,lap:0,lane:LANES[[3,1,4,0,2][i%5]]}));tuneRivals();      // ten on the grid, the player at the back
   resetRings();resetTraffic();raceT=0;lapT=0;lapBest=0;countT=COUNT_LEN+INTRO_LEN;introShot=-1;camBlend=0;finishInfo=null;slowT=0;slowCd=0;TS=1;cineK=0;
@@ -6220,26 +6293,69 @@ function startRace(){
 function tuneRivals(){save.races=(save.races|0)+1;const rng=Core.rng('rivals-'+MAP_ID+'-'+save.races);
   /* on a premium map the draw is shifted up by .11 a step: fewer empty slots, more Race and Prototype parts, and on the hardest maps a few Mythic and Altitude ones */
   rivals.forEach(r=>{const sp={top:1,acc:1,hand:1,nitro:1,tank:1,intake:1,grip:1,mag:1,road:1},parts={};
-    for(const st in PSTAT){const q=rng()+MAP_HARD*.11,tier=q<.4?-1:q<.7?0:q<.88?1:q<.97?2:q<1.12?3:q<1.26?4:5;if(tier<0)continue;const it=ITEM(st+tier);if(!it)continue;parts[st]=it;sp[st]=1+it.bonus*(st==='top'||st==='acc'||st==='road'?.6:1);}
+    for(const st in PSTAT){const q=rng()+RACE_HARD*.11,tier=q<.4?-1:q<.7?0:q<.88?1:q<.97?2:q<1.12?3:q<1.26?4:5;if(tier<0)continue;const it=ITEM(st+tier);if(!it)continue;parts[st]=it;sp[st]=1+it.bonus*(st==='top'||st==='acc'||st==='road'?.6:1);}
     Object.assign(r,{spec:sp,parts,boost:.3,boosting:false,useAt:(.45+rng()*.45)*sp.tank,sp:0,bumpT:0,shove:0});});
   dressRivals(rng);}
 /* a ring is worth 4 CR times the track's multiplier, but never more than x5: on the x8 and x12 maps the money is in where you finish, not in rings
    (the Jet Stream has 270 rings a race: at x12 it paid 13,000 CR for coming last) */
-const RING_PAY=4*Math.min(MAP_PAY,5);
+const ringPay=()=>4*Math.min(RACE_PAY,5);
 /* 2026-12-05, the player: "give credits for near dodge, and avoiding crashes". A near miss pays NEAR_PAY each. A race with no crash (traffic, a freighter or a wall; rubbing a rival
    does not count) pays CLEAN_PAY, one with one or two pays half of it. Both follow the track's multiplier up to x5, like the rings. */
-const NEAR_PAY=30*Math.min(MAP_PAY,5),CLEAN_PAY=500*Math.min(MAP_PAY,5);
+const nearPayOf=()=>30*Math.min(RACE_PAY,5),cleanPayOf=()=>Math.round(500*Math.min(RACE_PAY,5)*MAP_LEN/10)*10;
 const PRIZES=[1600,1100,800,600,460,360,280,220,170,130],ORDINAL=['1st','2nd','3rd','4th','5th','6th','7th','8th','9th','10th'];
 function finish(){player.done=true;const place=1+rivals.filter(r=>r.lap*L+r.s>player.lap*L+player.s).length;
-  const prize=(PRIZES[place-1]||100)*MAP_PAY,bonus=player.rings*RING_PAY,newBest=lapBest&&(!save[BEST_KEY]||lapBest<save[BEST_KEY]);
+  const RING_PAY=ringPay(),NEAR_PAY=nearPayOf(),CLEAN_PAY=cleanPayOf(),TR=tourRace?tourResult(place):null;
+  const prize=TR?0:Math.round((PRIZES[place-1]||100)*RACE_PAY*MAP_LEN/10)*10,bonus=player.rings*RING_PAY,newBest=lapBest&&(!save[BEST_KEY]||lapBest<save[BEST_KEY]);
   const nears=player.near|0,nearPay=nears*NEAR_PAY,crashes=(player.crash|0)+(player.hitW|0),cleanPay=crashes===0?CLEAN_PAY:crashes<=2?CLEAN_PAY/2:0;
-  const newRace=ghostRace(raceT);save.credits+=prize+bonus+nearPay+cleanPay;if(newBest)save[BEST_KEY]=lapBest;store();
-  finishInfo={place,prize,bonus,nearPay,cleanPay,crashes};if($('resMap'))$('resMap').textContent=MAP.name+' · '+LAPS+' laps';state='results';show('results');
+  const venue=Math.round((prize+bonus+nearPay+cleanPay)*(venueK()-1));
+  const newRace=ghostRace(raceT);save.credits+=prize+bonus+nearPay+cleanPay+venue+(TR?TR.won:0);if(newBest)save[BEST_KEY]=lapBest;store();
+  finishInfo={place,prize,bonus,nearPay,cleanPay,crashes,venue};if($('resMap'))$('resMap').textContent=(TR?'Altitude Cup · '+TR.R.name+' · ':'')+MAP.name+' · '+LAPS+' laps';state='results';show('results');
+  {const a=$('btnAgain'),t=$('btnTracks');a.hidden=!!TR&&!TR.through;a.textContent=TR?'Next round ▸':'Race again';t.hidden=!!TR;$('btnBack').textContent=TR&&!TR.through?'Continue':'Locker room';}
   $('resHead').textContent=(ORDINAL[place-1]||place+'th')+' place';
   {const me=player.lap*L+player.s,rows=rivals.map((r,i)=>({n:r.name,car:r.car,d:r.lap*L+r.s,col:RIVAL_DOTS[i],parts:r.parts})).concat([{n:'YOU',car:player.spec.name,d:me+.5,me:true,col:'#ff4fa3',parts:Object.fromEntries(Object.keys(PSTAT).map(st=>[st,(save.fit[player.spec.id]||{})[st]&&ITEM(save.fit[player.spec.id][st])]).filter(q=>q[1]))}]).sort((a,b)=>b.d-a.d);
     if($('resStand'))$('resStand').innerHTML=rows.map((q,k)=>`<span class="pl">${k+1}</span><span class="nm${q.me?' me':''}"><i style="background:${q.col}"></i>${q.n}<small>${q.car}</small></span><span class="up">${Object.keys(PSTAT).map(st=>q.parts[st]?`<img src="${partIcon(st,q.parts[st].rar)}" alt="" title="${q.parts[st].name}">`:'').join('')||'<small>no parts</small>'}</span>`).join('');}
-  $('resRows').innerHTML=`<span>Race time${newRace?' · your best race here':GHR?' · best '+fmt(GHR.t):''}</span><b>${fmt(raceT)}</b><span>Best lap${newBest?' · new record':''}</span><b>${lapBest?fmt(lapBest):'–'}</b><span>Finish prize${MAP_PAY>1?' · track pays ×'+MAP_PAY:''}</span><b>+${prize.toLocaleString()} CR</b><span>Rings · ${player.rings} × ${RING_PAY}</span><b>+${bonus} CR</b><span>Near misses · ${nears} × ${NEAR_PAY}</span><b>+${nearPay.toLocaleString()} CR</b><span>${crashes===0?'Clean race · no crashes':crashes<=2?'Nearly clean · '+crashes+(crashes>1?' crashes':' crash'):'Crashes · '+crashes}</span><b>+${cleanPay.toLocaleString()} CR</b><span>Credits</span><b>${save.credits.toLocaleString()} CR</b>`;
+  $('resRows').innerHTML=`<span>Race time${newRace?' · your best race here':GHR?' · best '+fmt(GHR.t):''}</span><b>${fmt(raceT)}</b><span>Best lap${newBest?' · new record':''}</span><b>${lapBest?fmt(lapBest):'–'}</b>${TR?`<span>${TR.champ?'Cup winner · you beat all fifty':TR.through?'Through · '+TOUR[TR.i+1].left+' of '+TR.R.left+' cars go on':TR.i<3?'Out · only the top '+TR.R.need+' went through':'Final · '+(ORDINAL[place-1]||place+'th')}</span><b>+${TR.won.toLocaleString()} CR</b><span>Cup winnings so far</span><b>${TR.T.bank.toLocaleString()} CR</b>`:`<span>Finish prize${RACE_PAY>1?' · your car pays ×'+RACE_PAY:''}</span><b>+${prize.toLocaleString()} CR</b>`}<span>Rings · ${player.rings} × ${RING_PAY}</span><b>+${bonus} CR</b><span>Near misses · ${nears} × ${NEAR_PAY}</span><b>+${nearPay.toLocaleString()} CR</b><span>${crashes===0?'Clean race · no crashes':crashes<=2?'Nearly clean · '+crashes+(crashes>1?' crashes':' crash'):'Crashes · '+crashes}</span><b>+${cleanPay.toLocaleString()} CR</b>${venue?`<span>Venue licences · +${Math.round((venueK()-1)*100)}%</span><b>+${venue.toLocaleString()} CR</b>`:''}<span>Credits</span><b>${save.credits.toLocaleString()} CR</b>`;
   blip(523,.2,'triangle');setTimeout(()=>blip(784,.4,'triangle'),180);}
+/* ---- the Altitude Cup (2026-12-06) ----
+   The player: "add a tournament option so starts with 50 cars and then slowly through games, the best remains and you get more and more credits until final which is
+   way more credits than anyone could get from a single game, but its really hard because you need to win the previous games, and it locks players in for a long session".
+   Four rounds, ten cars to a race (your heat of the fifty). TOUR: how many cars are left, where you must finish to go through, and what going through pays, in
+   "units" = one race win in your car's class (1,600 CR x the car's multiplier x the venue licences). The final pays 15 units to the winner, 5 and 2 to the
+   podium. Entry costs two units. The field gets quicker every round (TOUR_HARD, added to the car's own class). The rounds are run on maps the player owns,
+   picked at entry, the longest last. It is the same car all the way, there is no restart, and leaving a round (the pause menu, or closing the page) is going
+   out. Prizes are paid as each round is won, so what has been won is never lost. The state is save.tour and survives the page reloads between maps. */
+const TOUR=[{name:'Round of 50',left:50,need:6,units:1},{name:'Round of 30',left:30,need:5,units:2},{name:'Semi-final',left:20,need:4,units:4},{name:'Final',left:10,need:1,units:15}],TOUR_HARD=[0,.7,1.4,2.2],TOUR_PODIUM={2:5,3:2};
+const tourLive=()=>save.tour&&save.tour.live?save.tour:null,tourUnit=c=>Math.round(PRIZES[0]*carPay(c)*venueK()/10)*10,tourFee=c=>2*PRIZES[0]*carPay(c);
+let tourRace=null,tourWait=false,tourArm=false;
+if(save.tour&&save.tour.live&&save.tour.racing)Object.assign(save.tour,{live:false,racing:false,out:save.tour.round,left:true});      /* the page was closed in the middle of a round */
+function tourResult(place){const T=tourRace,i=T.round,R=TOUR[i],unit=Math.round(PRIZES[0]*RACE_PAY*venueK()/10)*10;let won=0,through=false;T.racing=false;
+  if(i<TOUR.length-1){if(place<=R.need){won=R.units*unit;through=true;T.round++;}else{T.live=false;T.out=i;T.place=place;}}
+  else{won=(place===1?R.units:TOUR_PODIUM[place]||0)*unit;T.live=false;T.place=place;if(place===1)T.champ=true;else T.out=i;}
+  T.bank+=won;tourRace=null;return {i,R,won,through,champ:!!T.champ,T};}
+function tourMaps(){const own=MAP_IDS.filter(mapOwned),rest=own.filter(id=>id!==MAP_ID),pick=[];while(pick.length<TOUR.length-1&&rest.length)pick.push(rest.splice(Math.floor(Math.random()*rest.length),1)[0]);
+  const len=id=>MAPS[id].km*MAPS[id].laps;pick.sort((a,b)=>len(a)-len(b));pick.unshift(own.includes(MAP_ID)?MAP_ID:own[0]);while(pick.length<TOUR.length)pick.push(pick[0]);return pick;}      /* round one is on the map that is already built */
+function tourEnter(maps){const c=CARS[sel];if(tourLive()||!save.owned.includes(c.id)||save.credits<tourFee(c))return false;save.credits-=tourFee(c);
+  save.tour={live:true,car:c.id,round:0,maps:maps||tourMaps(),bank:0,fee:tourFee(c),racing:false};store();blip(660,.12,'triangle',.1);blip(990,.3,'triangle',.1);tourGo();return true;}
+function tourGo(){const T=tourLive();if(!T)return;sel=Math.max(0,CARS.findIndex(c=>c.id===T.car));save.car=T.car;store();const id=T.maps[T.round];
+  if(id!==MAP_ID){tourPaint('Loading '+MAPS[id].name+'…');$('tourSheet').hidden=false;setMap(id,true);return;}
+  $('tourSheet').hidden=true;if(Core.Loader.finished)startRace();else{tourWait=true;tourPaint('Building the city…');$('tourSheet').hidden=false;}}
+function tourPaint(msg){const T=save.tour,c=T?CARS.find(q=>q.id===T.car)||CARS[sel]:CARS[sel],unit=tourUnit(c),cr=n=>Math.round(n).toLocaleString()+' CR',B=$('tourBody'),go=$('tourGo'),alt=$('tourAlt');tourArm=false;
+  const ladder=at=>'<div class="tourLadder">'+TOUR.map((R,i)=>`<span class="${at===i?'on':at>i?'done':''}">${R.name}</span><span>${R.left} cars</span><span>${i<3?'top '+R.need+' go through':'win it'}</span><b>${cr(R.units*unit)}</b>`).join('')+'</div>';
+  if(msg){B.innerHTML='<p>'+msg+'</p>';go.hidden=alt.hidden=true;return;}
+  go.hidden=false;alt.hidden=true;
+  if(T&&T.live){const R=TOUR[T.round];B.innerHTML=`<p><b>${R.name}</b> on ${MAPS[T.maps[T.round]].name}. ${R.left} cars are left${T.round<3?'; finish in the top '+R.need+' of your ten to go through':'; win it for the cup'}. You are driving the ${c.name} and have won ${cr(T.bank)} so far.</p>`+ladder(T.round)+'<p class="fine">No restarts. Leaving a round counts as going out; what you have won is yours either way.</p>';
+    go.textContent='Race ▸';go.disabled=false;alt.hidden=false;alt.textContent='Withdraw';}
+  else if(T){B.innerHTML=`<p>${T.champ?'<b>Champion.</b> You beat forty-nine cars to the Altitude Cup.':T.left?'You left the '+TOUR[T.out].name+' and went out of the cup.':T.out==='w'?'You withdrew from the cup.':'Knocked out in the <b>'+TOUR[T.out].name+'</b>'+(T.place?', '+ORDINAL[T.place-1]:'')+'.'} Cup winnings: <b>${cr(T.bank)}</b> for an entry of ${cr(T.fee)}.</p>`+ladder(T.champ?9:T.out==='w'?T.round:T.out);
+    go.textContent='Done';go.disabled=false;}
+  else{const own=save.owned.includes(c.id),fee=tourFee(c);B.innerHTML='<p>Fifty cars, four races, ten to a race. Finish high enough and you go through; miss the cut and you are out. Each round pays more than the last, and the final pays more than anything else in the game.</p>'+ladder(-1)+`<p class="fine">Prizes shown are for the ${c.name} (prize money ×${carPay(c)}${venueK()>1?', venue licences +'+Math.round((venueK()-1)*100)+'%':''}). The field gets quicker every round. Races are on maps you own. No restarts, and leaving a round counts as going out; what you have won so far is yours either way.</p>`;
+    go.textContent=!own?'Unlock this car first':save.credits<fee?'Entry '+cr(fee)+' · you have '+cr(save.credits):'Enter · '+cr(fee);go.disabled=!own||save.credits<fee;}}
+function tourShow(){if(state!=='garage')return;tourPaint();$('tourSheet').hidden=false;}
+function tourClose(){$('tourSheet').hidden=true;tourArm=false;}
+function tourMain(){const T=save.tour;if(T&&T.live)tourGo();else if(T){save.tour=null;store();tourClose();refreshGarage();}else tourEnter();}
+function tourAlt(){const T=tourLive();if(!T)return;if(!tourArm){tourArm=true;$('tourAlt').textContent='Press again to withdraw';return;}T.live=false;T.out='w';store();tourPaint();refreshGarage();}
+/* leaving a race from the pause menu: in a cup round that is going out of the cup */
+function quitRace(){if(tourRace){Object.assign(tourRace,{live:false,racing:false,out:tourRace.round,left:true});tourRace=null;store();}toGarage();}
+function againMain(){if(tourLive())tourGo();else if(save.tour)toGarage();else startRace();}
 
 /* ---------- simulation ---------- */
 /* Road handling (2026-12-02). The car now has a real heading: a bend turns the road away under it, so it has to be steered through
@@ -6314,7 +6430,7 @@ function stepPlayer(dt){
   const ps=p.s;p.s+=p.v*Math.cos(p.psi)*dt;p.hitT-=dt;
   // traffic on the road
   if(a<.5&&p.hitT<=0)for(const t of traffic){if(!t.on||t.exit>.5)continue;const ds=wdiff(t.s,p.s),dx=Math.abs(t.lane-p.x);if(Math.abs(ds)<t.hl&&dx<2.5){p.v=Math.min(p.v,t.v*.7);p.x+=(p.x>=t.lane?1:-1)*1.6;p.hitT=.7;shake=.9;flash=.35;sfxHit(.9);p.crash=(p.crash||0)+1;t.nm=1;break;}
-    if(!t.nm&&Math.abs(ds)<t.hl-1.6&&dx<4.4&&p.v-t.v>16&&state==='race'){t.nm=1;p.boost=Math.min(cap,p.boost+.06);p.near=(p.near||0)+1;{const rp=nearCam(t);if(!rp)toast('NEAR MISS','+'+NEAR_PAY+' CR · +6% boost',.5);sfxNear(rp);}}      /* with the slow-motion replay the picture says it: no lettering over it */}      // threading past a van a lane's width away pays boost
+    if(!t.nm&&Math.abs(ds)<t.hl-1.6&&dx<4.4&&p.v-t.v>16&&state==='race'){t.nm=1;p.boost=Math.min(cap,p.boost+.06);p.near=(p.near||0)+1;{const rp=nearCam(t);if(!rp)toast('NEAR MISS','+'+nearPayOf()+' CR · +6% boost',.5);sfxNear(rp);}}      /* with the slow-motion replay the picture says it: no lettering over it */}      // threading past a van a lane's width away pays boost
   // slipstream: tucked in close behind a rival (anywhere) or a van (on the road), the air is thinner: up to 7% more top speed
   {let tow=0;if(state==='race'){for(const r of rivals){const ds=wdiff(r.s,p.s);if(ds>4&&ds<46&&Math.abs(r.x-p.x)<2.8&&Math.abs(r.y-p.y)<4){tow=1;break;}}
       if(!tow&&a<.5)for(const t of traffic){if(!t.on||t.exit>0)continue;const ds=wdiff(t.s,p.s);if(ds>6&&ds<40&&Math.abs(t.lane-p.x)<2.4){tow=1;break;}}}
@@ -6353,7 +6469,7 @@ function bump(a,b,ds,dt){const dx=b.x-a.x,ox=CAR_WID-Math.abs(dx),os=CAR_LEN-Mat
   if(os/CAR_LEN<ox/CAR_WID){const front=ds>=0?b:a,back=ds>=0?a:b,dv=back.v-front.v;if(dv>0){back.v-=dv*.75;front.v+=dv*.35;}back.s=wrap(back.s-os*.5);return 1;}      // the one behind gives up its extra speed, the one in front gets a shove
   const sg=dx>=0?1:-1,push=Math.min(ox*.5,6*dt+.02);a.x-=sg*push;b.x+=sg*push;a.v*=1-.25*dt;b.v*=1-.25*dt;return 2;}
 function stepRivals(dt){const p=player,pp=p.lap*L+p.s,racing=state==='race';
-  for(const r of rivals){frame(r.s,F);const a=F.air,sp=r.spec,gap=r.lap*L+r.s-pp,k=r.skill+RV.skill+MAP_HARD*.027+(gap>350?-.09:gap<-350?.1:0),s0=r.s;
+  for(const r of rivals){frame(r.s,F);const a=F.air,sp=r.spec,gap=r.lap*L+r.s-pp,k=r.skill+RV.skill+RACE_HARD*.027+(gap>350?-.09:gap<-350?.1:0),s0=r.s;
     const vc=a<.25?cornerV(r.s,ROAD_G*sp.hand*sp.grip)*k:1e9;if(a<.25)frame(r.s,F);
     /* boost: spent where it pays (open road or sky, not into a bend), started once the bar is past this rival's own mark */
     const open=a>.5||vc>V_ROAD*1.15;if(!r.boosting&&r.boost>r.useAt&&open&&racing)r.boosting=true;
@@ -6543,7 +6659,7 @@ function drawPane(){const w=pane.width,h=pane.height,sc=Math.min(w,h-16)*.86/MB.
   pc.fillStyle='#e6bcd2';pc.font='10px '+FT;pc.fillText('2D MAP · '+MAP.name.toUpperCase(),8,h-8);}
 function drawHud(a){const p=player;$('speed').textContent=spdN(p.v);{const cap=p.spec.tank||1;$('boostFill').style.width=(p.boost/cap*100)+'%';if(drawHud.cap!==cap){drawHud.cap=cap;$('boostBar').style.setProperty('--tank',cap);$('boostBar').classList.toggle('big',cap>1.01);}}      /* a bigger fuel tank is a longer bar; the notch marks where the standard tank ends */
   
-  $('lap').textContent=Math.min(LAPS,p.lap+1)+'/'+LAPS;$('pos').textContent=(1+rivals.filter(r=>r.lap*L+r.s>p.lap*L+p.s).length)+'/'+(rivals.length+1);$('time').textContent=fmt(raceT);
+  $('lap').textContent=Math.min(LAPS,p.lap+1)+'/'+LAPS;{const pl=1+rivals.filter(r=>r.lap*L+r.s>p.lap*L+p.s).length;$('pos').textContent=pl+'/'+(rivals.length+1);if(tourRace)$('tourChip').classList.toggle('ok',pl<=TOUR[tourRace.round].need);}$('time').textContent=fmt(raceT);
   const m=$('mode'),air=a>.5;if(m.classList.contains('air')!==air){m.className='glass '+(air?'air':'road');m.textContent=air?'AIR · 空':'ROAD · 道路';if(state==='race'){toast(air?'TAKEOFF':'TOUCHDOWN',air?'W climb · S dive':'W gas · S brake · Shift drift',1.1);sfxAir(air);}}
   drawPane();}
 
@@ -6579,11 +6695,12 @@ function step(dt){if(DBG.frozen)dt=0;DBG.frameStart();tAll+=dt;
   PRE_CTX.scene=viewScene;PRE_CTX.camera=viewCam;PRE_CTX.state=state;Hooks.run('preRender',dt,PRE_CTX);DBG.mark('preRender');Post.render();DBG.mark('render');DBG.frameDone();}
 
 /* ---------- input ---------- */
-function confirmKey(){if(state==='title'){audioOn();toGarage();}else if(state==='garage')garageMain();else if(state==='maps')pickMap();else if(state==='results')startRace();else if(state==='pause')resume();else if(state==='count')introSkip();}
-function pause(){if(state==='race'||state==='count'){resumeTo=state;state='pause';show('pause');engineSound(0,0,false);}}
+function confirmKey(){if(state==='title'){audioOn();toGarage();}else if(state==='garage')garageMain();else if(state==='maps')pickMap();else if(state==='results')againMain();else if(state==='pause')resume();else if(state==='count')introSkip();}
+function pause(){if(state==='race'||state==='count'){$('btnRestart').hidden=!!tourRace;$('btnQuit').textContent=tourRace?'Forfeit the cup':'Locker room';resumeTo=state;state='pause';show('pause');engineSound(0,0,false);}}
 function resume(){state=resumeTo;show('hud');}
 window.addEventListener('keydown',e=>{if(acctIsOpen()){if(e.key==='Escape')acctClose();return;}      // the account sheet is open: typing belongs to its fields
   if(!$('sellSheet').hidden){if(e.key==='Escape'){e.preventDefault();sellAskClose(false);}return;}
+  if(!$('tourSheet').hidden){if(e.key==='Escape'){e.preventDefault();tourClose();}else if(e.key==='Enter'&&!e.repeat&&!$('tourGo').hidden&&!$('tourGo').disabled){e.preventDefault();tourMain();}return;}
   if(!$('creditsSheet').hidden){if(e.key==='Escape'||e.key==='Enter'){e.preventDefault();$('creditsSheet').hidden=true;}return;}
   if(optsOpen()){if(e.key==='Escape'||e.key==='Enter'||e.key.toLowerCase()==='o'){e.preventDefault();optsClose();}return;}      // the settings sheet is open: the keys only close it
   const k=e.key.length===1?e.key.toLowerCase():e.key.toLowerCase();if(e.repeat&&k!=='w'&&k!=='a'&&k!=='s'&&k!=='d')return;
@@ -6595,6 +6712,7 @@ window.addEventListener('keydown',e=>{if(acctIsOpen()){if(e.key==='Escape')acctC
   if(state==='maps'&&!e.repeat){if(k==='a'||k==='arrowleft')moveMap(-1);if(k==='d'||k==='arrowright')moveMap(1);if(k===' ')pickMap();if(k==='escape'){if(!mapWait)toGarage();return;}}
   if(state==='shop'&&!e.repeat){if(k==='escape'){leaveShop();toGarage();return;}if(k==='a'||k==='arrowleft')shopCar(-1);if(k==='d'||k==='arrowright')shopCar(1);if(k>='1'&&k<=String(SHOP_TABS.length))setShopTab(SHOP_TABS[+k-1][0]);}
   if(state==='album'&&!e.repeat&&k==='escape'){leaveAlbum();return;}
+  if(state==='garage'&&!e.repeat&&k==='t'){tourShow();return;}
   if(state==='garage'&&!e.repeat&&k==='x')toShop();else if((state==='garage'||state==='shop')&&!e.repeat&&k==='v'){const from=state;if(from==='shop')leaveShop();toAlbum(from);}
   if(k==='escape'||k==='p'){if(state==='pause')resume();else pause();}
   if(k===' '&&!e.repeat)introSkip();
@@ -6602,7 +6720,7 @@ window.addEventListener('keydown',e=>{if(acctIsOpen()){if(e.key==='Escape')acctC
   if(k==='g'&&!e.repeat&&(state==='race'||state==='count'))ghostToggle();
   if(k==='m'){muted=!muted;if(!muted)audioOn();}
   if(k==='o'&&!e.repeat&&(state==='garage'||state==='pause')){optsShow();return;}
-  if(k==='r'&&state==='pause')startRace();});
+  if(k==='r'&&state==='pause'&&!tourRace)startRace();});
 window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys[{arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'}[k]||k]=false;});
 window.addEventListener('pointerdown',()=>{introSkip();});      // a click or a tap during the race intro goes straight to the countdown
 window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;pause();});
@@ -6610,7 +6728,7 @@ $('btnEnter').onclick=()=>{audioOn();toGarage();};$('btnPrev').onclick=()=>pick(
 $('btnMapBack').onclick=()=>{if(!mapWait)toGarage();};$('btnTracks').onclick=toMaps;$('btnShop').onclick=()=>{audioOn();toShop();};$('carKit').onclick=e=>{const b=e.target.closest('button');if(!b)return;audioOn();toShop();setShopTab(b.dataset.tab);};$('btnAlbum').onclick=()=>{audioOn();toAlbum('garage');};
 $('btnOpts').onclick=()=>{audioOn();optsShow();};$('btnPauseOpts').onclick=optsShow;$('optClose').onclick=optsClose;$('opts').addEventListener('click',e=>{const b=e.target.closest('.seg button');if(b)optsPick(b.parentNode.dataset.opt,b.dataset.v);else if(e.target===$('opts'))optsClose();});
 $('sellNo').onclick=()=>sellAskClose(false);$('sellYes').onclick=()=>sellAskClose(true);$('btnCredits').onclick=()=>{$('creditsSheet').hidden=false;};$('creditsClose').onclick=()=>{$('creditsSheet').hidden=true;};
-$('btnResume').onclick=resume;$('btnRestart').onclick=startRace;$('btnQuit').onclick=toGarage;$('btnAgain').onclick=startRace;$('btnBack').onclick=toGarage;
+$('btnResume').onclick=resume;$('btnRestart').onclick=()=>{if(!tourRace)startRace();};$('btnQuit').onclick=quitRace;$('btnAgain').onclick=againMain;$('btnTour').onclick=()=>{audioOn();tourShow();};$('tourGo').onclick=tourMain;$('tourAlt').onclick=tourAlt;$('tourBack').onclick=tourClose;$('btnBack').onclick=toGarage;
 /* look round the car: the picture itself is the handle (the panels and buttons sit over it and keep their own clicks) */
 {const on=()=>state==='shop'||state==='garage',pts=new Map(),gap=()=>{const a=[...pts.values()];return a.length>1?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0;};
   canvas.addEventListener('pointerdown',e=>{if(!on())return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});ORB.drag=true;ORB.used=true;ORB.lx=e.clientX;ORB.ly=e.clientY;ORB.pinch=gap();try{canvas.setPointerCapture(e.pointerId);}catch(_){}canvas.style.cursor='grabbing';});
@@ -6783,6 +6901,10 @@ const DBG=(function(){
       return out.sort((a,b)=>a.rstd/a.rmean-b.rstd/b.rmean);},
     /** fit intake tier t (0-5, -1 = none) to the player's race car without touching the save */
     intake(t){Car.setIntake(player.g,t);return t;},
+    /** the cup: tour() = its state; tourEnter(maps) enters with the selected car (maps = four map ids, default as the game picks); tourForce(place) ends the race
+        that is running with the player in that place */
+    tour(){return save.tour?JSON.parse(JSON.stringify(save.tour)):null;},tourEnter(maps){return tourEnter(maps);},tourGo(){tourGo();return state;},
+    tourForce(place){rivals.forEach((r,i)=>{r.lap=i<place-1?LAPS+1:0;r.s=10;});player.lap=LAPS;player.s=20;finish();return {info:finishInfo,tour:save.tour&&JSON.parse(JSON.stringify(save.tour)),credits:save.credits};},
     /** show intake tier t (0-5, -1 = none) on locker-room car i without touching the save */
     intakeShow(i,t){Car.setIntake(showCars[i],t);return t;},
     /** hold the player's steering wheel at angle a (radians, + = clockwise for the driver); turn() lets it follow the steering again */
