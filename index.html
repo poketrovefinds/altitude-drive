@@ -117,6 +117,11 @@ button.link{background:none;border:0;padding:.2em 0;transform:none;color:var(--s
 /* a key on a button: the letter in pink on a dark chip after the word (no dot between them) */
 button kbd{display:inline-block;margin-left:.55em;padding:.12em .5em;border:0;background:rgba(8,3,16,.78);color:var(--pink);font-style:normal;font-weight:700;letter-spacing:.04em;vertical-align:.04em}
 button kbd:first-child{margin:0 .55em 0 0}
+/* on a light (gradient) button the word is dark, so the key flips with it: a chip in the word's own dark ink with a light letter. Sheet buttons are one height whether or not they carry a key. */
+button.go kbd{background:#2a0620;color:var(--ink)}
+.sheet .btns button,.rv-btns button{display:inline-flex;align-items:center;justify-content:center;height:3rem;padding:0 1.5rem;line-height:1}
+.sheet .btns button kbd,.actions button kbd{margin-left:.7em;line-height:1.5;vertical-align:0}
+#pause .btns{display:grid;grid-template-columns:1fr 1fr}
 /* the wordmark, after the player's own logo: ALTITUDE heavy and wide, DRIVE a thin outlined italic tucked under its last two letters and running on past them */
 #title h1{position:relative;display:inline-block;margin:0 0 .1em;font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack);font-weight:400;font-size:clamp(1.9rem,9vw,7.6rem);line-height:1;letter-spacing:.02em;color:var(--ink);white-space:nowrap}
 #logoImg{display:block;width:clamp(17rem,50vw,52rem);height:auto;font-size:.5em;filter:drop-shadow(0 .6rem 1.6rem rgba(10,2,20,.6))}
@@ -664,7 +669,7 @@ button.cell.locked:hover .pic{filter:none}
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 1:39 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 11:10 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
