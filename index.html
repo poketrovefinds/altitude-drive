@@ -113,6 +113,7 @@ body.in #title>*{opacity:1}body.in #title h1{transition-delay:.7s}body.in #title
 #blackout{position:fixed;inset:0;z-index:80;background:#000;pointer-events:none;transition:opacity 1.8s ease}body.in #blackout{opacity:0}
 #titleFoot{position:absolute;left:var(--pl);bottom:var(--pb);display:flex;align-items:center;gap:1.2rem}
 button.link{background:none;border:0;padding:.2em 0;transform:none;color:var(--soft);text-decoration:underline;font-style:normal;font-weight:500;letter-spacing:.2em;font-size:.72rem;cursor:pointer}button.link:hover{background:none;color:var(--ink)}
+#sellSheet{z-index:42;background:rgba(11,6,22,.6);pointer-events:auto}#sellAskBody{margin:0;line-height:1.5;color:var(--soft)}#sellAskBody b{color:var(--rc,var(--ink))}#sellSheet .btns{display:grid;grid-template-columns:1fr 1fr}
 #creditsSheet{z-index:41;background:rgba(11,6,22,.6);pointer-events:auto}#creditsSheet>div{max-width:40rem;max-height:90vh;overflow:auto}
 /* a key on a button: the letter in pink on a dark chip after the word (no dot between them) */
 button kbd{display:inline-block;margin-left:.55em;padding:.12em .5em;border:0;background:rgba(8,3,16,.78);color:var(--pink);font-style:normal;font-weight:700;letter-spacing:.04em;vertical-align:.04em}
@@ -634,6 +635,13 @@ button.cell.locked:hover .pic{filter:none}
     <div class="btns"><button class="go" id="creditsClose">Close</button></div>
   </div>
 </section>
+<section id="sellSheet" class="layer sheet" hidden>
+  <div class="glass">
+    <h2 class="plate">Are you sure?</h2>
+    <p id="sellAskBody"></p>
+    <div class="btns"><button class="go" id="sellNo">Keep it<kbd>Esc</kbd></button><button id="sellYes">Sell</button></div>
+  </div>
+</section>
 <div id="blackout"></div>
 <section id="opts" class="layer sheet" hidden>
   <div class="glass">
@@ -669,7 +677,7 @@ button.cell.locked:hover .pic{filter:none}
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 11:10 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 11:14 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -5579,7 +5587,18 @@ const spareWorth=()=>{let n=0,cr=0;for(const id in save.parts){const sp=spare(id
 function sellMany(id){const ids=id?[id]:Object.keys(save.parts);let cr=0;if(performance.now()<sellLock)return 0;
   for(const q of ids){const it=ITEM(q),sp=it&&it.type==='part'?spare(q):0;if(sp<=0)continue;cr+=sp*Math.round(it.value*SELL);save.parts[q]-=sp;if(save.parts[q]<=0)delete save.parts[q];}
   if(!cr)return 0;save.credits+=cr;sellArm=0;sellLock=performance.now()+500;store();blip(880,.08,'triangle',.07);setTimeout(()=>blip(1175,.1,'triangle',.07),70);setTimeout(()=>blip(1568,.2,'triangle',.07),150);refreshShop(true);return cr;}
-function sellAllClick(){if(performance.now()<sellArm){sellMany();return;}sellArm=performance.now()+4000;blip(520,.08,'square',.06);refreshShop(true);setTimeout(()=>{if(sellArm&&performance.now()>=sellArm){sellArm=0;refreshShop(true);}},4100);}
+/* selling a Mythic or Altitude part asks first: sellTry(kind,id) sells at once when nothing that rare is involved, otherwise opens the "are you sure" sheet and waits for the answer */
+let sellAsk=null;
+function sellTry(kind,id){const ids=kind==='all'?Object.keys(save.parts):[id];let n=0,cr=0,top=null;
+  for(const q of ids){const it=ITEM(q);if(!it||it.type!=='part'||it.rar<4)continue;const sp=spare(q);if(sp<=0)continue;const k=kind==='one'?1:sp;n+=k;cr+=k*Math.round(it.value*SELL);if(!top||it.rar>top.rar)top=it;}
+  if(!n)return kind==='one'?sellPart(id):sellMany(kind==='all'?undefined:id);
+  sellAsk={kind,id};const R=RARITY[top.rar];
+  const amt=cr.toLocaleString('en-US')+' CR';
+  $('sellAskBody').innerHTML=(n>1?'This sells <b>'+n+' Mythic or Altitude parts</b> for '+amt+'.':'<b>'+top.name+'</b> is '+R.name+' and sells for '+amt+'.')+' Parts this rare drop very seldom, and a sale cannot be undone.';
+  $('sellYes').textContent='Sell +'+amt;
+  $('sellAskBody').style.setProperty('--rc',R.col);$('sellSheet').hidden=false;blip(520,.08,'square',.06);return false;}
+function sellAskClose(yes){const a=sellAsk;sellAsk=null;$('sellSheet').hidden=true;if(!yes||!a)return;sellLock=0;if(a.kind==='one')sellPart(a.id);else sellMany(a.kind==='all'?undefined:a.id);}
+function sellAllClick(){if(performance.now()<sellArm){sellTry('all');return;}sellArm=performance.now()+4000;blip(520,.08,'square',.06);refreshShop(true);setTimeout(()=>{if(sellArm&&performance.now()>=sellArm){sellArm=0;refreshShop(true);}},4100);}
 function partsView(){const c=CARS[sel],mine=save.owned.includes(c.id),f=save.fit[c.id]||{},t=tuned(c),pct=v=>'+'+Math.round(v*100)+'%';
   const parts=ITEMS.filter(i=>i.type==='part'&&held(i.id)>0).sort((a,b)=>b.rar-a.rar||a.stat.localeCompare(b.stat));let total=0;parts.forEach(it=>total+=held(it.id));
   let h=`<div class="viewHead"><b>Fitted to the ${c.name}</b><span class="label">one part per slot</span></div><div class="slots">`+Object.keys(PSTAT).map((st,n)=>{const it=f[st]&&ITEM(f[st]);
@@ -5608,7 +5627,7 @@ function shopClick(id){const it=id[0]==='-'?null:ITEM(id);audioOn();
   if(it&&!haveItem(it)){shopPick=shopPick===id?null:id;shopHover=null;blip(330,.06,'triangle',.05);refreshShop(true);return;}      // a locked item: keep it on the car to look at
   shopPick=null;shopHover=null;equip(id);}
 $('shop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||rv||b.disabled)return;audioOn();const ds=b.dataset;
-  if(ds.crate)openCrate(ds.crate,+ds.n||1);else if(ds.item)shopClick(ds.item);else if(ds.fit)fitPart(ds.fit);else if(ds.sell)sellPart(ds.sell);else if(ds.sellrow)sellMany(ds.sellrow);else if(ds.sellall)sellAllClick();else if(ds.tab)setShopTab(ds.tab);
+  if(ds.crate)openCrate(ds.crate,+ds.n||1);else if(ds.item)shopClick(ds.item);else if(ds.fit)fitPart(ds.fit);else if(ds.sell)sellTry('one',ds.sell);else if(ds.sellrow)sellTry('row',ds.sellrow);else if(ds.sellall)sellAllClick();else if(ds.tab)setShopTab(ds.tab);
   else if(b.id==='btnShopBack'){leaveShop();toGarage();}else if(b.id==='btnShopAlbum'){leaveShop();toAlbum('shop');}else if(b.id==='btnShopPrev')shopCar(-1);else if(b.id==='btnShopNext')shopCar(1);});
 $('shopView').addEventListener('mouseover',e=>{const b=e.target.closest('[data-item]'),id=b?b.dataset.item:null;if(id===shopHover||rv)return;shopHover=id;shopDetail();shopLook(true);});
 $('shopView').addEventListener('mouseleave',()=>{if(!shopHover)return;shopHover=null;shopDetail();shopLook(false);});
@@ -6346,6 +6365,7 @@ function confirmKey(){if(state==='title'){audioOn();toGarage();}else if(state===
 function pause(){if(state==='race'||state==='count'){resumeTo=state;state='pause';show('pause');engineSound(0,0,false);}}
 function resume(){state=resumeTo;show('hud');}
 window.addEventListener('keydown',e=>{if(acctIsOpen()){if(e.key==='Escape')acctClose();return;}      // the account sheet is open: typing belongs to its fields
+  if(!$('sellSheet').hidden){if(e.key==='Escape'){e.preventDefault();sellAskClose(false);}return;}
   if(!$('creditsSheet').hidden){if(e.key==='Escape'||e.key==='Enter'){e.preventDefault();$('creditsSheet').hidden=true;}return;}
   if(optsOpen()){if(e.key==='Escape'||e.key==='Enter'||e.key.toLowerCase()==='o'){e.preventDefault();optsClose();}return;}      // the settings sheet is open: the keys only close it
   const k=e.key.length===1?e.key.toLowerCase():e.key.toLowerCase();if(e.repeat&&k!=='w'&&k!=='a'&&k!=='s'&&k!=='d')return;
@@ -6371,7 +6391,7 @@ window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;pause();})
 $('btnEnter').onclick=()=>{audioOn();toGarage();};$('btnPrev').onclick=()=>pick(-1);$('btnNext').onclick=()=>pick(1);$('btnMain').onclick=()=>{audioOn();garageMain();};
 $('btnMapBack').onclick=()=>{if(!mapWait)toGarage();};$('btnTracks').onclick=toMaps;$('btnShop').onclick=()=>{audioOn();toShop();};$('carKit').onclick=e=>{const b=e.target.closest('button');if(!b)return;audioOn();toShop();setShopTab(b.dataset.tab);};$('btnAlbum').onclick=()=>{audioOn();toAlbum('garage');};
 $('btnOpts').onclick=()=>{audioOn();optsShow();};$('btnPauseOpts').onclick=optsShow;$('optClose').onclick=optsClose;$('opts').addEventListener('click',e=>{const b=e.target.closest('.seg button');if(b)optsPick(b.parentNode.dataset.opt,b.dataset.v);else if(e.target===$('opts'))optsClose();});
-$('btnCredits').onclick=()=>{$('creditsSheet').hidden=false;};$('creditsClose').onclick=()=>{$('creditsSheet').hidden=true;};
+$('sellNo').onclick=()=>sellAskClose(false);$('sellYes').onclick=()=>sellAskClose(true);$('btnCredits').onclick=()=>{$('creditsSheet').hidden=false;};$('creditsClose').onclick=()=>{$('creditsSheet').hidden=true;};
 $('btnResume').onclick=resume;$('btnRestart').onclick=startRace;$('btnQuit').onclick=toGarage;$('btnAgain').onclick=startRace;$('btnBack').onclick=toGarage;
 /* look round the car: the picture itself is the handle (the panels and buttons sit over it and keep their own clicks) */
 {const on=()=>state==='shop'||state==='garage',pts=new Map(),gap=()=>{const a=[...pts.values()];return a.length>1?Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y):0;};
@@ -6582,7 +6602,7 @@ const DBG=(function(){
         return {car:sp.id,cyl:E.prof.cyl,peak:+peak.toFixed(3),bad,rms,zc,bands,loudestHz:Math.round(pkf),revs:log.join(' ')};}
       finally{SNDT=null;ac=live.ac;eng=live.eng;Object.assign(SND,live.S);Object.assign(E,live.E);}},
     /** test helper: own car i (not saved unless something else stores) and stand at its bay */
-    ownCar(i){const c=CARS[i];if(!save.owned.includes(c.id))save.owned.push(c.id);sel=i;return c.id;},sell(id){sellLock=0;return sellPart(id);},sellAll(id){sellLock=0;return sellMany(id);},sellAllClick(){sellAllClick();return spareWorth();},skip(){revealSkip();return rv?rv.phase:0;},
+    ownCar(i){const c=CARS[i];if(!save.owned.includes(c.id))save.owned.push(c.id);sel=i;return c.id;},sell(id){sellLock=0;return sellPart(id);},sellTry(k,id){sellLock=0;return sellTry(k,id);},sellAnswer(y){sellAskClose(y);return save.credits;},sellAll(id){sellLock=0;return sellMany(id);},sellAllClick(){sellAllClick();return spareWorth();},skip(){revealSkip();return rv?rv.phase:0;},
     /** what is on the road and in the sky right now: metres ahead of the player (negative = behind), lane/side, and e = seconds into its fly-off */
     traffic(){const f=v=>({d:Math.round(wdiff(v.s,player.s)),x:+(v.lane===undefined?v.x:v.lane).toFixed(1),e:+v.exit.toFixed(1)});return {vans:traffic.filter(v=>v.on).map(f),freight:freighters.filter(v=>v.on).map(f),cur:Math.round(TR.cur),fcur:Math.round(TR.fcur)};},
     /** the lap as stretches: [{road|sky, from, len}] in metres (sky = the full-height part of a sky lane, where freighters fly) */
