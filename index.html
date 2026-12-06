@@ -598,7 +598,7 @@ button.cell.locked:hover .pic{filter:none}
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 5, 2026, 8:09 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 5, 2026, 8:51 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -5774,19 +5774,21 @@ let CAB_NEAR=.16,CAB_GLASS=.07,CAB_DROP=2.2,CAB_FOV=70;const CAR_SC=1.3;
    it touches nothing, and G switches it off and on. GH = {t: lap time, d: flat list of s*10, x*100, y*10, psi*1000}. */
 const GH_KEY='sora-ghost-'+MAP_ID,GH_DT=.1;let GH=null,ghRec=[],ghNext=0,ghostG=null,ghostFor=null;
 try{const q=JSON.parse(localStorage.getItem(GH_KEY)||'null');if(q&&q.t>5&&Array.isArray(q.d)&&q.d.length>=40)GH=q;}catch(e){}
-const ghostMat=new THREE.MeshLambertMaterial({color:0x6ff3ff,emissive:0x2aa8c8,transparent:true,opacity:.5,depthWrite:false,fog:false})      /* not additive: against a bright sky an additive ghost is a faint smear */;
+/* 2026-12-05, the player: "I don't like the glowing of the ghost car and the flickering, make it more translucent". No light of its own now (nothing for the bloom to catch), a quarter as solid,
+   and drawn in two steps: first only its depth (ghostPre), then its colour where that depth is, so you see ONE layer of it and the layers behind cannot fight (that was the flicker). */
+const ghostPre=new THREE.MeshBasicMaterial({colorWrite:false,transparent:true,depthWrite:true}),ghostMat=new THREE.MeshLambertMaterial({color:0x8fd0e8,transparent:true,opacity:.24,depthWrite:false,depthFunc:THREE.EqualDepth})      /* lit like the scene, so it has a shape, but with no light of its own */      /* not additive: against a bright sky an additive ghost is a faint smear */;
 function ghostBuild(g){if(ghostG)scene.remove(ghostG);      /* built again for every race: the car may be wearing other add-ons now */ghostFor=g;ghostG=new THREE.Group();ghostG.userData.wheeled=g.userData.wheeled;ghostG.visible=false;
   const was=g.visible;g.visible=true;g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(),skip=new Set([g.userData.shadow].concat(g.userData.flames||[]));
   g.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!o.geometry)return;for(let q=o;q&&q!==g;q=q.parent)if(!q.visible||skip.has(q))return;
     const m=Array.isArray(o.material)?o.material[0]:o.material;if(m&&(m.blending===THREE.AdditiveBlending||(m.transparent&&m.opacity<.5)))return;      // glows, shadows and glass are not part of the shape
-    const c=new THREE.Mesh(o.geometry,ghostMat);c.matrixAutoUpdate=false;c.matrix.multiplyMatrices(inv,o.matrixWorld);c.frustumCulled=false;c.renderOrder=3;ghostG.add(c);});
+    for(const [mat,ord] of [[ghostPre,3],[ghostMat,4]]){const c=new THREE.Mesh(o.geometry,mat);c.matrixAutoUpdate=false;c.matrix.multiplyMatrices(inv,o.matrixWorld);c.frustumCulled=false;c.renderOrder=ord;ghostG.add(c);}});
   g.visible=was;scene.add(ghostG);}
 function ghostRecStep(){if(lapT<ghNext||ghRec.length>48000)return;ghNext=ghRec.length/4*GH_DT+GH_DT;const p=player;ghRec.push(Math.round(p.s*10),Math.round(p.x*100),Math.round(p.y*10),Math.round((p.psi+p.beta)*1000));}
 function ghostLap(t){const d=ghRec;ghRec=[];ghNext=0;if(t>5&&d.length>=40&&d.length<=48000&&(!GH||t<GH.t)&&!(typeof auto!=='undefined'&&auto)){GH={t:+t.toFixed(3),d};try{localStorage.setItem(GH_KEY,JSON.stringify(GH));}catch(e){}return true;}return false;}
 function ghostDraw(){if(!ghostG)return;const on=save.ghost!==false&&GH&&state==='race'&&lapT<GH.t&&!player.done;ghostG.visible=!!on;if(!on)return;
   const n=GH.d.length/4,f=Math.min(n-1.001,lapT/GH_DT),i=Math.floor(f),k=f-i,d=GH.d,a=i*4,b=a+4;let s0=d[a]/10,s1=d[b]/10;if(s1<s0-L/2)s1+=L;
   place(ghostG,wrap(lerp(s0,s1,k)),lerp(d[a+1],d[b+1],k)/100,lerp(d[a+2],d[b+2],k)/10,lerp(d[a+3],d[b+3],k)/1000,0,0);
-  ghostMat.opacity=.55*ss(2.5,9,ghostG.position.distanceTo(player.g.position));}      // it fades out when it is on top of you, so it never hides the road
+  const nearK=ss(2.5,9,ghostG.position.distanceTo(player.g.position));ghostMat.opacity=.24*nearK;ghostG.visible=nearK>.02;}      // it fades out when it is on top of you, so it never hides the road
 function ghostToggle(){save.ghost=save.ghost===false;store();if(state==='race'||state==='count')toast(save.ghost?'GHOST ON':'GHOST OFF',GH?'best lap '+fmt(GH.t):'no lap recorded yet',1.1);}
 function nextCam(){roadCam2D=false;camMode=(camMode+1)%CAMS.length;save.cam=camMode;store();if(state==='race'||state==='count'){const c=CAMS[camMode];toast(c[0],c[1],.9);}}
 let raceT=0,lapT=0,lapBest=0,countT=0,shake=0,flash=0,toastT=0,camBlend=0,gx=0,finishInfo=null,resumeTo='race';
