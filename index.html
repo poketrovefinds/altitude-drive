@@ -62,7 +62,6 @@
 html.standin{--dstroke:calc(.095em - .45px);--dtrack:.06em}   /* a little thinner on small text, so its letters stay open */
 /* --dtrack opens the letters up again: the outline grows every letter towards its neighbours. Unset when the real face is there, so nothing changes then. */
 html.standin .jp,html.standin #carJp{-webkit-text-stroke-width:0}
-html.standin #speed{padding-bottom:.06em}   /* the thickened digits reach down to the KM/H label otherwise */
 [hidden]{display:none!important}
 /* 2026-12-06: the whole interface is sized in rem, and the rem follows the window (it was a fixed 16 px, so a small window overflowed: rows wrapped into four lines, the
    seventh workshop tab fell off the bottom, buttons lay over the panel). 16 px at 1440 x 900, smaller in a smaller window, a little larger on a big screen. */
@@ -82,7 +81,7 @@ body{background:var(--night);color:var(--ink);font-family:var(--body);-webkit-te
 .wallet .label{display:block;color:#fff;font-size:.6rem;line-height:1;font-weight:700;letter-spacing:.16em;text-shadow:0 1px 0 rgba(120,48,0,.35)}
 .wallet small{font-size:.58em;margin-left:.4em;letter-spacing:.06em}
 .wallet b,.wallet>div:last-child{display:block;font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack);font-weight:400;font-size:1.45rem;line-height:1.05;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 1px 0 rgba(120,48,0,.4)}
-.sheet .plate{margin:-1.6rem 0 .2rem -1.8rem;padding-left:1.8rem;--pl:0px;height:2.8rem}
+.sheet .plate{margin:-1.6rem 0 .2rem -1.8rem;padding-left:1.8rem;--pl:0px;height:2.8rem;min-width:74%}
 /* key hints and help lines lie over the 3D room: a dark strip behind them so they can always be read */
 #garage .actions button,#shop .actions button,#album .actions button,#btnMapBack,.sheet .btns button,.seg button{white-space:nowrap}
 .keys,#help{align-self:center;padding:.4rem .8rem;background:rgba(10,4,20,.42);color:var(--ink);letter-spacing:.1em}
@@ -145,7 +144,7 @@ button.go kbd{background:#2a0620;color:var(--ink)}
 #btnPrev{left:calc(var(--pl) + 25.5rem)}#btnNext{right:var(--pr)}
 #btnPrev:hover,#btnNext:hover{background:rgba(255,79,163,.6)}#btnPrev:active,#btnNext:active{transform:translateY(-50%) scale(.94)!important}
 #btnPrev kbd,#btnNext kbd{margin:0;font-size:.74rem}
-#carName{font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack);font-size:1.6rem;line-height:1.08;letter-spacing:.012em;overflow-wrap:anywhere}
+#carName{font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack);font-size:1.5rem;line-height:1.08;letter-spacing:.012em;overflow-wrap:anywhere;box-sizing:border-box;width:calc(86% + 1.5rem);min-height:3.4rem;display:flex;align-items:center;margin:-1.35rem 0 0 -1.5rem;padding:.75rem 2.6rem .7rem 1.5rem;background:rgba(255,79,163,.2);border-bottom:1px solid var(--edge);clip-path:polygon(0 0,100% 0,calc(100% - 1.7rem) 100%,0 100%)}
 #carJp{color:var(--pink);font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack);letter-spacing:.2em}
 #carBlurb{color:var(--soft);line-height:1.45;margin:0}
 .stat{display:grid;grid-template-columns:6.4rem 1fr 2.7rem;align-items:center;gap:.8rem}.stat .label{white-space:nowrap;font-size:.7rem;letter-spacing:.09em;color:var(--ink)}.stat b{font-size:.78rem;font-weight:700;color:var(--aqua);text-align:right;font-variant-numeric:tabular-nums}.stat .bar{height:.5rem}
@@ -458,7 +457,30 @@ button.cell.locked:hover .pic{filter:none}
 #mode{position:absolute;left:50%;top:max(16px,env(safe-area-inset-top,0px));transform:translateX(-50%) skewX(-8deg);padding:.4em 1.1em;font-weight:700;font-style:italic;letter-spacing:.14em;white-space:nowrap;font-size:clamp(.8rem,1.6vw,1.05rem)}
 #mode.air{border-color:var(--aqua);color:var(--aqua);box-shadow:0 0 24px rgba(111,243,255,.45)}
 #mode.road{border-color:var(--pink);color:var(--ink);box-shadow:0 0 24px rgba(255,79,163,.45)}
-#speedo{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));text-align:right}
+/* The speedometer (2026-12-06, after the player's own sketches): a quarter of a dial standing in the bottom right corner of the screen. The pivot is the corner itself;
+   the scale is an arc from the bottom edge round to the right edge, with long and short ticks across it; the needle runs from the corner out past the scale and ends in
+   an open arrowhead; the speed is written inside in outlined figures; a solid bar runs along the bottom and up the right side. The boost is the second arc inside the
+   scale (the first sketch had one). Everything is drawn in a 200 x 200 box and sized by --dial. */
+#speedo{--dial:clamp(11rem,22vw,18rem);position:absolute;right:0;bottom:0;width:var(--dial);height:var(--dial)}
+#dial{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
+#dial .dBack{fill:rgba(11,6,22,.66)}
+#dial .dUnder{fill:none;stroke:rgba(11,6,22,.7);stroke-width:7}   /* a dark line under the white scale, so it reads against a bright sky */
+#dial .dArc{fill:none;stroke:var(--ink);stroke-width:2.2}
+#dTicks2 line{stroke:var(--ink);stroke-width:2.2;stroke-linecap:round}#dTicks line.u{stroke:rgba(11,6,22,.7);stroke-width:6}
+#dial .dFrame{fill:var(--pink)}
+#dial .dBoostTrack{fill:none;stroke:rgba(255,255,255,.22);stroke-width:6}
+#boostArc{fill:none;stroke:var(--aqua);stroke-width:6;filter:drop-shadow(0 0 3px rgba(111,243,255,.7))}
+#boostMark{stroke:#fff;stroke-width:1.6}
+#needle{filter:drop-shadow(0 0 4px rgba(255,79,163,.9))}
+#needle path{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#dial .dHub{fill:#fff}
+/* outlined figures: the same number twice, one on top of the other. Underneath, the figures in white with a wide outline; on top, the figures in the dark of the panel
+   with a narrower one. What shows is a white line round every figure. Done this way it looks the same whether the heavy display face or its light stand-in is in use. */
+#speed{position:absolute;right:11%;bottom:21%;font-family:var(--display);font-size:calc(var(--dial)*.185);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:.05em;color:var(--ink);-webkit-text-stroke:.085em var(--ink);transform:skewX(-9deg);transform-origin:100% 100%}
+#speed::after{content:attr(data-v);position:absolute;left:0;top:0;color:#150a22;-webkit-text-stroke:0 #150a22}
+#speed.d4{font-size:calc(var(--dial)*.148)}   /* four figures (the sky lanes) are set smaller so that they stay inside the scale */
+html.standin #speed{-webkit-text-stroke-width:.19em;letter-spacing:.17em;font-size:calc(var(--dial)*.168)}html.standin #speed::after{-webkit-text-stroke-width:.105em}html.standin #speed.d4{font-size:calc(var(--dial)*.132)}
+#speedUnit{position:absolute;right:11.5%;bottom:11.5%;font-size:calc(var(--dial)*.046);letter-spacing:.2em;color:var(--ink);font-weight:700}
 /* the ghost's line under the clock: which ghost it is (best lap or best race), its time, and how far ahead of or behind it you are right now */
 #ghostChip{display:inline-flex;align-items:center;gap:.6rem;margin-top:.45rem;padding:.3rem .65rem;background:rgba(10,4,20,.72);border-right:.18rem solid #8fd0e8;font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#bfe6f5;white-space:nowrap}
 #ghostChip b{font-size:1rem;letter-spacing:.02em;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right;color:var(--ink)}#ghostChip b.ahead{color:var(--aqua)}#ghostChip b.behind{color:#ff8fbf}#ghostChip b:empty{display:none}
@@ -468,10 +490,6 @@ button.cell.locked:hover .pic{filter:none}
 .optRow{display:grid;grid-template-columns:7.5rem minmax(0,1fr);align-items:center;gap:.35rem 1rem}
 .optRow small{grid-column:2;color:var(--soft);font-size:.8rem;line-height:1.4}
 .optRow .seg{flex-wrap:wrap}
-#speed{font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack);font-size:clamp(3rem,9vw,6.5rem);line-height:.9;font-variant-numeric:tabular-nums;text-shadow:0 0 30px rgba(255,79,163,.7)}
-#boostBar{position:relative;width:min(calc(15rem*var(--tank,1)),calc(40vw*var(--tank,1)),88vw);height:.55rem;margin-left:auto;margin-top:.5rem;background:rgba(255,255,255,.16);transform:skewX(-20deg)}
-#boostBar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--aqua),#fff)}
-#boostBar.big::after{content:'';position:absolute;top:-.18rem;bottom:-.18rem;left:calc(100%/var(--tank,1));width:2px;background:rgba(255,255,255,.75)}
 /* the 2D layer: a tilted pane of glass holding the flat version of the same world */
 #paneWrap{position:absolute;left:max(16px,env(safe-area-inset-left,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));perspective:700px}
 #pane{display:block;width:clamp(120px,19vw,230px);height:auto;transform:rotateY(22deg) rotateX(6deg);transform-origin:left bottom;border:1px solid var(--edge);background:var(--glass)}
@@ -505,6 +523,15 @@ button.cell.locked:hover .pic{filter:none}
   #mode{top:4.2rem}
 }
 @media (prefers-reduced-motion:reduce){.bar i,.bar u,#toast{transition:none}#reveal *,#reveal::before,#reveal::after{animation:none!important;transition:none!important}#cineBars i{transition:none}.cells>*,.crateCard,.slotCard,.prow{animation:none}.cell,.crateCard,.tab,.kit{transition:none}}
+/* Text boxes (2026-12-06, after the player's sketch): every panel has its bottom right corner cut off on a slant, and its heading sits in a band across the top that
+   ends in the same slant. --cut = how much is cut. The outline is carried across the cut by a hairline drawn in the corner (a clipped border would just stop); the
+   hairline is a background picture, marked important because these boxes set their colour with the background shorthand (hover and selected states too), which would
+   wipe it. Not on the crate card: its glow lies outside the box and a clip would cut it off. */
+:root{--cut:1.25rem}
+.sheet>div,#card,#shopPanel,#albumBody,.mapCard,.sumCard,.carPick,#shopTag,.tourLadder{clip-path:polygon(0 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%);background-image:linear-gradient(to bottom right,transparent calc(50% - 1.5px),var(--edge) calc(50% - 1.5px),var(--edge) 50%,transparent 50%)!important;background-size:var(--cut) var(--cut)!important;background-position:right bottom!important;background-repeat:no-repeat!important;background-origin:border-box!important}
+.mapCard,.sumCard,.carPick,#shopTag,.tourLadder{--cut:.8rem}
+#shopTag{--edge:var(--aqua)}.mapCard.premium{--edge:rgba(255,179,122,.55)}
+.mapCard.sel{outline-offset:-2px}.mapCard:focus-visible,.sumCard:focus-visible{outline-offset:-3px}
 </style>
 </head>
 <body>
@@ -605,7 +632,21 @@ button.cell.locked:hover .pic{filter:none}
   <div id="mode" class="glass road">ROAD · 道路</div>
   <div class="tr"><div class="label">Time</div><div class="big" id="time">0:00.0</div><div class="label" id="lapBest"></div><div id="ghostChip" hidden><span id="ghLabel"></span><b id="ghGap"></b></div><div id="tourChip" hidden></div></div>
   <div id="paneWrap"><canvas id="pane" width="230" height="200"></canvas></div>
-  <div id="speedo"><div id="speed">0</div><div class="label" id="speedUnit">km/h</div><div id="boostBar"><i id="boostFill"></i></div><div class="label">Boost · Space &nbsp; Drift · Shift</div></div>
+  <div id="speedo">
+    <svg id="dial" viewBox="0 0 200 200" aria-hidden="true">
+      <path class="dBack" d="M190 190L18 190A172 172 0 0 1 190 18Z"/>
+      <path class="dBoostTrack" id="boostTrack" pathLength="100" d="M36 190A154 154 0 0 1 190 36"/>
+      <path id="boostArc" pathLength="100" d="M36 190A154 154 0 0 1 190 36"/>
+      <line id="boostMark" x1="0" y1="0" x2="0" y2="0"/>
+      <path class="dUnder" d="M18 190A172 172 0 0 1 190 18"/><g id="dTicks"></g>
+      <path class="dArc" d="M18 190A172 172 0 0 1 190 18"/>
+      <g id="dTicks2"></g>
+      <rect class="dFrame" x="190" y="11" width="10" height="189"/><rect class="dFrame" x="11" y="190" width="189" height="10"/>
+      <g id="needle"><path d="M190 190L5 190M16 183.5L5 190L16 196.5"/></g>
+      <circle class="dHub" cx="190" cy="190" r="4.5"/>
+    </svg>
+    <div id="speed" data-v="0">0</div><div class="label" id="speedUnit">km/h</div>
+  </div>
   <div id="toast"></div>
   <div id="touch">
     <button data-k="a">◀</button><button data-k="s">▼</button><button data-k="c">Cam</button><button data-k="shift">Drift</button><button data-k=" ">Boost</button><button data-k="w">▲</button><button data-k="d">▶</button>
@@ -700,7 +741,7 @@ button.cell.locked:hover .pic{filter:none}
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 3:44 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 6:44 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -6772,9 +6813,14 @@ function drawWorld(dt,t){
   /* a cup field of up to 49 (2026-12-06) is three times the draws of a normal race, most of them wheels: in a big field a car's wheels are only drawn within 70 m of the
      CAMERA (the grid fly-over passes every car in turn), and the car itself within 400 m of it */
   const bigF=rivals.length>12;
-  rivals.forEach(r=>{const far=Math.abs(wdiff(r.s,p.s));const d2=bigF?r.g.position.distanceToSquared(camera.position):0;r.g.visible=bigF?far<700&&d2<160000:far<1400;if(!r.g.visible)return;if(r.g.userData.hubs){const w=bigF?d2<4900:far<260;for(const h of r.g.userData.hubs)h.visible=w;}
+  /* 2026-12-06, the player: "sometimes cars in the beginning of the game are invisible". The camera distance used to be measured from where the car's model was LAST
+     drawn, and a hidden car is never moved: so a car hidden 400 m away stayed hidden until the camera came back to that spot, however close the car itself was (and
+     the forty cup-only cars, never drawn before, sat at the map's origin: after an ordinary race, 40 of 49 were missing from the cup grid). The car is now put in its
+     real place first and the distance is taken from there; anything within 420 m along the track of the player is always drawn. */
+  rivals.forEach(r=>{const far=Math.abs(wdiff(r.s,p.s));if(far>=(bigF?700:1400)){r.g.visible=false;return;}
+    const ra=place(r.g,r.s,r.x,r.y,0,0,0),d2=bigF?r.g.position.distanceToSquared(camera.position):0;r.g.visible=!bigF||d2<160000||far<420;if(!r.g.visible)return;if(r.g.userData.hubs){const w=bigF?d2<4900:far<260;for(const h of r.g.userData.hubs)h.visible=w;}
     {const U=r.g.userData,sh=!bigF||d2<2500;if(U.shOn!==sh&&U.kid){if(!U.shM){U.shM=[];r.g.traverse(o=>{if(o.isMesh&&o.castShadow)U.shM.push(o);});}if(U.shM.length){for(const o of U.shM)o.castShadow=sh;U.shOn=sh;}}}      /* and it only throws a shadow within 50 m */      /* further off than that a car is a couple of pixels: not worth its 30 draws */
-    const ra=place(r.g,r.s,r.x,r.y,0,0,0),k=ra*r.v/V_AIR*(r.boosting?1.5:1);r.g.userData.flames.forEach(f=>{f.visible=k>.03;f.scale.set(1,.01+k*3.6,1);});r.g.userData.fans.forEach(f=>f.rotation.y+=dt*(20+r.v*.3));r.g.userData.shadow.material.opacity=.85*(1-ss(.05,.4,ra));
+    const k=ra*r.v/V_AIR*(r.boosting?1.5:1);r.g.userData.flames.forEach(f=>{f.visible=k>.03;f.scale.set(1,.01+k*3.6,1);});r.g.userData.fans.forEach(f=>f.rotation.y+=dt*(20+r.v*.3));r.g.userData.shadow.material.opacity=.85*(1-ss(.05,.4,ra));
     if(r.g.userData.update){carSt.v=r.v;carSt.psi=0;carSt.air=ra;carSt.brake=false;r.g.userData.update(dt,carSt);}});
   ghostDraw();
   traffic.forEach(tc=>{tc.g.visible=tc.on;if(!tc.on)return;frame(tc.s,F);const e=tc.exit,up=62*ss(0,3.6,e),k=tc.k*ss(0,1,tc.fade)*(1-ss(2.9,3.7,e));
@@ -6889,7 +6935,18 @@ function drawPane(){const w=pane.width,h=pane.height,sc=Math.min(w,h-16)*.86/MB.
   const dot=(s,c,r)=>{const i=Math.floor(wrap(s)/DS)%N;pc.fillStyle=c;pc.beginPath();pc.arc(X(i),Y(i),r,0,6.3);pc.fill();};
   rivals.forEach(r=>dot(r.s,r.dot,rivals.length>12?2.6:4));dot(player.s,'#fff',6.5);dot(player.s,'#ff4fa3',4.5);
   pc.fillStyle='#e6bcd2';pc.font='10px '+FT;pc.fillText('2D MAP · '+MAP.name.toUpperCase(),8,h-8);}
-function drawHud(a){const p=player;$('speed').textContent=spdN(p.v);{const cap=p.spec.tank||1;$('boostFill').style.width=(p.boost/cap*100)+'%';if(drawHud.cap!==cap){drawHud.cap=cap;$('boostBar').style.setProperty('--tank',cap);$('boostBar').classList.toggle('big',cap>1.01);}}      /* a bigger fuel tank is a longer bar; the notch marks where the standard tank ends */
+/* The dial (shell.html #speedo). The needle lies along the bottom edge at rest and stands straight up at the very top. The scale is in two halves, because the road
+   and the sky are very different speeds: the lower half is 0 to DIAL_KNEE (a little over a road car flat out), the upper half runs on to DIAL_TOP (a tuned car
+   boosting in a sky lane), so the needle has room to move in both. The boost arc inside the scale: its track is as long as the tank (a standard tank is BOOST_ARC
+   of the quarter circle, the biggest fills it), the lit part is what is in it, and a small mark shows where a standard tank ends. */
+const DIAL_KNEE=92,DIAL_TOP=430,BOOST_ARC=52,dialK=v=>v<=DIAL_KNEE?v/DIAL_KNEE*.5:.5+.5*Math.min(1.03,(v-DIAL_KNEE)/(DIAL_TOP-DIAL_KNEE));
+{const NS='http://www.w3.org/2000/svg';for(const [id,cls] of [['dTicks','u'],['dTicks2','']]){const g=$(id);if(g)for(let i=0;i<=12;i++){const a=i/12*Math.PI/2,c=Math.cos(a),s=Math.sin(a),h=i%2?4.5:9,l=document.createElementNS(NS,'line');      /* drawn twice: a dark line underneath, the white tick on top */
+  l.setAttribute('x1',(190-c*(172-h)).toFixed(1));l.setAttribute('y1',(190-s*(172-h)).toFixed(1));l.setAttribute('x2',(190-c*(172+h)).toFixed(1));l.setAttribute('y2',(190-s*(172+h)).toFixed(1));if(cls)l.setAttribute('class',cls);g.appendChild(l);}}}
+function drawHud(a){const p=player,D=drawHud;{const n=spdN(p.v);if(D.n!==n){D.n=n;const e=$('speed');e.textContent=n;e.setAttribute('data-v',n);const d4=n>=1000;if(D.d4!==d4){D.d4=d4;e.classList.toggle('d4',d4);}}}
+  {const k=dialK(p.v);D.k=D.k==null?k:D.k+(k-D.k)*.35;const deg=Math.round(D.k*900)/10;if(D.deg!==deg){D.deg=deg;$('needle').setAttribute('transform','rotate('+deg+' 190 190)');}}
+  {const cap=p.spec.tank||1,f=Math.round(clamp(p.boost,0,cap)*BOOST_ARC*10)/10;if(D.f!==f){D.f=f;$('boostArc').setAttribute('stroke-dasharray',f+' 200');}
+    if(D.cap!==cap){D.cap=cap;$('boostTrack').setAttribute('stroke-dasharray',Math.min(100,cap*BOOST_ARC)+' 200');const m=$('boostMark'),an=BOOST_ARC/100*Math.PI/2,c=Math.cos(an),s=Math.sin(an),on=cap>1.01;
+      m.setAttribute('x1',190-c*149);m.setAttribute('y1',190-s*149);m.setAttribute('x2',190-c*(on?159:149));m.setAttribute('y2',190-s*(on?159:149));}}
   
   $('lap').textContent=Math.min(LAPS,p.lap+1)+'/'+LAPS;{const pl=1+rivals.filter(r=>r.lap*L+r.s>p.lap*L+p.s).length;$('pos').textContent=pl+'/'+(rivals.length+1);if(tourRace)$('tourChip').classList.toggle('ok',pl<=TOUR[tourRace.round].need);}$('time').textContent=fmt(raceT);
   const m=$('mode'),air=a>.5;if(m.classList.contains('air')!==air){m.className='glass '+(air?'air':'road');m.textContent=air?'AIR · 空':'ROAD · 道路';if(state==='race'){toast(air?'TAKEOFF':'TOUCHDOWN',air?'W climb · S dive':'W gas · S brake · Shift drift',1.1);sfxAir(air);}}
@@ -7141,6 +7198,8 @@ const DBG=(function(){
         that is running with the player in that place */
     /** where the camera is and which way it looks, this frame: [x,y,z, qx,qy,qz,qw] */
     camPos(){return camera.position.toArray().concat(camera.quaternion.toArray());},
+    /** how many of the field are drawn, and how far the hidden ones really are from the camera (a hidden car that is close is a bug) */
+    fieldVis(){frame(player.s,F);const out={n:rivals.length,shown:0,hiddenNear:0,nearest:[]};for(const r of rivals){if(r.g.visible)out.shown++;else{frame(r.s,F2);const d=Math.round(Math.hypot(F2.p.x-camera.position.x,F2.p.y-camera.position.y,F2.p.z-camera.position.z));if(d<400){out.hiddenNear++;if(out.nearest.length<6)out.nearest.push(r.name+' '+d+'m');}}}return out;},
     tour(){return save.tour?JSON.parse(JSON.stringify(save.tour)):null;},tourEnter(maps){return tourEnter(maps);},tourGo(){tourGo();return state;},
     tourForce(place){rivals.forEach((r,i)=>{r.lap=i<place-1?LAPS+1:0;r.s=10;});player.lap=LAPS;player.s=20;finish();return {info:finishInfo,tour:save.tour&&JSON.parse(JSON.stringify(save.tour)),credits:save.credits};},
     /** show intake tier t (0-5, -1 = none) on locker-room car i without touching the save */
