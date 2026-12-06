@@ -74,18 +74,24 @@ body{background:var(--night);color:var(--ink);font-family:var(--body);-webkit-te
 .layer{--pt:max(1rem,env(safe-area-inset-top,0px));--pb:max(1rem,env(safe-area-inset-bottom,0px));--pl:max(1rem,env(safe-area-inset-left,0px));--pr:max(1rem,env(safe-area-inset-right,0px));position:fixed;inset:0;box-sizing:border-box;padding:var(--pt) var(--pr) var(--pb) var(--pl);pointer-events:none}
 /* Screen headers (2026-12-06, after the player's own mock-up): the screen's name on a flat pink plate cut on a slant, flush in the top left corner; the credits on an orange
    plate flush in the top right. .head and .wallet reach out over the layer's padding to the corner. Sheets (pause, results, settings) carry the same plate on their own corner. */
-.plate{display:block;width:max-content;max-width:100%;box-sizing:border-box;margin:0;padding:.62rem 3rem .5rem calc(var(--pl) + .35rem);background:linear-gradient(96deg,#ff4fa3,#f0489b);color:#fff;font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack);font-weight:400;font-size:1.85rem;line-height:1;text-transform:uppercase;white-space:nowrap;clip-path:polygon(0 0,100% 0,calc(100% - 1.7rem) 100%,0 100%)}
+.plate{width:max-content;max-width:100%;box-sizing:border-box;margin:0;height:3rem;display:flex;align-items:center;padding:.1rem 3rem 0 calc(var(--pl) + .35rem);background:linear-gradient(96deg,#ff4fa3,#f0489b);color:#fff;font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack,.01em);font-weight:400;font-size:1.7rem;line-height:1;text-transform:uppercase;white-space:nowrap;clip-path:polygon(0 0,100% 0,calc(100% - 1.7rem) 100%,0 100%)}
 .head{margin:calc(-1*var(--pt)) 0 0 calc(-1*var(--pl));min-width:0}
-.head .sub{display:block;margin:.5rem 0 0 calc(var(--pl) + .35rem);color:var(--ink);text-shadow:0 1px 6px rgba(10,2,20,.95),0 0 2px rgba(10,2,20,.9)}
+.head .sub{display:block;margin:.6rem 0 0 calc(var(--pl) + .35rem);color:var(--ink);text-shadow:0 1px 6px rgba(10,2,20,.95),0 0 2px rgba(10,2,20,.9)}
 .head .jp{font-family:var(--display);color:var(--pink);letter-spacing:.14em}
-.wallet{margin:calc(-1*var(--pt)) calc(-1*var(--pr)) 0 0;padding:.5rem calc(var(--pr) + .35rem) .5rem 3rem;text-align:right;background:linear-gradient(96deg,#f78f3f,#fba75f);color:#fff;clip-path:polygon(1.7rem 0,100% 0,100% 100%,0 100%);white-space:nowrap}
-.wallet .label{display:block;color:#fff;font-weight:700;letter-spacing:.24em;text-shadow:0 1px 0 rgba(120,48,0,.35)}
+.wallet{margin:calc(-1*var(--pt)) calc(-1*var(--pr)) 0 0;height:3rem;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;padding:.1rem calc(var(--pr) + .5rem) 0 3rem;text-align:right;background:linear-gradient(96deg,#f78f3f,#fba75f);color:#fff;clip-path:polygon(1.7rem 0,100% 0,100% 100%,0 100%);white-space:nowrap}
+.wallet .label{display:block;color:#fff;font-size:.6rem;line-height:1;font-weight:700;letter-spacing:.16em;text-shadow:0 1px 0 rgba(120,48,0,.35)}
+.wallet small{font-size:.58em;margin-left:.4em;letter-spacing:.06em}
 .wallet b,.wallet>div:last-child{display:block;font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack);font-weight:400;font-size:1.45rem;line-height:1.05;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 1px 0 rgba(120,48,0,.4)}
-.sheet .plate{margin:-1.6rem 0 .2rem -1.8rem;padding-left:1.8rem;--pl:0px}
+.sheet .plate{margin:-1.6rem 0 .2rem -1.8rem;padding-left:1.8rem;--pl:0px;height:2.8rem}
 /* key hints and help lines lie over the 3D room: a dark strip behind them so they can always be read */
 #garage .actions button,#shop .actions button,#album .actions button,#btnMapBack,.sheet .btns button,.seg button{white-space:nowrap}
-.keys,#help{align-self:center;padding:.45rem .8rem;background:rgba(10,4,20,.74);border-left:.18rem solid var(--pink);color:var(--ink)}
-.keys kbd,#help kbd{background:rgba(255,255,255,.14)}
+.keys,#help{align-self:center;padding:.4rem .8rem;background:rgba(10,4,20,.42);color:var(--ink);letter-spacing:.1em}
+.keys kbd,#help kbd{border:0;background:rgba(255,255,255,.16);margin-right:.15em}
+/* the buttons along the bottom of a menu screen (2026-12-06, "more simplified and polished"): flat slanted tiles with no outline, one size, close together so they read as one strip */
+.actions button,#btnMapBack{height:2.9rem;padding:0 1.5rem;border:0;font-size:.86rem;letter-spacing:.08em;background:rgba(18,8,30,.8);display:inline-flex;align-items:center;transition:background .15s}
+.actions button:hover:not(:disabled),#btnMapBack:hover{background:rgba(255,79,163,.55)}
+.actions button.go{padding:0 1.9rem;font-size:.92rem;background:linear-gradient(96deg,#ff4fa3,#ff9a6a)}.actions button.go:hover:not(:disabled){background:linear-gradient(96deg,#ff4fa3,#ff9a6a);filter:brightness(1.1)}
+#garage .actions div,#shop .actions div{gap:.4rem!important}
 .layer button{pointer-events:auto}
 .glass{background:var(--glass);border:1px solid var(--edge);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 button{font-family:var(--body);-webkit-text-stroke-width:0;letter-spacing:normal;font-weight:700;font-style:italic;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);background:rgba(20,9,34,.72);border:1px solid var(--edge);padding:.8em 1.4em;font-size:1rem;cursor:pointer;transform:skewX(-8deg)}
@@ -94,7 +100,7 @@ button:focus-visible{outline:2px solid var(--aqua);outline-offset:3px}
 button.go{background:linear-gradient(100deg,var(--pink),var(--peach));border-color:transparent;color:#2a0620}
 button.go:hover{filter:brightness(1.12)}
 button:disabled{opacity:.45;cursor:default}
-.label{font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--soft)}
+.label{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--soft)}
 kbd{font-family:var(--body);-webkit-text-stroke-width:0;letter-spacing:normal;font-weight:700;border:1px solid var(--edge);padding:.05em .45em;background:rgba(255,255,255,.08)}
 
 /* title */
@@ -121,24 +127,29 @@ button kbd:first-child{margin:0 .55em 0 0}
 #title p{margin:0;max-width:34rem;color:var(--ink);text-shadow:0 1px 12px rgba(20,4,30,.9),0 0 2px rgba(20,4,30,.9);font-size:1.05rem;line-height:1.5;text-wrap:balance}
 
 /* locker room */
-#garage{display:grid;grid-template-columns:minmax(0,24rem) 1fr;grid-template-rows:auto 1fr auto;gap:1rem}
+#garage{display:grid;grid-template-columns:minmax(0,23rem) 1fr;grid-template-rows:auto 1fr auto;gap:.8rem 1rem}
 #garage .top,#maps .top{grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-start;gap:1rem}
-#card{align-self:end;padding:1.2rem 1.3rem;display:flex;flex-direction:column;gap:.7rem;min-width:0}
-#carName{font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack);font-size:1.72rem;line-height:1.05;overflow-wrap:anywhere}
+#card{align-self:start;margin-top:.4rem;padding:1.35rem 1.5rem 1.3rem;display:flex;flex-direction:column;gap:1.05rem;min-width:0;background:rgba(20,9,34,.66);border-color:rgba(255,170,215,.24)}
+/* previous / next car: one arrow each side of the car, at its height (they used to sit under the card) */
+#btnPrev,#btnNext{position:absolute;top:54%;width:3.2rem;height:4.6rem;padding:0;display:grid;place-items:center;gap:.3rem;border:0;transform:translateY(-50%);background:rgba(18,8,30,.62);font-size:1.1rem;font-style:normal}
+#btnPrev{left:calc(var(--pl) + 25.5rem)}#btnNext{right:var(--pr)}
+#btnPrev:hover,#btnNext:hover{background:rgba(255,79,163,.6)}#btnPrev:active,#btnNext:active{transform:translateY(-50%) scale(.94)!important}
+#btnPrev kbd,#btnNext kbd{margin:0;font-size:.74rem}
+#carName{font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack);font-size:1.6rem;line-height:1.08;letter-spacing:.012em;overflow-wrap:anywhere}
 #carJp{color:var(--pink);font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack);letter-spacing:.2em}
 #carBlurb{color:var(--soft);line-height:1.45;margin:0}
-.stat{display:grid;grid-template-columns:6.8rem 1fr 2.9rem;align-items:center;gap:.6rem}.stat .label{white-space:nowrap}.stat b{font-size:.74rem;font-weight:700;color:var(--aqua);text-align:right;font-variant-numeric:tabular-nums}
-#carStats{display:flex;flex-direction:column;gap:.42rem}
+.stat{display:grid;grid-template-columns:6.4rem 1fr 2.7rem;align-items:center;gap:.8rem}.stat .label{white-space:nowrap;font-size:.7rem;letter-spacing:.09em;color:var(--ink)}.stat b{font-size:.78rem;font-weight:700;color:var(--aqua);text-align:right;font-variant-numeric:tabular-nums}.stat .bar{height:.5rem}
+#carStats{display:flex;flex-direction:column;gap:.62rem}
 .bar{height:.5rem;background:rgba(255,255,255,.14);transform:skewX(-20deg)}
 .bar{display:flex}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--peach));transition:width .35s}
 .bar u{display:block;height:100%;background:var(--aqua);box-shadow:0 0 8px var(--aqua);transition:width .35s}
 #carState{font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--pink)}#carState.own{font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);font-weight:400;font-size:1.15rem;letter-spacing:.02em;color:#8fd14a}
-#garage .actions{grid-column:1/-1;display:flex;gap:.8rem;flex-wrap:wrap;align-items:center;justify-content:space-between}
+#garage .actions{grid-column:1/-1;display:flex;gap:.8rem;align-items:center;justify-content:flex-end}
 #garage .actions div{display:flex;gap:.8rem;flex-wrap:wrap}
-#help{grid-column:1/-1;justify-self:start;font-size:.8rem;line-height:1.9}
+#help{grid-column:1/-1;justify-self:end;font-size:.68rem;line-height:1.7;text-transform:uppercase;white-space:nowrap}
 
 /* track screen */
-#carKit{display:flex;gap:.4rem;flex-wrap:wrap}
+#carKit{display:flex;gap:.5rem;flex-wrap:wrap}
 .kit{display:flex;align-items:center;gap:.4rem;padding:.3rem .55rem .3rem .3rem;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);font-size:.72rem;min-width:0;transition:background .18s,border-color .18s}
 .kit:hover{background:rgba(255,79,163,.24);border-color:var(--pink)}
 .kit .pic.paint,.kit .pic.part{width:1.9rem;height:1.9rem}.kit .pic.decal{width:4.6rem;height:1.9rem;object-fit:cover}.kit .pic.none{width:1.6rem;height:1.6rem;color:var(--soft)}
@@ -468,6 +479,7 @@ button.cell.locked:hover .pic{filter:none}
 .sheet .btns{display:flex;gap:.8rem;flex-wrap:wrap}
 .sheet>div{background:rgba(20,9,34,.82)}
 @media (max-width:640px){
+  #btnPrev{left:var(--pl)}
   #garage{grid-template-columns:minmax(0,1fr)}
   #help{display:none}
   #hud .tl{gap:.8rem}
@@ -490,7 +502,7 @@ button.cell.locked:hover .pic{filter:none}
 </section>
 
 <section id="maps" class="layer" hidden>
-  <div class="top"><div class="head"><h2 class="plate">Pick a track</h2><span class="label sub">Step 2 of 2 · <span id="mapCar"></span></span></div><div class="wallet"><span class="label">Credits</span><b id="mapCr"></b></div></div>
+  <div class="top"><div class="head"><h2 class="plate">Pick a track</h2><span class="label sub"><span id="mapCar"></span></span></div><div class="wallet"><b id="mapCr" aria-label="Credits"></b></div></div>
   <div id="mapCards"></div>
   <div style="display:flex;gap:.8rem;flex-wrap:wrap;align-items:center;justify-content:space-between">
     <button id="btnMapBack">◀ Locker room<kbd>Esc</kbd></button>
@@ -501,7 +513,7 @@ button.cell.locked:hover .pic{filter:none}
 <section id="shop" class="layer" hidden>
   <div class="top">
     <div class="head"><h2 class="plate">Workshop</h2><span class="label sub"><span class="jp">改造工房</span> · crates, paint, decals, wheels, body, effects, parts</span></div>
-    <div class="wallet"><span class="label">Credits</span><b id="shopCredits">0 CR</b></div>
+    <div class="wallet"><b id="shopCredits" aria-label="Credits">0</b></div>
   </div>
   <div id="shopBody">
     <nav id="shopTabs" aria-label="Workshop sections"></nav>
@@ -545,8 +557,8 @@ button.cell.locked:hover .pic{filter:none}
 
 <section id="garage" class="layer" hidden>
   <div class="top">
-    <div class="head"><h2 class="plate">Locker room</h2><span class="label sub">Step 1 of 2 · pick your car · <span id="carIdx"></span></span></div>
-    <div class="wallet"><span class="label">Credits</span><b id="credits">0 CR</b></div>
+    <div class="head"><h2 class="plate">Locker room</h2><span class="label sub">Pick your car · <span id="carIdx"></span></span></div>
+    <div class="wallet"><b id="credits" aria-label="Credits">0</b></div>
   </div>
   <div id="card" class="glass">
     <div id="carName"></div>
@@ -555,13 +567,10 @@ button.cell.locked:hover .pic{filter:none}
     <div id="carState"></div>
   </div>
   <div class="actions">
-    <div><button id="btnPrev" aria-label="Previous car">◀<kbd>A</kbd></button><button id="btnNext" aria-label="Next car"><kbd>D</kbd>▶</button></div>
     <div><button id="btnAcct2" type="button" hidden>Account</button><button id="btnOpts" type="button">Settings<kbd>O</kbd></button><button id="btnAlbum">Collection<kbd>V</kbd></button><button id="btnShop">Workshop<kbd>X</kbd></button><button class="go" id="btnMain">Race</button></div>
   </div>
-  <div id="help">
-    <kbd>W</kbd> gas on the road, climb in the air · <kbd>S</kbd> brake on the road, dive in the air · <kbd>A</kbd> <kbd>D</kbd> steer · <kbd>Shift</kbd> + steer to drift on the road: steer into the slide for more angle, against it to swap sides · <kbd>Space</kbd> boost (rings, pads, drifts and near misses fill it) · <kbd>C</kbd> camera: chase, far, steering wheel · <kbd>G</kbd> ghost car: best lap, best race, off · <kbd>Esc</kbd> pause · <kbd>M</kbd> sound · <kbd>O</kbd> settings (km/h or mph)
-    <span id="bestLine"></span>
-    <span id="buildTag2"></span>
+  <button id="btnPrev" aria-label="Previous car">◀<kbd>A</kbd></button><button id="btnNext" aria-label="Next car">▶<kbd>D</kbd></button>
+  <div id="help"><kbd>W</kbd><kbd>S</kbd> gas, brake &nbsp; <kbd>A</kbd><kbd>D</kbd> steer &nbsp; <kbd>Shift</kbd> drift &nbsp; <kbd>Space</kbd> boost &nbsp; <kbd>C</kbd> camera &nbsp; <kbd>G</kbd> ghost &nbsp; <kbd>Esc</kbd> pause
   </div>
 </section>
 
@@ -655,7 +664,7 @@ button.cell.locked:hover .pic{filter:none}
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 1:27 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 1:39 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -687,58 +696,63 @@ const CARS=[
  {id:'kaze',name:'EVO38 KAZE',jp:'風 · カゼ',cost:0,top:1,acc:1,hand:1,model:'evo',finish:'metal',
   blurb:'A Kimera EVO38 with a hover conversion, in deep green. Tyres on the road; past the ramp the wheels fold flat and it flies. Light, honest, quick to turn.',
   paint:0x1f5a3f,accent:0xff3d9a,w:1.9,wing:false},
- {id:'corsa',name:'CORSA 512 BB',jp:'競走 · コルサ',cost:28000,top:1.04,acc:1.06,hand:1.03,model:'f512',finish:'gloss',
+ {id:'corsa',name:'CORSA 512 BB',jp:'競走 · コルサ',cost:28000,top:1.04,acc:1.06,hand:1.03,road:1.03,grip:1.02,model:'f512',finish:'gloss',
   blurb:'A 1979 512 BB LM, built for the long straight at Le Mans: flat twelve, long tail, fat slicks. Old, loud and honest. The first one most drivers save up for.',
   paint:0xb0101c,accent:0xffc531,w:2.0,wing:true},
- {id:'denki',name:'DENKI BEV',jp:'電気 · デンキ',cost:98000,top:1.12,acc:1.24,hand:1,model:'lexus',finish:'pearl',flip:0xff9ad5,flipK:.6,
+ {id:'denki',name:'DENKI BEV',jp:'電気 · デンキ',cost:98000,top:1.12,acc:1.24,hand:1,tank:1.1,nitro:1.06,model:'lexus',finish:'pearl',flip:0xff9ad5,flipK:.6,
   blurb:'An electric sport concept in pearl white. No gears and no noise: all of its thrust the moment you ask. The battery makes it lean in the bends.',
   paint:0xe9e6e0,accent:0x6ff3ff,w:2.0,wing:false},
- {id:'hayate',name:'HAYATE LM55',jp:'疾風 · ハヤテ',cost:230000,top:1.17,acc:1.2,hand:1.15,model:'lm55',finish:'metal',
+ {id:'hayate',name:'HAYATE LM55',jp:'疾風 · ハヤテ',cost:230000,top:1.17,acc:1.2,hand:1.15,grip:1.1,mag:1.06,nitro:1.06,model:'lm55',finish:'metal',
   blurb:'A Le Mans prototype that only ever raced on a screen, in orchid violet. A shark fin, a wing the width of the car, and it corners as if on rails.',
   paint:0x5a2ca0,accent:0xffb86b,w:2.0,wing:true},
- {id:'raijin',name:'RAIJIN R34',jp:'雷神 · ライジン',cost:118000,top:1.2,acc:1.16,hand:.95,model:'r34',finish:'metal',
+ {id:'raijin',name:'RAIJIN R34',jp:'雷神 · ライジン',cost:118000,top:1.2,acc:1.16,hand:.95,intake:1.1,nitro:1.04,model:'r34',finish:'metal',
   blurb:'A tuned Skyline R34 in street-racer silver. Turbo lag, then everything at once: very little is quicker in the sky lanes.',
   paint:0xb4bcc6,accent:0x2a7bff,w:1.9,wing:true},
- {id:'rosso',name:'ROSSO F40',jp:'紅 · ロッソ',cost:64000,top:1.13,acc:1.18,hand:1.08,model:'f40',finish:'gloss',
+ {id:'rosso',name:'ROSSO F40',jp:'紅 · ロッソ',cost:64000,top:1.13,acc:1.18,hand:1.08,intake:1.05,road:1.03,model:'f40',finish:'gloss',
   blurb:'A wide-body F40: twin turbos, no driver aids and a rear wing you could eat dinner off. Sharp, loud and happiest flat out.',
   paint:0xc4121a,accent:0xffd21f,w:1.9,wing:true},
- {id:'mirai',name:'MIRAI CONCEPT',jp:'未来 · ミライ',cost:92000,top:1.16,acc:1.14,hand:1.1,model:'concept',finish:'pearl',flip:0x8a3cff,flipK:.6,
+ {id:'mirai',name:'MIRAI CONCEPT',jp:'未来 · ミライ',cost:92000,top:1.16,acc:1.14,hand:1.1,mag:1.08,tank:1.04,model:'concept',finish:'pearl',flip:0x8a3cff,flipK:.6,
   blurb:'A design-study coupe that was never meant to leave the motor show. Wide, low and very stable in the sky lanes.',
   paint:0x1c3f8f,accent:0xff3d9a,w:2.1,wing:false},
- {id:'toro',name:'TORO SUV',jp:'牡牛 · トロ',cost:135000,top:1.08,acc:1.26,hand:.9,model:'urus',finish:'metal',
+ {id:'toro',name:'TORO SUV',jp:'牡牛 · トロ',cost:135000,top:1.08,acc:1.26,hand:.9,tank:1.12,grip:1.04,mag:1.05,model:'urus',finish:'metal',
   blurb:'Two tonnes of super-SUV. Huge thrust and it shrugs off traffic, but it leans on its tyres in the bends.',
   paint:0xe8c21a,accent:0x39ff9a,w:2.1,wing:false},
- {id:'destrier',name:'DESTRIER W16',jp:'軍馬 · デストリエ',cost:290000,top:1.22,acc:1.3,hand:.96,model:'destrier',finish:'matte',
+ {id:'destrier',name:'DESTRIER W16',jp:'軍馬 · デストリエ',cost:290000,top:1.22,acc:1.3,hand:.96,road:1.12,tank:1.1,intake:1.08,model:'destrier',finish:'matte',
   blurb:'Sixteen cylinders, four turbos, matte black. Nothing in the locker room pulls harder, and nothing takes more room to turn. The one to finish the collection with.',
   paint:0x0c0c0e,accent:0x39ff9a,w:2.2,wing:true},
  /* the player's downloads of 2026-12-03 (new cars go at the end: the rivals refer to cars by their place in this list) */
- {id:'oni',name:'ONI R35',jp:'鬼 · オニ',cost:155000,top:1.17,acc:1.26,hand:1.02,model:'gtr',finish:'pearl',flip:0x9ad0ff,flipK:.5,
+ {id:'oni',name:'ONI R35',jp:'鬼 · オニ',cost:155000,top:1.17,acc:1.26,hand:1.02,intake:1.08,grip:1.06,nitro:1.04,model:'gtr',finish:'pearl',flip:0x9ad0ff,flipK:.5,
   blurb:'A GT-R Nismo: twin turbos, four driven wheels and a launch that pins you back. Enormous thrust, a little heavy to turn.',
   paint:0xeceef2,accent:0xd0101c,w:2.0,wing:true},
- {id:'kaiser',name:'KAISER GT3 R',jp:'皇帝 · カイザー',cost:245000,top:1.19,acc:1.22,hand:1.16,model:'gt3r',finish:'gloss',
+ {id:'kaiser',name:'KAISER GT3 R',jp:'皇帝 · カイザー',cost:245000,top:1.19,acc:1.22,hand:1.16,grip:1.12,road:1.07,nitro:1.05,model:'gt3r',finish:'gloss',
   blurb:'A 992 GT3 R straight off the endurance grid: slicks, a swan-neck wing and nothing it does not need. The sharpest car in the locker room.',
   paint:0xf2c318,accent:0xff5a1f,w:2.05,wing:true},
- {id:'cuneo',name:'CUNEO LP400',jp:'楔 · クネオ',cost:105000,top:1.15,acc:1.1,hand:.97,model:'countach',finish:'gloss',
+ {id:'cuneo',name:'CUNEO LP400',jp:'楔 · クネオ',cost:105000,top:1.15,acc:1.1,hand:.97,road:1.06,intake:1.04,model:'countach',finish:'gloss',
   blurb:'The 1974 wedge that every poster car since has copied. Twelve cylinders behind your head, no wing, and it needs room in the bends.',
   paint:0xe8641a,accent:0xffd21f,w:1.9,wing:false},
  /* 2026-12-04 ("more cars"): three more real models, found by direct download */
- {id:'kenmeri',name:'KENMERI 240K',jp:'ケンメリ',cost:34000,top:1.06,acc:1.08,hand:1.1,model:'datsun',finish:'metal',
+ {id:'kenmeri',name:'KENMERI 240K',jp:'ケンメリ',cost:34000,top:1.06,acc:1.08,hand:1.1,grip:1.04,mag:1.03,model:'datsun',finish:'metal',
   blurb:'A 1972 Datsun 240K GT, the Skyline they called Kenmeri. Carburettors, skinny tyres and a tail that likes to step out: slow in the sky, a joy to drift.',
   paint:0xb8741a,accent:0xff5a1f,w:1.8,wing:false},
- {id:'adler',name:'ADLER 911',jp:'鷲 · アドラー',cost:205000,top:1.18,acc:1.2,hand:1.12,model:'p911',finish:'gloss',
+ {id:'adler',name:'ADLER 911',jp:'鷲 · アドラー',cost:205000,top:1.18,acc:1.2,hand:1.12,grip:1.09,road:1.06,nitro:1.04,model:'p911',finish:'gloss',
   blurb:'A 911 Carrera 4S in ruby pink: flat six in the tail, four driven wheels, and nothing it does badly. The everyday supercar.',
   paint:0xc2187a,accent:0x6ff3ff,w:1.95,wing:false},
- {id:'cavallo',name:'CAVALLO 458',jp:'跳ね馬 · カヴァッロ',cost:320000,top:1.23,acc:1.26,hand:1.13,model:'f458',finish:'metal',
+ {id:'cavallo',name:'CAVALLO 458',jp:'跳ね馬 · カヴァッロ',cost:320000,top:1.23,acc:1.26,hand:1.13,road:1.1,grip:1.08,nitro:1.08,intake:1.06,model:'f458',finish:'metal',
   blurb:'A 458 Italia: nine thousand revs, a gearbox quicker than a blink, and the highest top speed in the locker room. The one to save for.',
   paint:0x4aa3e0,accent:0xffd21f,w:1.95,wing:false},
  /* 2026-12-05: the player's six downloads. Four took the bays of the repeat EVO38s (corsa, denki, hayate, destrier above: MOVED below hands them to whoever owned those); these two are extra */
- {id:'vento',name:'VENTO CODALUNGA',jp:'風神 · ヴェント',cost:265000,top:1.2,acc:1.2,hand:1.1,model:'huayra',finish:'metal',
+ {id:'vento',name:'VENTO CODALUNGA',jp:'風神 · ヴェント',cost:265000,top:1.2,acc:1.2,hand:1.1,road:1.09,nitro:1.08,tank:1.06,intake:1.04,model:'huayra',finish:'metal',
   blurb:'A Huayra with the long tail, one of five: twin-turbo twelve, four pipes in a square, and bodywork drawn like a 1960s Le Mans car. Fast, smooth and very pretty.',
   paint:0x0f7f86,accent:0xffc531,w:2.05,wing:false},
- {id:'icona',name:'ICONA SP3',jp:'象徴 · イコナ',cost:345000,top:1.22,acc:1.28,hand:1.14,model:'sp3',finish:'metal',
+ {id:'icona',name:'ICONA SP3',jp:'象徴 · イコナ',cost:345000,top:1.22,acc:1.28,hand:1.14,road:1.11,grip:1.09,nitro:1.1,intake:1.08,mag:1.05,model:'sp3',finish:'metal',
   blurb:'A Daytona SP3 in Tour de France blue: the last word in twelve cylinders with no turbos and no hybrid, wrapped in strakes. Not quite the fastest; the one everyone looks at.',
   paint:0x161f5c,accent:0xffd21f,w:2.1,wing:false}
 ];
+/* 2026-12-06, the player: "make adjustments to the other metrics, and reorganize by relative cost from least expensive to most expensive".
+   (1) A car may now carry its own value for the six stats that only parts used to change (nitro = boost time, tank, intake = boost power, grip, mag = ring reach, road = road speed);
+   a stat it does not list is 1. None is below 1, so no car anyone owns got worse. (2) The roster is in price order, so the bays run from the starter to the dearest car.
+   Nothing may refer to a car by its place in this list: use its id (the rivals in 11-raceobjects.js do). */
+CARS.sort((a,b)=>a.cost-b.cost);
 const KEY='sora-drive-save-1';
 let save={credits:0,owned:['kaze'],car:'kaze',best:0};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.owned))save=Object.assign(save,s);}catch(e){}
@@ -3344,8 +3358,8 @@ const headLight=new THREE.SpotLight(0xfff0e0,2.6,170,.46,.8,1.2);scene.add(headL
 /* nine rivals: ten cars on the grid with the player. [paint, accent, car (index in CARS), skill]. Each also carries, per race: spec (its stats with
    that race's random parts), parts, boost (0-1, filled by pads and rings like the player's), boosting. */
 const RIVAL_NAMES=['TEAL','GOLD','CRIMSON','LIME','SILVER','PINK','ONYX','COBALT','AMBER'],RIVAL_DOTS=['#19c8c2','#ffc531','#ff3350','#8be04a','#c9ced6','#ff6fb0','#6b6f7a','#3a6cff','#ff8a2a'];
-const rivals=[[0x0e8f96,0xfff06a,0,.98],[0xe0a21c,0xff5030,5,1.0],[0xc81e34,0x6ff3ff,7,1.045],[0x5fae1e,0xff4fa3,4,.99],[0xb9bec6,0xff7a3c,6,1.025],
-  [0xff5fa8,0x6ff3ff,11,1.01],[0x16161a,0x39ff9a,8,.97],[0x1a46d0,0xffd21f,9,1.035],[0xf07a18,0x39ff9a,10,1.015]].map((r,i)=>{
+const rivals=[[0x0e8f96,0xfff06a,'kaze',.98],[0xe0a21c,0xff5030,'rosso',1.0],[0xc81e34,0x6ff3ff,'toro',1.045],[0x5fae1e,0xff4fa3,'raijin',.99],[0xb9bec6,0xff7a3c,'mirai',1.025],
+  [0xff5fa8,0x6ff3ff,'cuneo',1.01],[0x16161a,0x39ff9a,'destrier',.97],[0x1a46d0,0xffd21f,'oni',1.035],[0xf07a18,0x39ff9a,'kaiser',1.015]].map((r,i)=>{r[2]=CARS.findIndex(c=>c.id===r[2]);      /* by id: the roster is sorted by price */
   const g=buildCar(Object.assign({},CARS[r[2]],{paint:r[0],accent:r[1]}),undefined,{lod:'lod1',legacyScale:1.1,layer:Core.MAIN_LAYER});scene.add(g);      // nine rivals are ~270 draws: they stay out of the reflection cube, like the traffic
   return {g,s:0,x:0,y:0,v:0,lap:0,skill:r[3],lane:LANES[i%5],phase:i*2.1,name:RIVAL_NAMES[i],car:CARS[r[2]].name,spec:{top:1,acc:1,hand:1,nitro:1,grip:1,mag:1},parts:{},boost:.3,boosting:false,useAt:.6,sp:0,bumpT:0,shove:0};});
 // speed streaks, fixed to the camera
@@ -5573,7 +5587,7 @@ function partsView(){const c=CARS[sel],mine=save.owned.includes(c.id),f=save.fit
       return `<div class="prow" style="--rc:${R.col};--i:${n}">${pic(it)}<div class="detTxt"><b>${it.name}</b><small><span style="color:${R.col}">${R.name}</span> · ${pct(it.bonus)} ${PSTAT[it.stat].name.toLowerCase()}</small></div><span class="count">×${held(it.id)}<small>${on?'fitted · ':''}${sp} spare</small></span><span class="acts"><button data-fit="${it.id}" ${mine&&(on||sp>0)?'':'disabled'}>${on?'Remove':'Fit'}</button><button data-sell="${it.id}" ${sp>0?'':'disabled'}>Sell one +${Math.round(it.value*SELL).toLocaleString()} CR</button>${sp>1?`<button data-sellrow="${it.id}">Sell all ${sp} +${(sp*Math.round(it.value*SELL)).toLocaleString()} CR</button>`:''}</span></div>`;}).join('')+'</div>';
   return h;}
 function refreshShop(keepScroll){if(state!=='shop')return;setHiCar(sel);const c=CARS[sel],view=$('shopView'),sc=view.scrollTop;cages.forEach((g,i)=>g.visible=i!==sel&&!save.owned.includes(CARS[i].id));      // the car on the stand is shown without its cage, locked or not
-  $('shopCredits').textContent=save.credits.toLocaleString()+' CR';$('shopCar').textContent=c.name;$('shopCarState').textContent=save.owned.includes(c.id)?'In your locker':'Not unlocked yet';
+  $('shopCredits').innerHTML=crHtml(save.credits);$('shopCar').textContent=c.name;$('shopCarState').textContent=save.owned.includes(c.id)?'In your locker':'Not unlocked yet';
   const cnt={crates:'',paint:ITEMS.filter(i=>i.type==='paint'&&save.inv.includes(i.id)).length+'/'+ITEMS.filter(i=>i.type==='paint').length,decal:ITEMS.filter(i=>i.type==='decal'&&save.inv.includes(i.id)).length+'/'+ITEMS.filter(i=>i.type==='decal').length,part:String(Object.values(save.parts).reduce((a,b)=>a+b,0)||'')};for(const tb in TAB_TYPES){const l=ITEMS.filter(i=>TAB_TYPES[tb].includes(i.type));cnt[tb]=l.filter(i=>save.inv.includes(i.id)).length+'/'+l.length;}
   $('shopTabs').innerHTML=SHOP_TABS.map((t,k)=>`<button class="tab plain${t[0]===shopTab?' on':''}" data-tab="${t[0]}" aria-pressed="${t[0]===shopTab}"><span class="jp">${t[2]}</span><span class="tn">${t[1]}</span><small>${cnt[t[0]]||'&nbsp;'}</small><kbd>${k+1}</kbd></button>`).join('');
   {/* the arc and the fan of the tab tiles (styles in shell.html): t = 0 at the top of the column, 1 at the bottom */const n=SHOP_TABS.length,cut=t=>(1.9*(1-(2*t-1)**2)).toFixed(3)+'rem',fan=t=>t<=0||t>=1?0:.5*(1-2*t);
@@ -5834,6 +5848,7 @@ function nearCam(tc){if(slowCd>0||state!=='race')return false;slowT=SLOW_LEN;slo
 let CAB_NEAR=.16,CAB_GLASS=.07,CAB_DROP=2.2,CAB_FOV=70;const CAR_SC=1.3;
 /* ---- speed unit (2026-12-06, the player: "an option to choose between kilometers per hour or miles per hour"). save.unit = 'kmh' (default) or 'mph'; chosen in Settings
    (O in the locker room, or from the pause sheet). Everything that shows a speed goes through spdN / spdU. */
+const crHtml=n=>n.toLocaleString()+'<small>CR</small>';
 const isMph=()=>save.unit==='mph',spdN=v=>Math.round(v*(isMph()?2.236936:3.6)),spdU=()=>isMph()?'mph':'km/h',spdTxt=kmh=>(isMph()?Math.round(kmh*.621371/10)*10:kmh).toLocaleString()+' '+spdU();
 function applyUnit(){if($('speedUnit'))$('speedUnit').textContent=spdU();PSTAT.road.what='higher top speed on the road, where every car otherwise stops at '+(isMph()?'165 mph':'266 km/h');}
 /* ---- the ghost car (first built 2026-12-05, "make a ghost mode for pb"; made deliberate 2026-12-06: "I don't know if it's calculating fastest lap or fastest overall game,
@@ -5908,12 +5923,11 @@ function refreshGarage(){const c=CARS[sel],own=save.owned.includes(c.id);setHiCa
   {const lk=lookOf(c.id),f=save.fit[c.id]||{};      // what the car wears: colour, decal and the three part slots; each opens the workshop at its section
     $('carKit').innerHTML=`<button class="kit plain part" data-tab="paint" title="Colour: ${lk.p?lk.p.name:'Factory colour'}">${lk.p?pic(lk.p):`<img class="pic paint" src="${paintChip(c.paint,c.finish||'metal',c.flip)}" alt="">`}</button><button class="kit plain${lk.d?' pad':''}" data-tab="decal" title="${lk.d?'Decal: '+lk.d.name:'Decal'}">${lk.d?`<img class="pic decal" src="${decalSwatch(lk.d.id)}" alt="">`:ICO.none}</button><button class="kit plain part${lk.w?'':' off'}" data-tab="wheel" title="${lk.w?'Wheels: '+lk.w.name:'Factory wheels'}" aria-label="${lk.w?'Wheels: '+lk.w.name:'Factory wheels'}"><img class="pic wheel" src="${wheelThumb(lk.w?lk.w.id:'spoke5')}" alt=""></button>`+
       Object.keys(PSTAT).map(st=>{const it=f[st]&&ITEM(f[st]);return `<button class="kit plain part${it?'':' off'}" data-tab="part" title="${PSTAT[st].name}: ${it?it.name:'empty slot'}" aria-label="${PSTAT[st].name}: ${it?it.name:'empty slot'}"><img class="pic part" src="${partIcon(st,it?it.rar:0)}" alt=""></button>`;}).join('');}
-  $('credits').textContent=save.credits.toLocaleString()+' CR';
+  $('credits').innerHTML=crHtml(save.credits);
   $('carState').textContent=own?'Owned':'Locked · '+c.cost.toLocaleString()+' CR';$('carState').classList.toggle('own',own);
   const b=$('btnMain');if(own){b.textContent='Choose track ▸';b.disabled=false;}
   else if(save.credits>=c.cost){b.textContent=carArm===c.id?'Press again to pay '+c.cost.toLocaleString()+' CR':'Unlock for '+c.cost.toLocaleString()+' CR';b.disabled=false;}
   else{b.textContent='Need '+(c.cost-save.credits).toLocaleString()+' more CR';b.disabled=true;}
-  $('bestLine').textContent=save[BEST_KEY]?' · Best lap '+fmt(save[BEST_KEY]):'';
   cages.forEach((g,i)=>g.visible=!save.owned.includes(CARS[i].id));}
 function toGarage(){state='garage';show('garage');Post.view(garage,gcam);refreshGarage();engineSound(0,0,false);}
 /* a car now costs as much as a real one (2026-12-04), so buying takes two presses: the first arms it, the second pays. Looking at another car disarms it. */
@@ -5936,7 +5950,7 @@ function refreshMaps(){$('mapCar').textContent='Driving the '+CARS[sel].name;
     b.innerHTML='<canvas width="400" height="250"></canvas><span class="price"></span><div class="jp"></div><div class="nm"></div><div class="meta"></div><p></p><div class="state"></div>';
     b.querySelector('.jp').textContent=m.jp;b.querySelector('.nm').textContent=m.name;b.querySelector('p').textContent=m.blurb;drawMapThumb(b.querySelector('canvas'),m);
     b.onclick=()=>{mapSel=i;audioOn();pickMap();};b.onmouseenter=()=>{if(!mapWait&&mapSel!==i){mapSel=i;mapArm=null;refreshMaps();}};box.appendChild(b);});
-  if($('mapCr'))$('mapCr').textContent=save.credits.toLocaleString()+' CR';
+  if($('mapCr'))$('mapCr').innerHTML=crHtml(save.credits);
   [...box.children].forEach((b,i)=>{const m=MAPS[b.dataset.id],best=save[m.id==='tokyo'?'best':'best_'+m.id];const own=mapOwned(m.id),cost=m.cost?m.cost.toLocaleString()+' CR':'';b.classList.toggle('sel',i===mapSel);b.classList.toggle('locked',!own);b.classList.toggle('premium',!!m.cost);
     b.querySelector('.price').textContent=m.cost?(own?'Pays ×'+m.pay:'Locked · '+cost):'';
     b.querySelector('.meta').textContent=m.laps+' laps · '+m.km.toFixed(1)+' km a lap'+(m.pay?' · prizes ×'+m.pay:'')+(best?' · best '+fmt(best):'');
@@ -6653,7 +6667,7 @@ Core.Loader.add('Signs',1,()=>{flushGlow();buildSigns();});
 async function boot(){STARTED=true;applyUnit();acctPaint();Post.setup();resize();show('title');renderer.info.autoReset=false;requestAnimationFrame(tick);setTimeout(()=>document.body.classList.add('in'),350);      /* the page opens black (#blackout) and fades up on the room, then the logo, then the button */
   const line=$('loadLine');
   if($('logoImg'))$('logoImg').src=LOGO.src;
-  {const e=$('buildTag'),e2=$('buildTag2');if(e)e.textContent='Updated '+BUILD;if(e2)e2.textContent=' · Updated '+BUILD;}      // which build this tab is running (BUILD is written in by build.mjs)
+  {const e=$('buildTag'),e2=$('buildTag2');if(e)e.textContent='Updated '+BUILD;}      // which build this tab is running (BUILD is written in by build.mjs)
   Core.Loader.onProgress((p,label,done)=>{if(line)line.textContent=done?'':(AUTO_GO?'Loading '+MAP.name+'… ':'Building the city… ')+Math.round(p*100)+'%'+(label&&!AUTO_GO?' · '+label:'');if(state==='garage')refreshGarage();mapsProgress();});
   if(AUTO_GO){$('btnEnter').hidden=true;history.replaceState(null,'',location.pathname+location.search+'#map='+MAP_ID);}       // arriving from the track screen: no title, straight to the grid
   await Core.Loader.run();mapsProgress();
