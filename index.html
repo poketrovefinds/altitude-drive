@@ -700,7 +700,7 @@ button.cell.locked:hover .pic{filter:none}
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 2:46 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 3:05 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -6555,10 +6555,15 @@ function againMain(){if(tourLive())tourGo();else if(save.tour)toGarage();else st
    its full rate, and in a city corner that is faster than the steering can turn at any speed above a crawl: the car was swung towards the wall whatever the player did.
    Now the car follows 82% of every bend by itself; the steering is for placing it across the road and for the last bit of a tight corner. What still punishes a
    corner taken too fast is the grip: above WASH x the tyres' hold the car drifts wide (more gently than before, and it costs less speed). */
-const ROAD_G=27,STEER_ASSIST=.82,WASH=1.25,DRIFT_MIN_V=24;
+/* Later the same day, the player: "on the curves, I dont want to be moved, it seems to be shifting my position, I would like it to be fixed". Three things still moved
+   the car across the road in a bend without the player asking: the 18% of the bend the steering did not follow, the push to the outside when a corner was taken too
+   fast, and the push to the outside on every sky-lane bend. All three are gone: STEER_ASSIST is 1 (the car keeps its place across the road through any bend; only the
+   steering moves it), a corner taken too fast now just scrubs speed off (the tyres squeal and the car slows towards what the corner will take; it is not moved),
+   and AIR_DRIFT is 0. A drift still slides wide if it is far too fast: that one the player started. */
+const ROAD_G=27,STEER_ASSIST=1,WASH=1.25,DRIFT_MIN_V=24;
 /* Sky lanes carry the car towards the outside of a bend: AIR_DRIFT x curvature x speed squared, at most AIR_DRIFT_MAX m/s. (Until 2026-12-04 it was .33 and 14: every
    bend, however gentle, pushed at the full 14 m/s. Now a wide sweep pushes a little and only a tight one pushes hard.) */
-const AIR_DRIFT=.1,AIR_DRIFT_MAX=11;
+const AIR_DRIFT=0,AIR_DRIFT_MAX=11;
 function cornerV(s,g){let k=0;for(let d=0;d<=140;d+=14){frame(s+d,F2);if(F2.air<.3)k=Math.max(k,Math.abs(F2.kap)*(1-d/280));}return k>1e-5?Math.sqrt(g/k):1e9;}
 function stepPlayer(dt){
   const p=player,sp=p.spec,cap=sp.tank||1,BST=1+.22*(sp.intake||1);      /* BST: how much faster boost makes the car (x1.22 as standard; the Intake part raises it) */frame(p.s,F);      /* cap: how much the boost bar holds (1 = the standard tank; the Fuel Tank part makes it bigger) */
@@ -6600,7 +6605,7 @@ function stepPlayer(dt){
     if(!st&&!p.drift)p.psi-=p.psi*Math.min(1,dt*1.4);      // hands off the wheel: the car straightens along the road
     p.psi=clamp(p.psi,-.7,.7);
     const need=vg*vg*kap,ex=Math.abs(need)-G*(p.drift?1.1+.5*Math.abs(p.beta):WASH);      // a deep slide holds a tighter line than the tyres would on their own      // more sideways pull than the tyres have: the car washes out towards the outside of the bend
-    if(ex>0){p.x-=Math.sign(need)*Math.min(ex*(p.drift?1.6:.26),p.drift?60:10)*dt;      /* a slide that is far too fast goes straight to the outside wall: the steering cannot hold it */p.v=Math.max(0,p.v-ex*(p.drift?.22:.15)*dt);p.slide=.2;}
+    if(ex>0){if(p.drift)p.x-=Math.sign(need)*Math.min(ex*1.6,60)*dt;      /* a slide that is far too fast goes straight to the outside wall: the steering cannot hold it */p.v=Math.max(0,p.v-(p.drift?ex*.22:Math.min(ex*.7,24))*dt);p.slide=.2;}
     p.x+=p.v*Math.sin(p.psi)*dt;
     p.stv+=(clamp(st*.3-p.beta*.8,-.42,.42)-p.stv)*Math.min(1,dt*9);
   }else{p.yaw=0;p.drift=0;p.beta-=p.beta*Math.min(1,dt*5);p.stv=p.psi;
@@ -6740,6 +6745,7 @@ function stepTraffic(dt){const p=player,d=wdiff(p.s,TR.last);TR.last=p.s;
 /* ---------- drawing ---------- */
 const tmpV=new V3(),tmpM=new THREE.Matrix4(),qA=new THREE.Quaternion(),qB=new THREE.Quaternion(),pA=new V3(),pB=new V3(),tgt=new V3(),o3=new THREE.Object3D();
 // a real (wheeled) car sits on the deck with its tyres on the asphalt and only lifts, bobs and banks once it is airborne; the old car always hovers
+const CAM_HOLD=.9;
 function place(g,s,x,y,psi,th,roll){frame(s,F);const wh=g.userData.wheeled,k=wh?ss(.05,.55,F.air):1;
   g.position.copy(F.p).addScaledVector(F.r,x).addScaledVector(UP,y+(wh?.6:.7)*k+Math.sin(raceT*3+s*.01)*.1*k);
   tmpV.copy(F.t).multiplyScalar(Math.cos(psi)).addScaledVector(F.r,Math.sin(psi)).addScaledVector(UP,Math.sin(th));g.lookAt(tgt.copy(g.position).add(tmpV));g.rotateZ(roll*k);return F.air;}
@@ -6777,12 +6783,18 @@ function drawWorld(dt,t){
   // camera: behind the car, low and close on the road, pulled back in the air; C steps through the other views (CAMS in 14-state.js)
   const want=roadCam2D?ss(.75,.12,a):0;camBlend+=(want-camBlend)*Math.min(1,dt*3);
   const far=camMode===1?1:0,cd=lerp(7.9,14,a)*(1+.62*far),chh=lerp(2.25,4.2,a)*(1+.7*far);
-  frame(p.s-cd,F3);pB.copy(F3.p).addScaledVector(F3.r,p.x*.92).addScaledVector(UP,p.y*.93+chh);
+  frame(p.s-cd,F3);frame(p.s,F);pB.copy(F3.p).addScaledVector(F.r,p.x*.92).addScaledVector(UP,p.y*.93+chh);
   /* where the chase camera looks: a point ahead on the road. It used to be 28 m ahead whatever the road did, and on a 48 m city corner that is a third of the way round
      the bend: the view swung into the corner and the car slid out to the edge of the picture. Now the tighter the bend, the nearer the point (2026-12-06: "more logical
      on the camera"), eased so that it never jumps where a bend begins. */
   {frame(p.s+10,F2);const k2=Math.abs(F2.kap);frame(p.s,F2);const la=lerp(28,48,a)/(1+Math.max(k2,Math.abs(F2.kap))*(1-a)*52);p.camLA=p.camLA?p.camLA+(la-p.camLA)*Math.min(1,dt*3.2):la;}
-  frame(p.s+p.camLA,F2);tgt.copy(F2.p).addScaledVector(F2.r,p.x*lerp(.72,.86,clamp(1-p.camLA/28,0,1))).addScaledVector(UP,p.y*.8+1.2);tmpM.lookAt(pB,tgt,UP);qB.setFromRotationMatrix(tmpM);
+  frame(p.s+p.camLA,F2);tgt.copy(F2.p);
+  /* Later the same day, the player: "on the curves ... it seems to be shifting my position, I would like it to be fixed". The camera sits on the road behind the car and
+     looked at the road ahead of it, and on a bend those two points and the car are not in a line: the car slid towards the outside of the picture and back at every
+     corner, as if it were being moved across the road. Now the camera looks along the line from its own place on the road through the car's (CAM_HOLD of the way;
+     the rest still leans into the bend so that the corner can be seen coming). The car stays where it is in the picture; the road turns around it. */
+  {const k=(cd+p.camLA)/cd,hx=F3.p.x+(F.p.x-F3.p.x)*k,hz=F3.p.z+(F.p.z-F3.p.z)*k;tgt.x+=(hx-tgt.x)*CAM_HOLD;tgt.z+=(hz-tgt.z)*CAM_HOLD;}
+  tgt.addScaledVector(F.r,p.x*.72).addScaledVector(UP,p.y*.8+1.2);tmpM.lookAt(pB,tgt,UP);qB.setFromRotationMatrix(tmpM);
   /* the start sequence, fourth version (2026-12-06, the player: "improve the beginning animation so it doesnt have staggered movements"). It used to be three shots: a
      close-up that eased to a stop, a CUT to the front of the grid, a pan that slowed almost to a stop, and then a third move that started from rest. Now it is ONE
      move on one curve from the first frame to the green light. The camera never stops, never cuts and never has to swing round, because it looks at the player's
