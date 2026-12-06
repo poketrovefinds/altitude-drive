@@ -24,5 +24,6 @@ A personal, non-commercial project. This folder is the built game: `index.html` 
 - “Bugatti Destrier” by let’s not care abt it (CC BY 4.0)
 - “1979 Ferrari 512 BB LM” by vecarz (CC BY-NC 4.0)
 - “Mazda LM55 Vision”, “Pagani Huayra Codalunga” and “Ferrari Daytona SP3” (vecarz.com)
+- “2017 Ford GT” by Ddiaz Design (CC BY-NC-SA 4.0)
 - skyline buildings: “City pack 3” by Pasha (Sketchfab Standard) and the “futuristic-city” pack
 - CARLA map: road network “TownBig” from the CARLA simulator (MIT). Workshop props from Poly Haven (CC0). Personal, non-commercial project.
