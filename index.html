@@ -480,6 +480,7 @@ button.cell.locked:hover .pic{filter:none}
 
 /* results: the finishing order */
 .stand{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.12rem .7rem;align-items:center;font-size:.82rem;font-variant-numeric:tabular-nums}
+.stand{max-height:15.5rem;overflow:auto;overscroll-behavior:contain;padding-right:.3rem}.stand .out{opacity:.42}
 .stand .pl{color:var(--soft);text-align:right}.stand .nm{display:flex;align-items:center;gap:.45rem;min-width:0;font-weight:700;letter-spacing:.06em}.stand .nm i{width:.6rem;height:.6rem;flex:none;transform:skewX(-12deg)}
 .stand .nm small{font-weight:400;letter-spacing:0;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stand .nm.me{color:var(--aqua)}
 .stand .up{display:flex;gap:.1rem;justify-content:flex-end;min-height:1.3rem;align-items:center}.stand .up img{width:1.3rem;height:1.3rem}.stand .up small{color:var(--soft);font-size:.7rem}
@@ -694,7 +695,7 @@ button.cell.locked:hover .pic{filter:none}
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 1:37 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 2:07 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -3213,6 +3214,21 @@ const Car=(function(){
      on the bonnet it stands right over the road (a row of stacks, a blower). */
   function cabin(g,on){const u=g.userData;if(on&&u.cabin===undefined)fitCabin(g);if(u.intakeObj&&u.intakeObj.visible===on)u.intakeObj.visible=!on;
     if(!!u.cabOn===on)return;u.cabOn=on;if(u.cabin)u.cabin.visible=on;if(u.cabSwap)for(const sw of u.cabSwap)sw[0].geometry=on?sw[2]:sw[1];if(!on&&u.strips)restrip(g);}
+  /* ---- the light build (2026-12-06, for the forty extra rivals of a cup: opt.lite) ----
+     A car is 12 or so draws of bodywork and three or four a wheel, one for every kind of material. For a car that is one of fifty, the plain kinds (trim, chrome,
+     metal, rubber, the interior) are merged into ONE mesh that carries their colours on its points, and each wheel likewise. Paint, glass, lamps and the accent
+     colour stay as they are, so the car still looks like itself: only the shine of its chrome is lost. Made once per model and level of detail (L.lite). */
+  const LITE_KIND={dark:[.014,.014,.016],dark2:[.02,.02,.022],chrome:[.5,.5,.52],metal:[.28,.28,.3],rubber:[.012,.012,.013],trim:[.1,.012,.012]},LITE_SRC={name:'__lite'};
+  const LITE_MAT=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.42,metalness:.45,envMapIntensity:.6});
+  function liteList(list,rules){const keep=[],geos=[];if(!THREE.BufferGeometryUtils)return list;
+    for(const q of list){const nm=q.material.name||'';let type='keep';for(const r of rules)if(r[0].test(nm)){type=r[1];break;}const c=LITE_KIND[type];if(!c){keep.push(q);continue;}
+      const g0=q.geometry,P=g0.attributes.position,N=g0.attributes.normal,n=P.count,g=new THREE.BufferGeometry(),pos=new Float32Array(n*3),nor=new Float32Array(n*3),col=new Float32Array(n*3);
+      for(let i=0;i<n;i++){pos[i*3]=P.getX(i);pos[i*3+1]=P.getY(i);pos[i*3+2]=P.getZ(i);if(N){nor[i*3]=N.getX(i);nor[i*3+1]=N.getY(i);nor[i*3+2]=N.getZ(i);}col[i*3]=c[0];col[i*3+1]=c[1];col[i*3+2]=c[2];}
+      g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));
+      const idx=new Uint32Array(g0.index?g0.index.count:n);for(let i=0;i<idx.length;i++)idx[i]=g0.index?g0.index.getX(i):i;g.setIndex(new THREE.BufferAttribute(idx,1));if(!N)g.computeVertexNormals();geos.push(g);}
+    if(geos.length){let m=null;try{m=geos.length>1?THREE.BufferGeometryUtils.mergeBufferGeometries(geos,false):geos[0];}catch(e){m=null;}if(!m)return list;m.computeBoundingBox();m.computeBoundingSphere();keep.push({geometry:m,material:LITE_SRC});}
+    return keep;}
+  function liteOf(L,kid){if(L.lite)return L.lite;const rules=KITS[kid].rules,o={body:liteList(L.body,rules),wheels:{}};for(const k in L.wheels)o.wheels[k]=liteList(L.wheels[k].meshes,rules);return L.lite=o;}
   function materialsFor(spec,env,kid){const own={};
     own.paint=new THREE.MeshPhysicalMaterial(Object.assign({color:lin(spec.paint),envMapIntensity:1.05},FIN[spec.finish]||FIN.metal));
     own.oempaint=own.paint;decalize(own.paint);
@@ -3222,7 +3238,7 @@ const Car=(function(){
     own.light_tail=new THREE.MeshStandardMaterial({color:new THREE.Color(.3,.02,.02),roughness:.3,metalness:.3,emissive:lin(0xff2a2a),emissiveIntensity:1.6});
     own.light_brake=new THREE.MeshStandardMaterial({color:new THREE.Color(.2,.004,.006),roughness:.2,metalness:0,emissive:lin(0xff1430),emissiveIntensity:.3});
     if(env){own.paint.envMap=env;own.glassmtl.envMap=env;}
-    return {own,get(src){if(KITS[kid].rules)return ruled(kid,src,own,spec);if(own[src.name]){if(src.name==='light_tail'&&!own.light_tail.map){own.light_tail.map=src.map;own.light_tail.emissiveMap=src.map;}return own[src.name];}return shared(src);}};}
+    return {own,get(src){if(src===LITE_SRC)return LITE_MAT;if(KITS[kid].rules)return ruled(kid,src,own,spec);if(own[src.name]){if(src.name==='light_tail'&&!own.light_tail.map){own.light_tail.map=src.map;own.light_tail.emissiveMap=src.map;}return own[src.name];}return shared(src);}};}
   /* ---- one car from the model ---- */
   const padGeo=new THREE.CircleGeometry(.46,28),ringGeo=new THREE.TorusGeometry(.3,.014,6,40),rimGeo=new THREE.CircleGeometry(1,48),rimIdle=new THREE.MeshBasicMaterial({visible:false});
   function fillReal(job){const {g,spec,env,opt}=job,kid=kitId(spec),kit=kits[kid],EXHAUST=KITS[kid].exhaust,lodName=(Core.Q.tier==='low'||opt.lod==='lod1')&&kit.lods.lod1?'lod1':'lod0',L=kit.lods[lodName],M=materialsFor(spec,env,kid);
@@ -3236,13 +3252,13 @@ const Car=(function(){
     const put=(parent,list)=>{const out=[];for(const src of list){const mat=M.get(src.material),m=new THREE.Mesh(src.geometry,mat);if(opt.layer!=null)m.layers.set(opt.layer);      /* opt.layer: draw this car on one render layer only (rivals: not in the reflection cube) */
       if(mat.transparent){m.renderOrder=mat===M.own.glassmtl?2:3;}else if(!mat.isMeshBasicMaterial)m.castShadow=true;
       parent.add(m);out.push(m);}return out;};
-    g.userData.bodyMeshes=put(body,L.body);g.userData.body=body;g.userData.kid=kid;g.userData.eye=EYES[kid]||null;g.userData.glassMat=M.own.glassmtl;g.userData.lodRef=L;g.userData.layer=opt.layer;
+    const LT=opt.lite&&KITS[kid].rules?liteOf(L,kid):null;g.userData.bodyMeshes=put(body,LT?LT.body:L.body);g.userData.body=body;g.userData.kid=kid;g.userData.eye=EYES[kid]||null;g.userData.glassMat=M.own.glassmtl;g.userData.lodRef=L;g.userData.layer=opt.layer;
     const glow=new THREE.MeshBasicMaterial({color:hdr(spec.accent,2.4),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false});
     const ringM=new THREE.MeshBasicMaterial({color:hdr(spec.accent,3.2),transparent:true,opacity:0,depthWrite:false,fog:false});
     const wheels=[];
     for(const key of ['fl','fr','rl','rr']){const w=L.wheels[key];if(!w)continue;const side=w.pos.x>=0?1:-1;
       const hub=new THREE.Group(),steer=new THREE.Group(),spin=new THREE.Group();hub.position.copy(w.pos);root.add(hub);hub.add(steer);steer.add(spin);
-      const stock=put(spin,w.meshes),cal=L.calipers[key]?put(steer,L.calipers[key].meshes):[];
+      const stock=put(spin,LT?LT.wheels[key]:w.meshes),cal=L.calipers[key]?put(steer,L.calipers[key].meshes):[];
       if(opt.layer!=null)hub.traverse(o=>{o.castShadow=false;});(g.userData.hubs||(g.userData.hubs=[])).push(hub);      // a rival's wheels cast no shadow of their own (the body's covers them), and the game hides them on far-off cars
       /* A wheel item is a real rim now (2026-12-03; it was a picture on a disc stuck to the outside of the car's own wheel, which the player called lazy).
          Each of the wheel's own meshes gets a twin with everything inside the rim's radius cut away: the tyre alone. With a wheel item fitted the twins are
@@ -3561,13 +3577,25 @@ const player={g:null,s:0,x:0,y:0,v:0,psi:0,th:0,lap:0,boost:.3,rings:0,hitT:0,do
 const playerCars=CARS.map(c=>{const g=buildCar(c,cubeRT.texture,{lod:'lod0',legacyScale:1.1});g.visible=false;scene.add(g);return g;});
 const glowLight=new THREE.PointLight(0xff4fa3,3,60,1.6);scene.add(glowLight);      // hover glow under the player (off while the tyres are on the road)
 const headLight=new THREE.SpotLight(0xfff0e0,2.6,170,.46,.8,1.2);scene.add(headLight,headLight.target);
-/* nine rivals: ten cars on the grid with the player. [paint, accent, car (index in CARS), skill]. Each also carries, per race: spec (its stats with
-   that race's random parts), parts, boost (0-1, filled by pads and rings like the player's), boosting. */
-const RIVAL_NAMES=['TEAL','GOLD','CRIMSON','LIME','SILVER','PINK','ONYX','COBALT','AMBER'],RIVAL_DOTS=['#19c8c2','#ffc531','#ff3350','#8be04a','#c9ced6','#ff6fb0','#6b6f7a','#3a6cff','#ff8a2a'];
-const rivals=[[0x0e8f96,0xfff06a,'kaze',.98],[0xe0a21c,0xff5030,'rosso',1.0],[0xc81e34,0x6ff3ff,'toro',1.045],[0x5fae1e,0xff4fa3,'raijin',.99],[0xb9bec6,0xff7a3c,'mirai',1.025],
-  [0xff5fa8,0x6ff3ff,'cuneo',1.01],[0x16161a,0x39ff9a,'destrier',.97],[0x1a46d0,0xffd21f,'oni',1.035],[0xf07a18,0x39ff9a,'kaiser',1.015]].map((r,i)=>{r[2]=CARS.findIndex(c=>c.id===r[2]);      /* by id: the roster is sorted by price */
-  const g=buildCar(Object.assign({},CARS[r[2]],{paint:r[0],accent:r[1]}),undefined,{lod:'lod1',legacyScale:1.1,layer:Core.MAIN_LAYER});scene.add(g);      // nine rivals are ~270 draws: they stay out of the reflection cube, like the traffic
-  return {g,s:0,x:0,y:0,v:0,lap:0,skill:r[3],lane:LANES[i%5],phase:i*2.1,name:RIVAL_NAMES[i],car:CARS[r[2]].name,spec:{top:1,acc:1,hand:1,nitro:1,grip:1,mag:1},parts:{},boost:.3,boosting:false,useAt:.6,sp:0,bumpT:0,shove:0};});
+/* rivals. An ordinary race has nine (ten cars on the grid with the player). RIVAL_POOL is forty-nine: the nine regulars, then forty more who only turn out for the
+   Altitude Cup (2026-12-06, the player: "I'd like if for the final, I was actually going against 50 and then 30 and then etc"). Each: [paint, accent, car id, skill].
+   The forty are made from a fixed seed: a colour, a car from anywhere in the roster, and a skill that rises with the price of the car and runs from below the
+   regulars' to a little above, so that when a cup round knocks out the slowest, the ones left are the quick ones in the dear cars. A rival's car is only built the
+   first time it is on a grid (setField). `rivals` is the field of the race in hand, always: everything else just walks that list.
+   Each also carries, per race: spec (its stats with that race's random parts), parts, boost (0-1, filled by pads and rings like the player's), boosting. */
+const RIVAL_NAMES=['TEAL','GOLD','CRIMSON','LIME','SILVER','PINK','ONYX','COBALT','AMBER','JADE','RUST','IVORY','MINT','CORAL','SLATE','PLUM','SAND','NAVY','OLIVE','ROSE','STEEL','INDIGO','BRONZE','FROST','EMBER','LILAC','MOSS','PEARL','TOPAZ','RAVEN','AZURE','MAROON','CITRUS','CHALK','COPPER','ORCHID','GRAPHITE','SKY','CHERRY','PINE','QUARTZ','FLAME','GLACIER','VIOLET','TAN','SCARLET','CYAN','MAGENTA','GHOST'];
+const RIVAL_DOTS=['#19c8c2','#ffc531','#ff3350','#8be04a','#c9ced6','#ff6fb0','#6b6f7a','#3a6cff','#ff8a2a'];
+const RIVAL_DEF=[[0x0e8f96,0xfff06a,'kaze',.98],[0xe0a21c,0xff5030,'rosso',1.0],[0xc81e34,0x6ff3ff,'toro',1.045],[0x5fae1e,0xff4fa3,'raijin',.99],[0xb9bec6,0xff7a3c,'mirai',1.025],
+  [0xff5fa8,0x6ff3ff,'cuneo',1.01],[0x16161a,0x39ff9a,'destrier',.97],[0x1a46d0,0xffd21f,'oni',1.035],[0xf07a18,0x39ff9a,'kaiser',1.015]];
+const RIVAL_POOL=RIVAL_NAMES.map((name,i)=>{let d=RIVAL_DEF[i],ci,dot=RIVAL_DOTS[i];
+  if(d)ci=CARS.findIndex(c=>c.id===d[2]);      /* by id: the roster is sorted by price */
+  else{const rg=Core.rng('rival-'+i),col=new THREE.Color().setHSL(rg(),.55+.4*rg(),.28+.3*rg()),acc=new THREE.Color().setHSL(rg(),1,.6);ci=Math.floor(rg()*CARS.length);
+    d=[col.getHex(),acc.getHex(),CARS[ci].id,+(.95+.085*ci/(CARS.length-1)+(rg()-.5)*.03).toFixed(3)];dot='#'+col.getHexString();}
+  return {g:null,ci,def:d,dot,s:0,x:0,y:0,v:0,lap:0,skill:d[3],lane:LANES[i%5],phase:i*2.1,name,car:CARS[ci].name,spec:{top:1,acc:1,hand:1,nitro:1,grip:1,mag:1},parts:{},boost:.3,boosting:false,useAt:.6,sp:0,bumpT:0,shove:0};});
+function rivalBuild(r){if(r.g)return r.g;r.g=buildCar(Object.assign({},CARS[r.ci],{paint:r.def[0],accent:r.def[1]}),undefined,{lod:'lod1',legacyScale:1.1,layer:Core.MAIN_LAYER,lite:RIVAL_POOL.indexOf(r)>=9});r.g.visible=false;scene.add(r.g);return r.g;}      // a rival is ~30 draws: they stay out of the reflection cube, like the traffic
+const rivals=RIVAL_POOL.slice(0,9);rivals.forEach(r=>{rivalBuild(r).visible=true;});
+/* put these members of the pool on the grid (their places in RIVAL_POOL) and take everyone else off the road */
+function setField(ids){for(const r of RIVAL_POOL)if(r.g)r.g.visible=false;rivals.length=0;for(const i of ids){const r=RIVAL_POOL[i];if(!r)continue;rivalBuild(r).visible=true;rivals.push(r);}}
 // speed streaks, fixed to the camera
 const STREAKS=90,stPos=new Float32Array(STREAKS*6),stSeed=[];
 for(let i=0;i<STREAKS;i++){const a=rnd()*6.283,r=5+rnd()*26;stSeed.push({x:Math.cos(a)*r,y:Math.sin(a)*r*.7,z:-rnd()*160});}
@@ -6319,10 +6347,16 @@ function pick(d){carArm=null;sel=(sel+d+CARS.length)%CARS.length;blip(440,.06,'s
 function startRace(){
   const ci=CARS.findIndex(c=>c.id===save.car);setHiCar(ci);player.spec=tuned(CARS[ci]);playerCars.forEach((g,i)=>g.visible=i===ci);player.g=playerCars[ci];
   RACE_PAY=carPay(CARS[ci]);RACE_HARD=carHard(CARS[ci]);
-  {const T=tourLive();tourRace=null;if(T&&T.car===CARS[ci].id&&MAP_ID===T.maps[T.round]){tourRace=T;T.racing=true;store();RACE_HARD+=TOUR_HARD[T.round];}
-    const ch=$('tourChip');if(ch){ch.hidden=!tourRace;if(tourRace){const R=TOUR[T.round];ch.textContent='Cup · '+R.name+' · '+(T.round<3?'top '+R.need+' go through':'win it');}}}
+  {const T=tourLive();tourRace=null;if(T&&T.car===CARS[ci].id&&MAP_ID===T.maps[T.round]){tourRace=T;T.racing=true;if(!Array.isArray(T.field)||T.field.length!==TOUR[T.round].left-1)T.field=RIVAL_POOL.map((r,k)=>k).sort((a,b)=>RIVAL_POOL[b].skill-RIVAL_POOL[a].skill).slice(0,TOUR[T.round].left-1);store();RACE_HARD+=TOUR_HARD[T.round];}
+    const ch=$('tourChip');if(ch){ch.hidden=!tourRace;if(tourRace){const R=TOUR[T.round];ch.textContent='Cup · '+R.name+' · '+(T.round<3?'top '+R.need+' of '+R.left+' go through':'win it');}}}
   Object.assign(player,{s:8,x:-5.2,y:0,v:0,psi:0,th:0,lap:0,boost:.3,rings:0,hitT:0,done:false,yaw:0,beta:0,drift:0,driftT:0,chain:0,hold:0,sPrev:false,draft:0,towT:0,near:0,bumps:0,kick:0,slide:0,stv:0,hitW:0,pads:0,crash:0});ghostBuild(player.g);ghRec=[];ghNext=0;ghrRec=[];ghrNext=0;ghI=0;
-  rivals.forEach((r,i)=>Object.assign(r,{s:20+i*10,x:LANES[[3,1,4,0,2][i%5]],y:0,v:0,lap:0,lane:LANES[[3,1,4,0,2][i%5]]}));tuneRivals();      // ten on the grid, the player at the back
+  /* the field: the nine regulars, or in a cup round everyone still in it. Nine line up one behind the other as they always have; a bigger field forms rows of five
+     over the same 90 m, the quickest at the front, so the player starts at the back of all of them */
+  {const want=tourRace?tourRace.field:[0,1,2,3,4,5,6,7,8];if(want.length!==rivals.length||want.some((q,k)=>RIVAL_POOL[q]!==rivals[k])){setField(want);dressRivals();}
+    const n=rivals.length,LN=[3,1,4,0,2];
+    if(n<=9)rivals.forEach((r,i)=>Object.assign(r,{s:20+i*10,x:LANES[LN[i%5]],y:0,v:0,lap:0,lane:LANES[LN[i%5]]}));
+    else{const rows=Math.ceil(n/5),gap=clamp(92/Math.max(1,rows-1),9.4,24);rivals.slice().sort((a,b)=>a.skill-b.skill).forEach((r,k)=>Object.assign(r,{s:20+Math.floor(k/5)*gap,x:LANES[LN[k%5]],y:0,v:0,lap:0,lane:LANES[LN[k%5]]}));}}
+  tuneRivals();
   resetRings();resetTraffic();raceT=0;lapT=0;lapBest=0;countT=COUNT_LEN+INTRO_LEN;introShot=-1;camBlend=0;finishInfo=null;slowT=0;slowCd=0;TS=1;cineK=0;
   {$('hud').classList.remove('hudIn');$('hud').classList.add('intro');introOn=true;}
   state='count';show('hud');Post.view(scene,camera);Hooks.run('raceStart');$('lapBest').textContent=save[BEST_KEY]?'Best lap '+fmt(save[BEST_KEY]):'';}
@@ -6332,7 +6366,7 @@ function startRace(){
 function tuneRivals(){save.races=(save.races|0)+1;const rng=Core.rng('rivals-'+MAP_ID+'-'+save.races);
   /* on a premium map the draw is shifted up by .11 a step: fewer empty slots, more Race and Prototype parts, and on the hardest maps a few Mythic and Altitude ones */
   rivals.forEach(r=>{const sp={top:1,acc:1,hand:1,nitro:1,tank:1,intake:1,grip:1,mag:1,road:1},parts={};
-    for(const st in PSTAT){const q=rng()+RACE_HARD*.11,tier=q<.4?-1:q<.7?0:q<.88?1:q<.97?2:q<1.12?3:q<1.26?4:5;if(tier<0)continue;const it=ITEM(st+tier);if(!it)continue;parts[st]=it;sp[st]=1+it.bonus*(st==='top'||st==='acc'||st==='road'?.6:1);}
+    for(const st in PSTAT){const q=rng()+RACE_HARD*.11+(tourRace?TOUR_PARTS[tourRace.round]:0),tier=q<.4?-1:q<.7?0:q<.88?1:q<.97?2:q<1.12?3:q<1.26?4:5;if(tier<0)continue;const it=ITEM(st+tier);if(!it)continue;parts[st]=it;sp[st]=1+it.bonus*(st==='top'||st==='acc'||st==='road'?.6:1);}
     Object.assign(r,{spec:sp,parts,boost:.3,boosting:false,useAt:(.45+rng()*.45)*sp.tank,sp:0,bumpT:0,shove:0});});
   dressRivals(rng);}
 /* a ring is worth 4 CR times the track's multiplier, but never more than x5: on the x8 and x12 maps the money is in where you finish, not in rings
@@ -6351,9 +6385,9 @@ function finish(){player.done=true;const place=1+rivals.filter(r=>r.lap*L+r.s>pl
   finishInfo={place,prize,bonus,nearPay,cleanPay,crashes,venue};if($('resMap'))$('resMap').textContent=(TR?'Altitude Cup · '+TR.R.name+' · ':'')+MAP.name+' · '+LAPS+' laps';state='results';show('results');
   {const a=$('btnAgain'),t=$('btnTracks');a.hidden=!!TR&&!TR.through;a.textContent=TR?'Next round ▸':'Race again';t.hidden=!!TR;$('btnBack').textContent=TR&&!TR.through?'Continue':'Locker room';}
   $('resHead').textContent=(ORDINAL[place-1]||place+'th')+' place';
-  {const me=player.lap*L+player.s,rows=rivals.map((r,i)=>({n:r.name,car:r.car,d:r.lap*L+r.s,col:RIVAL_DOTS[i],parts:r.parts})).concat([{n:'YOU',car:player.spec.name,d:me+.5,me:true,col:'#ff4fa3',parts:Object.fromEntries(Object.keys(PSTAT).map(st=>[st,(save.fit[player.spec.id]||{})[st]&&ITEM(save.fit[player.spec.id][st])]).filter(q=>q[1]))}]).sort((a,b)=>b.d-a.d);
-    if($('resStand'))$('resStand').innerHTML=rows.map((q,k)=>`<span class="pl">${k+1}</span><span class="nm${q.me?' me':''}"><i style="background:${q.col}"></i>${q.n}<small>${q.car}</small></span><span class="up">${Object.keys(PSTAT).map(st=>q.parts[st]?`<img src="${partIcon(st,q.parts[st].rar)}" alt="" title="${q.parts[st].name}">`:'').join('')||'<small>no parts</small>'}</span>`).join('');}
-  $('resRows').innerHTML=`<span>Race time${newRace?' · your best race here':GHR?' · best '+fmt(GHR.t):''}</span><b>${fmt(raceT)}</b><span>Best lap${newBest?' · new record':''}</span><b>${lapBest?fmt(lapBest):'–'}</b>${TR?`<span>${TR.champ?'Cup winner · you beat all fifty':TR.through?'Through · '+TOUR[TR.i+1].left+' of '+TR.R.left+' cars go on':TR.i<3?'Out · only the top '+TR.R.need+' went through':'Final · '+(ORDINAL[place-1]||place+'th')}</span><b>+${TR.won.toLocaleString()} CR</b><span>Cup winnings so far</span><b>${TR.T.bank.toLocaleString()} CR</b>`:`<span>Finish prize${RACE_PAY>1?' · your car pays ×'+RACE_PAY:''}</span><b>+${prize.toLocaleString()} CR</b>`}<span>Rings · ${player.rings} × ${RING_PAY}</span><b>+${bonus} CR</b><span>Near misses · ${nears} × ${NEAR_PAY}</span><b>+${nearPay.toLocaleString()} CR</b><span>${crashes===0?'Clean race · no crashes':crashes<=2?'Nearly clean · '+crashes+(crashes>1?' crashes':' crash'):'Crashes · '+crashes}</span><b>+${cleanPay.toLocaleString()} CR</b>${venue?`<span>Venue licences · +${Math.round((venueK()-1)*100)}%</span><b>+${venue.toLocaleString()} CR</b>`:''}<span>Credits</span><b>${save.credits.toLocaleString()} CR</b>`;
+  {const me=player.lap*L+player.s,rows=rivals.map((r,i)=>({n:r.name,car:r.car,d:r.lap*L+r.s,col:r.dot,parts:r.parts})).concat([{n:'YOU',car:player.spec.name,d:me+.5,me:true,col:'#ff4fa3',parts:Object.fromEntries(Object.keys(PSTAT).map(st=>[st,(save.fit[player.spec.id]||{})[st]&&ITEM(save.fit[player.spec.id][st])]).filter(q=>q[1]))}]).sort((a,b)=>b.d-a.d);
+    const cut=TR&&TR.i<3?TR.R.need:99;if($('resStand'))$('resStand').innerHTML=rows.map((q,k)=>`<span class="pl${k>=cut?' out':''}">${k+1}</span><span class="nm${q.me?' me':''}${k>=cut?' out':''}"><i style="background:${q.col}"></i>${q.n}<small>${q.car}</small></span><span class="up">${Object.keys(PSTAT).map(st=>q.parts[st]?`<img src="${partIcon(st,q.parts[st].rar)}" alt="" title="${q.parts[st].name}">`:'').join('')||'<small>no parts</small>'}</span>`).join('');}
+  $('resRows').innerHTML=`<span>Race time${newRace?' · your best race here':GHR?' · best '+fmt(GHR.t):''}</span><b>${fmt(raceT)}</b><span>Best lap${newBest?' · new record':''}</span><b>${lapBest?fmt(lapBest):'–'}</b>${TR?`<span>${TR.champ?'Cup winner · you beat all fifty':TR.through?'Through · '+TOUR[TR.i+1].left+' of '+TR.R.left+' cars go on':TR.i<3?'Out · only the top '+TR.R.need+' of '+TR.R.left+' went through':'Final · '+(ORDINAL[place-1]||place+'th')}</span><b>+${TR.won.toLocaleString()} CR</b><span>Cup winnings so far</span><b>${TR.T.bank.toLocaleString()} CR</b>`:`<span>Finish prize${RACE_PAY>1?' · your car pays ×'+RACE_PAY:''}</span><b>+${prize.toLocaleString()} CR</b>`}<span>Rings · ${player.rings} × ${RING_PAY}</span><b>+${bonus} CR</b><span>Near misses · ${nears} × ${NEAR_PAY}</span><b>+${nearPay.toLocaleString()} CR</b><span>${crashes===0?'Clean race · no crashes':crashes<=2?'Nearly clean · '+crashes+(crashes>1?' crashes':' crash'):'Crashes · '+crashes}</span><b>+${cleanPay.toLocaleString()} CR</b>${venue?`<span>Venue licences · +${Math.round((venueK()-1)*100)}%</span><b>+${venue.toLocaleString()} CR</b>`:''}<span>Credits</span><b>${save.credits.toLocaleString()} CR</b>`;
   blip(523,.2,'triangle');setTimeout(()=>blip(784,.4,'triangle'),180);}
 /* ---- the Altitude Cup (2026-12-06) ----
    The player: "add a tournament option so starts with 50 cars and then slowly through games, the best remains and you get more and more credits until final which is
@@ -6363,18 +6397,25 @@ function finish(){player.done=true;const place=1+rivals.filter(r=>r.lap*L+r.s>pl
    podium. Entry costs two units. The field gets quicker every round (TOUR_HARD, added to the car's own class). The rounds are run on maps the player owns,
    picked at entry, the longest last. It is the same car all the way, there is no restart, and leaving a round (the pause menu, or closing the page) is going
    out. Prizes are paid as each round is won, so what has been won is never lost. The state is save.tour and survives the page reloads between maps. */
-const TOUR=[{name:'Round of 50',left:50,need:6,units:1},{name:'Round of 30',left:30,need:5,units:2},{name:'Semi-final',left:20,need:4,units:4},{name:'Final',left:10,need:1,units:15}],TOUR_HARD=[0,.7,1.4,2.2],TOUR_PODIUM={2:5,3:2};
+/* 2026-12-06, later the same day (the player: "the cup doesnt feel hard enough ... the cars and parts could be upgraded for the final ... I'd like if ... I was actually
+   going against 50 and then 30 and then etc"): every round is now raced against EVERYONE still in the cup: 49 rivals, then 29, 19 and 9 (RIVAL_POOL in
+   11-raceobjects.js). need = where you must finish, which is simply how many go on. The rivals that finish inside the cut are the ones on the next grid
+   (save.tour.field), so the field thins to the quickest drivers in the dearest cars. On top of that each round the whole field is quicker (TOUR_HARD, in steps of
+   2.7% pace) and is dealt better parts (TOUR_PARTS shifts the draw: by the final every slot is filled and most of it is Prototype grade or better). */
+const TOUR=[{name:'Round of 50',left:50,need:30,units:1},{name:'Round of 30',left:30,need:20,units:2},{name:'Semi-final',left:20,need:10,units:4},{name:'Final',left:10,need:1,units:15}],TOUR_HARD=[.3,1,1.8,2.8],TOUR_PARTS=[0,.12,.26,.45],TOUR_PODIUM={2:5,3:2};
 const tourLive=()=>save.tour&&save.tour.live?save.tour:null,tourUnit=c=>Math.round(PRIZES[0]*carPay(c)*venueK()/10)*10,tourFee=c=>2*PRIZES[0]*carPay(c);
 let tourRace=null,tourWait=false,tourArm=false;
 if(save.tour&&save.tour.live&&save.tour.racing)Object.assign(save.tour,{live:false,racing:false,out:save.tour.round,left:true});      /* the page was closed in the middle of a round */
 function tourResult(place){const T=tourRace,i=T.round,R=TOUR[i],unit=Math.round(PRIZES[0]*RACE_PAY*venueK()/10)*10;let won=0,through=false;T.racing=false;
-  if(i<TOUR.length-1){if(place<=R.need){won=R.units*unit;through=true;T.round++;}else{T.live=false;T.out=i;T.place=place;}}
+  if(i<TOUR.length-1){if(place<=R.need){won=R.units*unit;through=true;T.round++;
+      /* who else goes through: the rivals inside the cut, in the order they are running at the flag */
+      T.field=rivals.map(r=>({r,d:r.lap*L+r.s})).sort((a,b)=>b.d-a.d).filter((q,k)=>(k<place-1?k+1:k+2)<=R.need).map(q=>RIVAL_POOL.indexOf(q.r));}else{T.live=false;T.out=i;T.place=place;}}
   else{won=(place===1?R.units:TOUR_PODIUM[place]||0)*unit;T.live=false;T.place=place;if(place===1)T.champ=true;else T.out=i;}
   T.bank+=won;tourRace=null;return {i,R,won,through,champ:!!T.champ,T};}
 function tourMaps(){const own=MAP_IDS.filter(mapOwned),rest=own.filter(id=>id!==MAP_ID),pick=[];while(pick.length<TOUR.length-1&&rest.length)pick.push(rest.splice(Math.floor(Math.random()*rest.length),1)[0]);
   const len=id=>MAPS[id].km*MAPS[id].laps;pick.sort((a,b)=>len(a)-len(b));pick.unshift(own.includes(MAP_ID)?MAP_ID:own[0]);while(pick.length<TOUR.length)pick.push(pick[0]);return pick;}      /* round one is on the map that is already built */
 function tourEnter(maps){const c=CARS[sel];if(tourLive()||!save.owned.includes(c.id)||save.credits<tourFee(c))return false;save.credits-=tourFee(c);
-  save.tour={live:true,car:c.id,round:0,maps:maps||tourMaps(),bank:0,fee:tourFee(c),racing:false};store();blip(660,.12,'triangle',.1);blip(990,.3,'triangle',.1);tourGo();return true;}
+  save.tour={live:true,car:c.id,round:0,maps:maps||tourMaps(),bank:0,fee:tourFee(c),racing:false,field:RIVAL_POOL.map((r,k)=>k)};store();blip(660,.12,'triangle',.1);blip(990,.3,'triangle',.1);tourGo();return true;}
 function tourGo(){const T=tourLive();if(!T)return;sel=Math.max(0,CARS.findIndex(c=>c.id===T.car));save.car=T.car;store();const id=T.maps[T.round];
   if(id!==MAP_ID){tourPaint('Loading '+MAPS[id].name+'…');$('tourSheet').hidden=false;setMap(id,true);return;}
   $('tourSheet').hidden=true;if(Core.Loader.finished)startRace();else{tourWait=true;tourPaint('Building the city…');$('tourSheet').hidden=false;}}
@@ -6382,13 +6423,15 @@ function tourPaint(msg){const T=save.tour,c=T?CARS.find(q=>q.id===T.car)||CARS[s
   const ladder=at=>'<div class="tourLadder">'+TOUR.map((R,i)=>`<span class="${at===i?'on':at>i?'done':''}">${R.name}</span><span>${R.left} cars</span><span>${i<3?'top '+R.need+' go through':'win it'}</span><b>${cr(R.units*unit)}</b>`).join('')+'</div>';
   if(msg){B.innerHTML='<p>'+msg+'</p>';go.hidden=alt.hidden=true;return;}
   go.hidden=false;alt.hidden=true;
-  if(T&&T.live){const R=TOUR[T.round];B.innerHTML=`<p><b>${R.name}</b> on ${MAPS[T.maps[T.round]].name}. ${R.left} cars are left${T.round<3?'; finish in the top '+R.need+' of your ten to go through':'; win it for the cup'}. You are driving the ${c.name} and have won ${cr(T.bank)} so far.</p>`+ladder(T.round)+'<p class="fine">No restarts. Leaving a round counts as going out; what you have won is yours either way.</p>';
+  if(T&&T.live){const R=TOUR[T.round];B.innerHTML=`<p><b>${R.name}</b> on ${MAPS[T.maps[T.round]].name}. You race all ${R.left-1} of the others${T.round<3?'; finish in the top '+R.need+' to go through':'; win it for the cup'}. You are driving the ${c.name} and have won ${cr(T.bank)} so far.</p>`+ladder(T.round)+'<p class="fine">No restarts. Leaving a round counts as going out; what you have won is yours either way.</p>';
     go.textContent='Race ▸';go.disabled=false;alt.hidden=false;alt.textContent='Withdraw';}
   else if(T){B.innerHTML=`<p>${T.champ?'<b>Champion.</b> You beat forty-nine cars to the Altitude Cup.':T.left?'You left the '+TOUR[T.out].name+' and went out of the cup.':T.out==='w'?'You withdrew from the cup.':'Knocked out in the <b>'+TOUR[T.out].name+'</b>'+(T.place?', '+ORDINAL[T.place-1]:'')+'.'} Cup winnings: <b>${cr(T.bank)}</b> for an entry of ${cr(T.fee)}.</p>`+ladder(T.champ?9:T.out==='w'?T.round:T.out);
     go.textContent='Done';go.disabled=false;}
-  else{const own=save.owned.includes(c.id),fee=tourFee(c);B.innerHTML='<p>Fifty cars, four races, ten to a race. Finish high enough and you go through; miss the cut and you are out. Each round pays more than the last, and the final pays more than anything else in the game.</p>'+ladder(-1)+`<p class="fine">Prizes shown are for the ${c.name} (prize money ×${carPay(c)}${venueK()>1?', venue licences +'+Math.round((venueK()-1)*100)+'%':''}). The field gets quicker every round. Races are on maps you own. No restarts, and leaving a round counts as going out; what you have won so far is yours either way.</p>`;
+  else{const own=save.owned.includes(c.id),fee=tourFee(c);B.innerHTML='<p>Fifty cars on one grid, and four races. After each, the slowest go home: thirty are left, then twenty, then ten for the final. Each round pays more than the last, and the final pays more than anything else in the game.</p>'+ladder(-1)+`<p class="fine">Prizes shown are for the ${c.name} (prize money ×${carPay(c)}${venueK()>1?', venue licences +'+Math.round((venueK()-1)*100)+'%':''}). Only the quick ones survive, and every round they are quicker and carry better parts. Races are on maps you own. No restarts, and leaving a round counts as going out; what you have won so far is yours either way.</p>`;
     go.textContent=!own?'Unlock this car first':save.credits<fee?'Entry '+cr(fee)+' · you have '+cr(save.credits):'Enter · '+cr(fee);go.disabled=!own||save.credits<fee;}}
-function tourShow(){if(state!=='garage')return;tourPaint();$('tourSheet').hidden=false;}
+/* the forty extra cars are built a few at a time while the cup's sheet is open, so that none of them is still arriving when the fly-over starts */
+let rivalWarmI=9;function rivalWarm(){if(rivalWarmI>=RIVAL_POOL.length)return;for(let k=0;k<3&&rivalWarmI<RIVAL_POOL.length;k++)rivalBuild(RIVAL_POOL[rivalWarmI++]);setTimeout(rivalWarm,60);}
+function tourShow(){if(state!=='garage')return;tourPaint();$('tourSheet').hidden=false;rivalWarm();}
 function tourClose(){$('tourSheet').hidden=true;tourArm=false;}
 function tourMain(){const T=save.tour;if(T&&T.live)tourGo();else if(T){save.tour=null;store();tourClose();refreshGarage();}else tourEnter();}
 function tourAlt(){const T=tourLive();if(!T)return;if(!tourArm){tourArm=true;$('tourAlt').textContent='Press again to withdraw';return;}T.live=false;T.out='w';store();tourPaint();refreshGarage();}
@@ -6602,7 +6645,11 @@ function drawWorld(dt,t){
   glowLight.position.copy(p.g.position);glowLight.position.y-=.4;{const uc=p.g.userData.glowCol;if(uc)glowLight.color.copy(uc);else glowLight.color.set(p.spec.accent);glowLight.intensity=p.g.userData.wheeled?Math.max(uc?.9:0,3*ss(.1,.6,a)):3;}
   if(p.g.userData.update){carSt.v=p.v;carSt.psi=a<.25?p.stv:p.psi;carSt.air=a;carSt.brake=!!(keys.s&&a<.3&&state==='race');p.g.userData.update(dt,carSt);}
   if(p.bst&&a<.5&&state==='race'&&p.g.userData.wheeled)p.g.userData.flames.forEach(f=>{const q=(.2+Math.sin(t*57)*.05+Math.sin(t*23)*.03)*(1-a*2);f.visible=true;f.scale.set(.55*FK.wid,Math.max(f.scale.y,q*FK.len),.55*FK.wid);});      /* on the road the exhaust spits a small flame while the boost is held (2026-12-05) */
-  rivals.forEach(r=>{const far=Math.abs(wdiff(r.s,p.s));r.g.visible=far<1400;if(!r.g.visible)return;if(r.g.userData.hubs){const w=far<260;for(const h of r.g.userData.hubs)h.visible=w;}      /* further off than that a car is a couple of pixels: not worth its 30 draws */
+  /* a cup field of up to 49 (2026-12-06) is three times the draws of a normal race, most of them wheels: in a big field a car's wheels are only drawn within 70 m of the
+     CAMERA (the grid fly-over passes every car in turn), and the car itself within 400 m of it */
+  const bigF=rivals.length>12;
+  rivals.forEach(r=>{const far=Math.abs(wdiff(r.s,p.s));const d2=bigF?r.g.position.distanceToSquared(camera.position):0;r.g.visible=bigF?far<700&&d2<160000:far<1400;if(!r.g.visible)return;if(r.g.userData.hubs){const w=bigF?d2<4900:far<260;for(const h of r.g.userData.hubs)h.visible=w;}
+    {const U=r.g.userData,sh=!bigF||d2<2500;if(U.shOn!==sh&&U.kid){if(!U.shM){U.shM=[];r.g.traverse(o=>{if(o.isMesh&&o.castShadow)U.shM.push(o);});}if(U.shM.length){for(const o of U.shM)o.castShadow=sh;U.shOn=sh;}}}      /* and it only throws a shadow within 50 m */      /* further off than that a car is a couple of pixels: not worth its 30 draws */
     const ra=place(r.g,r.s,r.x,r.y,0,0,0),k=ra*r.v/V_AIR*(r.boosting?1.5:1);r.g.userData.flames.forEach(f=>{f.visible=k>.03;f.scale.set(1,.01+k*3.6,1);});r.g.userData.fans.forEach(f=>f.rotation.y+=dt*(20+r.v*.3));r.g.userData.shadow.material.opacity=.85*(1-ss(.05,.4,ra));
     if(r.g.userData.update){carSt.v=r.v;carSt.psi=0;carSt.air=ra;carSt.brake=false;r.g.userData.update(dt,carSt);}});
   ghostDraw();
@@ -6627,26 +6674,29 @@ function drawWorld(dt,t){
   const far=camMode===1?1:0,cd=lerp(7.9,14,a)*(1+.62*far),chh=lerp(2.25,4.2,a)*(1+.7*far);
   frame(p.s-cd,F3);pB.copy(F3.p).addScaledVector(F3.r,p.x*.92).addScaledVector(UP,p.y*.93+chh);
   frame(p.s+lerp(28,48,a),F2);tgt.copy(F2.p).addScaledVector(F2.r,p.x*.72).addScaledVector(UP,p.y*.8+1.2);tmpM.lookAt(pB,tgt,UP);qB.setFromRotationMatrix(tmpM);
-  /* the pull-out (2026-12-05, "make it more cohesive"): ONE move from the end of the pan through the racers to the chase view, carried across the last intro shot and the whole
-     countdown. The camera circles the car's right side from ahead of it to behind it, rising and swinging a little wide in the middle, on a single ease, so nothing stops and restarts
-     at the 3-2-1. Over the last part it settles onto the chase camera's own place and aim. */
-  const INTRO_T2=5.1,outArc=()=>{const D=INTRO_LEN-INTRO_T2+COUNT_LEN-.45,w=ss(0,D,COUNT_LEN+INTRO_LEN-INTRO_T2-countT),a0=Math.atan2(2.7,9.5),r0=Math.hypot(2.7,9.5),sw=Math.sin(Math.PI*w);
-    const ang=lerp(a0,Math.PI,w),rad=lerp(r0,cd,w)+3.2*sw,h=lerp(.95,chh,w)+1.5*sw;frame(p.s+Math.cos(ang)*rad,F2);pA.copy(F2.p).addScaledVector(F2.r,p.x+Math.sin(ang)*rad).addScaledVector(UP,h);
-    tgt.copy(p.g.position);tgt.y+=.3;tmpM.lookAt(pA,tgt,UP);qA.setFromRotationMatrix(tmpM);pB.lerpVectors(pA,pB,ss(.72,1,w));qA.slerp(qB,ss(.5,1,w));qB.copy(qA);};
-  if(state==='count'&&countT>COUNT_LEN){      /* the intro, second version (2026-12-05: no words, no ground cut away, a close-up along the car): down from above the grid; then close along the
-       player's car from the right door forward to the right headlight; then out and up from the headlight to where the countdown's own move begins. Heights are measured from the road under
-       the camera and the near plane comes in to .12 m (step sets it), so the road is never cut open in front of a low camera. */
-    /* third order (2026-12-05, the player: "after the car pan, then a pan through the racers and then to my car"): 0 = the close-up along the player's car, door to right headlight;
-       1 = low down the grid from the front row to the back, between the lanes, the rivals passing on both sides, arriving at the player's car; 2 = up and out to the countdown's start. */
-    const T1=2.4,T2=INTRO_T2,e=INTRO_LEN-(countT-COUNT_LEN),sh=e<T1?0:e<T2?1:2;frame(p.s,F);const dm=p.g.userData.dims||{nose:2.6},ns=clamp(dm.nose||2.6,1.8,3.2);
-    if(sh!==introShot){introShot=sh;sfxIntro(sh);}
-    const road=(v,s,x,h)=>{frame(s,F2);v.copy(F2.p).addScaledVector(F2.r,x).addScaledVector(UP,h);return v;};
-    const es=p.s+9.5,ex=p.x+2.7,eh=.95;      // where the pan through the racers ends: ahead of the player's car, a little to its right, looking at it
-    if(sh===0){const u=ss(0,1,e/T1);road(pA,lerp(p.s-.5,p.s+ns+1.5,u),p.x+lerp(3.1,2.0,u),lerp(.85,.62,u));road(tgt,lerp(p.s+.9,p.s+ns-.2,u),p.x+lerp(.9,.62,u),lerp(.72,.62,u));introFov=lerp(33,34,u);}
-    else if(sh===1){const u=(e-T1)/(T2-T1),q=u*(1.5-.5*u),sc=lerp(p.s+118,es,q),k=ss(.62,1,u);road(pA,sc,lerp(2.6,ex,k),lerp(1.15,eh,k));
-      road(tgt,sc-16,lerp(1.2,p.x,ss(.3,.9,u)),.8);tgt.lerp(tmpV.copy(p.g.position),ss(.7,1,u));introFov=lerp(40,44,u);}
-    if(sh<2){pB.copy(pA);tmpM.lookAt(pB,tgt,UP);qB.setFromRotationMatrix(tmpM);}else{introFov=46;outArc();}}
-  else if(state==='count')outArc();
+  /* the start sequence, fourth version (2026-12-06, the player: "improve the beginning animation so it doesnt have staggered movements"). It used to be three shots: a
+     close-up that eased to a stop, a CUT to the front of the grid, a pan that slowed almost to a stop, and then a third move that started from rest. Now it is ONE
+     move on one curve from the first frame to the green light. The camera never stops, never cuts and never has to swing round, because it looks at the player's
+     car the whole way:
+       along the car from the door to the headlight - away up the grid between two lanes, the field going by on both sides - up over the front row -
+       back over everybody while the 3-2-1 runs - down the car's right side and into the driving view.
+     keys = [seconds, metres ahead of the car, metres across the road, metres above it]; the curve between them is a Catmull-Rom spline in time, so the speed is
+     continuous through every key. Heights are measured from the road under the camera and the near plane comes in to .12 m, so the road is never cut open.
+     Skipping the intro (Enter, Space, a tap) jumps to the 6.7 s mark: over the grid on the way back, from where the same move carries on. */
+  const introCam=()=>{const e=INTRO_LEN+COUNT_LEN-countT,D=INTRO_LEN+COUNT_LEN-.45,dm=p.g.userData.dims||{nose:2.6},ns=clamp(dm.nose||2.6,1.8,3.2);
+    let G=40;for(const r of rivals){const d=wdiff(r.s,p.s);if(d>G&&d<400)G=d;}
+    const gx=p.x+2.6,K=[[0,-.5,p.x+3.1,.85],[1.8,ns+1.5,p.x+2,.62],[2.6,ns+10,gx,1],[4.4,G*.62,gx,1.25],[5.3,G+1,gx*.6,2.6],[6,G+10,0,7.5],[7.3,G*.45,p.x+7,9],[8.05,17,p.x+6.2,4.4],[8.85,2.5,p.x+6.6,3.3],[D,-cd,p.x*.92,chh]];
+    const t=clamp(e,0,D);let k=0;while(k<K.length-2&&t>K[k+1][0])k++;const A=K[k],B=K[k+1],P0=K[Math.max(0,k-1)],P3=K[Math.min(K.length-1,k+2)],h=B[0]-A[0],u=(t-A[0])/h,u2=u*u,u3=u2*u;
+    const v=[0,0,0];for(let c=1;c<4;c++){const m0=(B[c]-P0[c])/(B[0]-P0[0])*h,m1=(P3[c]-A[c])/(P3[0]-A[0])*h;v[c-1]=(2*u3-3*u2+1)*A[c]+(u3-2*u2+u)*m0+(-2*u3+3*u2)*B[c]+(u3-u2)*m1;}
+    const road=(q,s2,x,hh)=>{frame(s2,F2);q.copy(F2.p).addScaledVector(F2.r,x).addScaledVector(UP,hh);return q;};
+    road(pA,p.s+v[0],v[1],Math.max(.5,v[2]));
+    /* what it looks at: a point that runs along the car's flank during the close-up, then the car itself */
+    const cu=clamp(e/1.8,0,1);road(tgt,lerp(p.s+.9,p.s+ns-.2,cu),p.x+lerp(.9,.62,cu),lerp(.72,.62,cu));tgt.lerp(tmpV.copy(p.g.position).addScaledVector(UP,.45),ss(1.8,3.4,e));
+    tmpM.lookAt(pA,tgt,UP);qA.setFromRotationMatrix(tmpM);
+    const sh=e<1.8?0:e<5.3?1:2;if(countT>COUNT_LEN){if(sh!==introShot){introShot=sh;sfxIntro(sh);}introFov=e<1.8?lerp(33,34,cu):lerp(34,46,ss(1.8,5,e));}
+    /* over the last second it settles onto the chase camera's own place and aim (pB, qB as set above) */
+    const w=ss(D-1.3,D,e);pB.lerpVectors(pA,pB,w);qA.slerp(qB,w);qB.copy(qA);};
+  if(state==='count'){frame(p.s,F);introCam();}
   const sk=p.v/V_AIR,tb=state==='count'?0:camBlend,m=1-tb;
   /* steering wheel and first person ride on the car itself: the eye looks where the car points and leans with it. camK blends from the chase camera,
      so the change of view (and the hand-over after the start sequence) is a move, not a cut.
@@ -6694,7 +6744,7 @@ function drawPane(){const w=pane.width,h=pane.height,sc=Math.min(w,h-16)*.86/MB.
     pc.strokeStyle=road?'#fff3f8':'#6ff3ff';pc.lineWidth=road?5:2;pc.setLineDash(road?[]:[5,4]);pc.stroke();}
   pc.setLineDash([]);
   const dot=(s,c,r)=>{const i=Math.floor(wrap(s)/DS)%N;pc.fillStyle=c;pc.beginPath();pc.arc(X(i),Y(i),r,0,6.3);pc.fill();};
-  rivals.forEach((r,i)=>dot(r.s,RIVAL_DOTS[i],4));dot(player.s,'#fff',6.5);dot(player.s,'#ff4fa3',4.5);
+  rivals.forEach(r=>dot(r.s,r.dot,rivals.length>12?2.6:4));dot(player.s,'#fff',6.5);dot(player.s,'#ff4fa3',4.5);
   pc.fillStyle='#e6bcd2';pc.font='10px '+FT;pc.fillText('2D MAP · '+MAP.name.toUpperCase(),8,h-8);}
 function drawHud(a){const p=player;$('speed').textContent=spdN(p.v);{const cap=p.spec.tank||1;$('boostFill').style.width=(p.boost/cap*100)+'%';if(drawHud.cap!==cap){drawHud.cap=cap;$('boostBar').style.setProperty('--tank',cap);$('boostBar').classList.toggle('big',cap>1.01);}}      /* a bigger fuel tank is a longer bar; the notch marks where the standard tank ends */
   
@@ -6946,6 +6996,8 @@ const DBG=(function(){
     intake(t){Car.setIntake(player.g,t);return t;},
     /** the cup: tour() = its state; tourEnter(maps) enters with the selected car (maps = four map ids, default as the game picks); tourForce(place) ends the race
         that is running with the player in that place */
+    /** where the camera is and which way it looks, this frame: [x,y,z, qx,qy,qz,qw] */
+    camPos(){return camera.position.toArray().concat(camera.quaternion.toArray());},
     tour(){return save.tour?JSON.parse(JSON.stringify(save.tour)):null;},tourEnter(maps){return tourEnter(maps);},tourGo(){tourGo();return state;},
     tourForce(place){rivals.forEach((r,i)=>{r.lap=i<place-1?LAPS+1:0;r.s=10;});player.lap=LAPS;player.s=20;finish();return {info:finishInfo,tour:save.tour&&JSON.parse(JSON.stringify(save.tour)),credits:save.credits};},
     /** show intake tier t (0-5, -1 = none) on locker-room car i without touching the save */
