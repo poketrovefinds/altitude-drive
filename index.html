@@ -459,28 +459,29 @@ button.cell.locked:hover .pic{filter:none}
 #mode.road{border-color:var(--pink);color:var(--ink);box-shadow:0 0 24px rgba(255,79,163,.45)}
 /* The speedometer (2026-12-06, after the player's own sketches): a quarter of a dial standing in the bottom right corner of the screen. The pivot is the corner itself;
    the scale is an arc from the bottom edge round to the right edge, with long and short ticks across it; the needle runs from the corner out past the scale and ends in
-   an open arrowhead; the speed is written inside in outlined figures; a solid bar runs along the bottom and up the right side. The boost is the second arc inside the
-   scale (the first sketch had one). Everything is drawn in a 200 x 200 box and sized by --dial. */
+   a point; the speed is written inside in outlined figures. The boost is the second arc inside the
+   scale (the first sketch had one). Everything is drawn in a 204 x 204 box (the pivot sits 14 in from the corner, so the hub is whole and the needle at rest is clear of the screen edge) and sized by --dial. */
 #speedo{--dial:clamp(11rem,22vw,18rem);position:absolute;right:0;bottom:0;width:var(--dial);height:var(--dial)}
 #dial{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible}
 #dial .dBack{fill:rgba(11,6,22,.66)}
 #dial .dUnder{fill:none;stroke:rgba(11,6,22,.7);stroke-width:7}   /* a dark line under the white scale, so it reads against a bright sky */
 #dial .dArc{fill:none;stroke:var(--ink);stroke-width:2.2}
 #dTicks2 line{stroke:var(--ink);stroke-width:2.2;stroke-linecap:round}#dTicks line.u{stroke:rgba(11,6,22,.7);stroke-width:6}
-#dial .dFrame{fill:var(--pink)}
 #dial .dBoostTrack{fill:none;stroke:rgba(255,255,255,.22);stroke-width:6}
 #boostArc{fill:none;stroke:var(--aqua);stroke-width:6;filter:drop-shadow(0 0 3px rgba(111,243,255,.7))}
 #boostMark{stroke:#fff;stroke-width:1.6}
-#needle{filter:drop-shadow(0 0 4px rgba(255,79,163,.9))}
-#needle path{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-#dial .dHub{fill:#fff}
+/* the needle (2026-12-06, the player: "no arrow instead a speedometer look", "get rid of the pink outline"): a tapered pointer in instrument orange, wide at the pivot and
+   running to a point just short of the scale, lit along one side, with a dark hub and a metal cap over the pivot. No glow, no pink, no frame bars. */
+#needle .nSh{fill:none;stroke:rgba(11,6,22,.75);stroke-width:2.6;stroke-linejoin:round}
+#needle .nBody{fill:#ff5a2c}#needle .nLight{fill:#ffa27a}
+#dial .dHub{fill:#150a22;stroke:rgba(255,243,248,.55);stroke-width:1.4}#dial .dCap{fill:#d9d2e0}
 /* outlined figures: the same number twice, one on top of the other. Underneath, the figures in white with a wide outline; on top, the figures in the dark of the panel
    with a narrower one. What shows is a white line round every figure. Done this way it looks the same whether the heavy display face or its light stand-in is in use. */
-#speed{position:absolute;right:11%;bottom:21%;font-family:var(--display);font-size:calc(var(--dial)*.185);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:.05em;color:var(--ink);-webkit-text-stroke:.085em var(--ink);transform:skewX(-9deg);transform-origin:100% 100%}
+#speed{position:absolute;right:14%;bottom:23%;font-family:var(--display);font-size:calc(var(--dial)*.185);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:.05em;color:var(--ink);-webkit-text-stroke:.085em var(--ink);transform:skewX(-9deg);transform-origin:100% 100%}
 #speed::after{content:attr(data-v);position:absolute;left:0;top:0;color:#150a22;-webkit-text-stroke:0 #150a22}
 #speed.d4{font-size:calc(var(--dial)*.148)}   /* four figures (the sky lanes) are set smaller so that they stay inside the scale */
 html.standin #speed{-webkit-text-stroke-width:.19em;letter-spacing:.17em;font-size:calc(var(--dial)*.168)}html.standin #speed::after{-webkit-text-stroke-width:.105em}html.standin #speed.d4{font-size:calc(var(--dial)*.132)}
-#speedUnit{position:absolute;right:11.5%;bottom:11.5%;font-size:calc(var(--dial)*.046);letter-spacing:.2em;color:var(--ink);font-weight:700}
+#speedUnit{position:absolute;right:14.5%;bottom:14%;font-size:calc(var(--dial)*.046);letter-spacing:.2em;color:var(--ink);font-weight:700}
 /* the ghost's line under the clock: which ghost it is (best lap or best race), its time, and how far ahead of or behind it you are right now */
 #ghostChip{display:inline-flex;align-items:center;gap:.6rem;margin-top:.45rem;padding:.3rem .65rem;background:rgba(10,4,20,.72);border-right:.18rem solid #8fd0e8;font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#bfe6f5;white-space:nowrap}
 #ghostChip b{font-size:1rem;letter-spacing:.02em;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right;color:var(--ink)}#ghostChip b.ahead{color:var(--aqua)}#ghostChip b.behind{color:#ff8fbf}#ghostChip b:empty{display:none}
@@ -633,17 +634,16 @@ html.standin #speed{-webkit-text-stroke-width:.19em;letter-spacing:.17em;font-si
   <div class="tr"><div class="label">Time</div><div class="big" id="time">0:00.0</div><div class="label" id="lapBest"></div><div id="ghostChip" hidden><span id="ghLabel"></span><b id="ghGap"></b></div><div id="tourChip" hidden></div></div>
   <div id="paneWrap"><canvas id="pane" width="230" height="200"></canvas></div>
   <div id="speedo">
-    <svg id="dial" viewBox="0 0 200 200" aria-hidden="true">
-      <path class="dBack" d="M190 190L18 190A172 172 0 0 1 190 18Z"/>
+    <svg id="dial" viewBox="0 0 204 204" aria-hidden="true">
+      <path class="dBack" d="M204 204L18 204L18 190A172 172 0 0 1 190 18L204 18Z"/>
       <path class="dBoostTrack" id="boostTrack" pathLength="100" d="M36 190A154 154 0 0 1 190 36"/>
       <path id="boostArc" pathLength="100" d="M36 190A154 154 0 0 1 190 36"/>
       <line id="boostMark" x1="0" y1="0" x2="0" y2="0"/>
       <path class="dUnder" d="M18 190A172 172 0 0 1 190 18"/><g id="dTicks"></g>
       <path class="dArc" d="M18 190A172 172 0 0 1 190 18"/>
       <g id="dTicks2"></g>
-      <rect class="dFrame" x="190" y="11" width="10" height="189"/><rect class="dFrame" x="11" y="190" width="189" height="10"/>
-      <g id="needle"><path d="M190 190L5 190M16 183.5L5 190L16 196.5"/></g>
-      <circle class="dHub" cx="190" cy="190" r="4.5"/>
+      <g id="needle"><path class="nSh" d="M192 185.2L26 189.3L22 190L26 190.7L192 194.8Z"/><path class="nBody" d="M192 185.2L26 189.3L22 190L26 190.7L192 194.8Z"/><path class="nLight" d="M190 186.6L26 189.5L23 190L190 190Z"/></g>
+      <circle class="dHub" cx="190" cy="190" r="10.5"/><circle class="dCap" cx="190" cy="190" r="5"/>
     </svg>
     <div id="speed" data-v="0">0</div><div class="label" id="speedUnit">km/h</div>
   </div>
@@ -741,7 +741,7 @@ html.standin #speed{-webkit-text-stroke-width:.19em;letter-spacing:.17em;font-si
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 6:44 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 6:50 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
