@@ -700,7 +700,7 @@ button.cell.locked:hover .pic{filter:none}
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 3:05 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 3:22 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -1398,7 +1398,7 @@ const MAPS={
   tokyo:{id:'tokyo',par:197,name:'Tokyo Skyline Loop',jp:'東京スカイライン',laps:2,km:14.8,cp:null,net:null,tower:[-1180,-150],
     skyline:{file:'fut.glb',mode:'landmarks',count:64,near:[45,320],spacing:185,size:[110,170],tint:.72},
     blurb:'Four road stretches, a rooftop expressway and a figure of eight over downtown. The all-rounder.'},
-  carla:{id:'carla',par:206,name:'CARLA Town Circuit',jp:'カーラ市街',laps:3,km:6.4,cp:null,net:null,tower:[350,-250],gap:.6,minR:48,airR:220,
+  carla:{id:'carla',par:173,name:'CARLA Town Circuit',jp:'カーラ市街',laps:3,km:6.4,cp:null,net:null,tower:[350,-250],gap:.6,minR:150,airR:260,
     blurb:'Real streets from the CARLA town: an arterial, a freeway and tight city corners in traffic. Mostly on the road.'},
   stratos:{id:'stratos',par:153,name:'Stratos Run',jp:'成層圏ラン',laps:2,km:12.5,net:null,tower:[700,-100],
     skyline:{file:'cp3.glb',mode:'all',reach:900,variety:8,stretch:1.8,tint:.62},
@@ -1419,7 +1419,7 @@ const MAPS={
   {const cp=[],X=420,R=90;for(let i=0;i<5;i++){const d=i%2?-1:1,z=-360+i*2*R,y=50+i*16;cp.push(...line(-X*d,z,X*d,z,5,y,y+6,'R',i%2?-26:26));
       if(i<4)cp.push(...arc(X*d,z+R,R,R,d>0?-45:225,d>0?45:135,3,y+8,y+14,'R'));}
     cp.push([760,150,520,'A'],[420,240,800,'A'],[-250,270,820,'A'],[-880,230,600,'A'],[-1180,160,180,'A'],[-1120,90,-240,'A'],[-860,52,-360,'R'],[-640,50,-360,'R']);
-    MAPS.touge={id:'touge',par:202,name:'Hakone Touge',jp:'箱根峠',laps:2,km:9.1,cp,net:null,tower:[0,-950],minR:80,airR:180,
+    MAPS.touge={id:'touge',par:171,name:'Hakone Touge',jp:'箱根峠',laps:2,km:9.1,cp,net:null,tower:[0,-950],minR:105,airR:220,
       blurb:'Five stretches of mountain road stacked up a hillside and joined by four tight hairpins. Brake, turn in, and hold Shift: this is the drift map.'};}
   // 2. Speedway: a flat-out oval; the back stretch is a sky hop
   {const cp=[...line(-600,350,600,350,5,50,50,'R'),...arc(600,0,350,350,45,-45,3,50,50,'R'),[600,50,-350,'R'],
@@ -1446,7 +1446,7 @@ const MAPS={
   // 6. Esses: a road that swings left and right seven times (radius about 95 m: too tight to take flat out, made for linking one drift into the next), and a sky lane home round the north side
   {const cp=[];for(let i=0;i<=28;i++){const x=-1120+i*80;cp.push([x,Math.round(72-i*.7),Math.round(300+110*Math.sin((x+1120)/640*Math.PI*2)),'R']);}
     cp.push([1420,150,90,'A'],[1400,250,-420,'A'],[820,310,-820,'A'],[0,330,-930,'A'],[-820,310,-820,'A'],[-1420,250,-420,'A'],[-1480,150,60,'A']);
-    MAPS.esses={id:'esses',par:194,name:'Daikoku Esses',jp:'大黒エス',laps:3,km:7.8,cp,net:null,tower:[0,-330],gap:1.5,minR:95,
+    MAPS.esses={id:'esses',par:178,name:'Daikoku Esses',jp:'大黒エス',laps:3,km:7.8,cp,net:null,tower:[0,-330],gap:1.5,minR:145,
       blurb:'Seven linked bends, left then right then left, on one long road. Hold Shift and steer against the slide to swing from one drift into the next, then fly home.'};}
   // 7. C1: a short inner-city circuit: a straight with a jump, a long right-hander, an S and a sweeping return. Four laps, almost all on the road
   {const cp=[[-800,50,-500,'R'],[-550,50,-500,'R'],[-300,50,-500,'R'],[-120,104,-500,'A'],[80,112,-500,'A'],[300,60,-500,'R'],[500,50,-500,'R'],
@@ -1488,7 +1488,7 @@ const MAPS={
   {const cp=[],X=440,R=95,N=9;for(let i=0;i<N;i++){const d=i%2?-1:1,z=-760+i*2*R,y=50+i*14;cp.push(...line(-X*d,z,X*d,z,5,y,y+6,'R',i%2?-24:24));
       if(i<N-1)cp.push(...arc(X*d,z+R,R,R,d>0?-45:225,d>0?45:135,3,y+8,y+12,'R'));}
     cp.push([820,190,800,'A'],[1250,250,480,'A'],[1400,270,-250,'A'],[1150,240,-950,'A'],[450,180,-1320,'A'],[-400,130,-1340,'A'],[-1000,100,-1260,'A'],[-1290,78,-1010,'A'],[-1120,58,-800,'A'],[-880,52,-760,'R'],[-680,50,-760,'R']);
-    MAPS.iroha={id:'iroha',par:365,name:'Irohazaka Climb',jp:'いろは坂',laps:2,km:16.4,cp,net:null,tower:[-300,1250],minR:80,airR:180,gap:1.2,cost:30000,pay:4,hard:2,
+    MAPS.iroha={id:'iroha',par:321,name:'Irohazaka Climb',jp:'いろは坂',laps:2,km:16.4,cp,net:null,tower:[-300,1250],minR:105,airR:220,gap:1.2,cost:30000,pay:4,hard:2,
       blurb:'The drift map, grown up: nine stretches of mountain road and eight hairpins, one after another, then a long glide back to the bottom. Nothing here is flat out.'};}
   // 13. Musubi: a pretzel (a 2:3 Lissajous figure) that crosses itself seven times. It climbs a level at a time, street to 320 m, so every crossing is one road over another, then dives to the line
   {const cp=along(56,360,[[0,30,'R',50,50],[30,70,'A',50,130,40],[70,120,'R',130,130],[120,160,'A',130,220,40],[160,205,'R',220,220],[205,250,'A',220,320,40],[250,300,'R',320,320],[300,318,'A',320,420,30],[318,360,'A',420,50]],
@@ -6560,18 +6560,36 @@ function againMain(){if(tourLive())tourGo();else if(save.tour)toGarage();else st
    fast, and the push to the outside on every sky-lane bend. All three are gone: STEER_ASSIST is 1 (the car keeps its place across the road through any bend; only the
    steering moves it), a corner taken too fast now just scrubs speed off (the tyres squeal and the car slows towards what the corner will take; it is not moved),
    and AIR_DRIFT is 0. A drift still slides wide if it is far too fast: that one the player started. */
-const ROAD_G=27,STEER_ASSIST=1,WASH=1.25,DRIFT_MIN_V=24;
+/* Third round, the same day, the player: "I see what's wrong. it's keeping my position fixed relative to the lanes, I stay in that position, but I don't want it relative."
+   So the car is now a free body in the WORLD and nothing about the track steers it. Hands off, it keeps going the way it points: a bend turns the road away from
+   under it (psi, the angle between the car and the road, changes by the bend's own rate) and the player has to steer to follow it. There is no straightening
+   along the road when the keys are let go, and no push from a bend. What limits a corner is what limits a real one: the car can turn no faster than its grip allows
+   (ROAD_G / speed), so a bend tighter than speed^2 / grip has to be braked for, drifted, or it ends at the outside wall. The same in the sky lanes (AIR_*).
+   Everything that sets the feel is in DRIVE, and __sora.drive (17b-debug.js) hands it out so that it can be changed while the game runs. */
+const ROAD_G=27,STEER_ASSIST=0,WASH=1.25,DRIFT_MIN_V=24;
+const DRIVE={
+  turnIn:[9,6.5],      /* how fast the steering comes on, 1/s: at a crawl, flat out */
+  grip:1.35,           /* how much harder than ROAD_G the car may turn (1 = a 145 m bend needs a lift to 80% of top speed; 1.35 = it is all but flat) */
+  maxYaw:1.5,          /* fastest the car may turn on the road at low speed, rad/s */
+  psiMax:.7,           /* largest angle to the road, rad (a wall ends it sooner) */
+  airBase:.5,          /* sky lane: turn rate with a key held on a straight lane, rad/s */
+  airOver:1.25,        /* sky lane: in a bend the same key gives this much of the bend's own rate on top (so a held key always out-turns the lane a little) */
+  airIn:[3.4,7],       /* sky lane: how fast the turn comes on, and goes when the key is let go, 1/s */
+  airPsiMax:.42,       /* sky lane: largest angle to the lane, rad */
+  edgeTurn:3.5         /* sky lane: how fast the edge of the lane turns a car that is leaning on it back along the lane, 1/s */
+};
 /* Sky lanes carry the car towards the outside of a bend: AIR_DRIFT x curvature x speed squared, at most AIR_DRIFT_MAX m/s. (Until 2026-12-04 it was .33 and 14: every
    bend, however gentle, pushed at the full 14 m/s. Now a wide sweep pushes a little and only a tight one pushes hard.) */
 const AIR_DRIFT=0,AIR_DRIFT_MAX=11;
+const airYaw=(kap,v,hand)=>(DRIVE.airBase+Math.abs(kap)*v*DRIVE.airOver)*hand;
 function cornerV(s,g){let k=0;for(let d=0;d<=140;d+=14){frame(s+d,F2);if(F2.air<.3)k=Math.max(k,Math.abs(F2.kap)*(1-d/280));}return k>1e-5?Math.sqrt(g/k):1e9;}
 function stepPlayer(dt){
   const p=player,sp=p.spec,cap=sp.tank||1,BST=1+.22*(sp.intake||1);      /* BST: how much faster boost makes the car (x1.22 as standard; the Intake part raises it) */frame(p.s,F);      /* cap: how much the boost bar holds (1 = the standard tank; the Fuel Tank part makes it bigger) */
   const a=F.air,road=a<.25,kap=F.kap;
   let W=keys.w,S=keys.s,A=keys.a,D=keys.d,B=keys[' '],H=keys.shift;
   if(auto){W=true;S=false;H=false;
-    if(road){const tx=autoLane(p),want=clamp((tx-p.x)*.05,-.22,.22);A=p.psi>want+.025;D=p.psi<want-.025;const vc=cornerV(p.s,ROAD_G*sp.hand*(sp.grip||1))*.94;if(p.v>vc+1){W=false;S=p.v>vc+5;}frame(p.s,F);}
-    else{const tx=a>.5?ringX(p.s+60)*a*a:autoLane(p);A=p.x>tx+1.5;D=p.x<tx-1.5;if(a>.5){const ty=Math.max(ringY(p.s+60)*a,flyFloor(a,F.p.y)+2);W=p.y<ty-1;S=p.y>ty+1;}}
+    if(road){const tx=autoLane(p),want=clamp((tx-p.x)*.05,-.22,.22),vv=Math.max(p.v,6),yw=kap*Math.min(p.v,V_ROAD*(sp.road||1)*1.3)+(want-p.psi)*3.2,e=.04*Math.min(DRIVE.maxYaw,ROAD_G/vv);A=yw<p.yaw-e;D=yw>p.yaw+e;const vc=cornerV(p.s,ROAD_G*DRIVE.grip*sp.hand*(sp.grip||1))*.9;if(p.v>vc+1){W=false;S=p.v>vc+5;}frame(p.s,F);}
+    else{const tx=a>.5?ringX(p.s+60)*a*a:autoLane(p),want=clamp((tx-p.x)*.014,-.26,.26),yw=kap*p.v+(want-p.psi)*3,e=.05*DRIVE.airBase;A=yw<p.yaw-e;D=yw>p.yaw+e;if(a>.5){const ty=Math.max(ringY(p.s+60)*a,flyFloor(a,F.p.y)+2);W=p.y<ty-1;S=p.y>ty+1;}}
     B=p.boost>.6*cap;}
   const boosting=B&&p.boost>0&&state==='race';p.bst=boosting;p.gas=W?1:S?-1:0;      /* for the engine sound: throttle and boost as the car has them, autopilot included */
   if(boosting)p.boost=Math.max(0,p.boost-dt*.22/(sp.nitro||1));
@@ -6585,7 +6603,7 @@ function stepPlayer(dt){
   /* Landing grace (2026-12-04): a car comes off a sky lane at up to 190 m/s and takes a second or two to settle to road speed. The speed above what the road allows
      no longer counts against the tyres or swings the nose off the road: it did, and any bend near a landing threw the car into the wall. vg = the speed the grip sees. */
   const vg=Math.min(p.v,V_ROAD*(sp.road||1)*(surge?BST:1)*(1+.07*(p.draft||0)));
-  if(road){const G=ROAD_G*sp.hand*(sp.grip||1),v=Math.max(vg,6),lim=Math.min(1.5,G/v);      // lim = the fastest the car can turn at this speed before the tyres let go
+  if(road){const G=ROAD_G*sp.hand*(sp.grip||1),v=Math.max(vg,6),lim=Math.min(DRIVE.maxYaw,G*DRIVE.grip/v);      // lim = the fastest the car can turn at this speed before the tyres let go
     const tapS=S&&!p.sPrev&&W;p.sPrev=S;
     if(!p.drift&&st&&p.v>DRIFT_MIN_V&&state==='race'&&(H||(tapS&&p.v>34))){p.drift=st;p.driftT=0;p.chain=0;p.hold=H?0:.9;}
     p.hold=Math.max(0,(p.hold||0)-dt);
@@ -6599,26 +6617,26 @@ function stepPlayer(dt){
       /* sliding, the car follows the bend by itself and the steering places it across the road: into the slide = towards the inside, against it = out wide.
          What it cannot do is hold more speed than the slide's grip allows (the wash-out below), so the entry speed and the angle are the skill. */
       p.psi+=(p.drift*(.08+.2*into-.26*counter)-p.psi)*Math.min(1,dt*2.6);p.yaw=0;}
-    else{p.yaw+=(want-p.yaw)*Math.min(1,dt*lerp(9,6.5,clamp(p.v/V_ROAD,0,1)));      // the steering is quicker at low speed, calmer flat out
+    else{p.yaw+=(want-p.yaw)*Math.min(1,dt*lerp(DRIVE.turnIn[0],DRIVE.turnIn[1],clamp(p.v/V_ROAD,0,1)));      // the steering is quicker at low speed, calmer flat out
       p.psi+=(p.yaw-kap*vg*(1-STEER_ASSIST))*dt;}
     p.beta+=(bt-p.beta)*Math.min(1,dt*(p.drift?2.8:5));
-    if(!st&&!p.drift)p.psi-=p.psi*Math.min(1,dt*1.4);      // hands off the wheel: the car straightens along the road
-    p.psi=clamp(p.psi,-.7,.7);
+    p.psi=clamp(p.psi,-DRIVE.psiMax,DRIVE.psiMax);      /* (until 2026-12-06 the car straightened along the road when the keys were let go: that was the road steering the car) */
     const need=vg*vg*kap,ex=Math.abs(need)-G*(p.drift?1.1+.5*Math.abs(p.beta):WASH);      // a deep slide holds a tighter line than the tyres would on their own      // more sideways pull than the tyres have: the car washes out towards the outside of the bend
-    if(ex>0){if(p.drift)p.x-=Math.sign(need)*Math.min(ex*1.6,60)*dt;      /* a slide that is far too fast goes straight to the outside wall: the steering cannot hold it */p.v=Math.max(0,p.v-(p.drift?ex*.22:Math.min(ex*.7,24))*dt);p.slide=.2;}
+    if(ex>0&&p.drift){p.x-=Math.sign(need)*Math.min(ex*1.6,60)*dt;      /* a slide that is far too fast goes straight to the outside wall: the steering cannot hold it */p.v=Math.max(0,p.v-ex*.22*dt);p.slide=.2;}      /* only a slide washes out: a car that is not sliding turns as hard as its grip lets it and no harder, so it cannot ask more of the tyres than they have */
     p.x+=p.v*Math.sin(p.psi)*dt;
     p.stv+=(clamp(st*.3-p.beta*.8,-.42,.42)-p.stv)*Math.min(1,dt*9);
-  }else{p.yaw=0;p.drift=0;p.beta-=p.beta*Math.min(1,dt*5);p.stv=p.psi;
-    p.psi+=(st*lerp(.36,.2,a)*sp.hand-p.psi)*Math.min(1,dt*lerp(9,6,a));
-    const drift=clamp(kap*p.v*p.v*AIR_DRIFT,-AIR_DRIFT_MAX,AIR_DRIFT_MAX);
-    p.x+=(p.v*Math.sin(p.psi)-drift)*dt;}
+  }else{p.drift=0;p.beta-=p.beta*Math.min(1,dt*5);p.stv=p.psi;
+    /* sky lane: the keys set how fast the car turns, the lane turns away at its own rate, and the difference is how the car's angle to the lane changes */
+    p.yaw+=(st*airYaw(kap,p.v,sp.hand)-p.yaw)*Math.min(1,dt*DRIVE.airIn[st?0:1]);
+    p.psi=clamp(p.psi+(p.yaw-kap*p.v)*dt,-DRIVE.airPsiMax,DRIVE.airPsiMax);
+    p.x+=p.v*Math.sin(p.psi)*dt;}
   const pt=a>.15?((W?1:0)-(S?1:0)):0;p.th+=(pt*.15-p.th)*Math.min(1,dt*6);
   const hy=AIR_HY*a*a;p.y+=p.v*Math.sin(p.th)*dt*.8;if(p.y>hy)p.y=lerp(p.y,hy,Math.min(1,dt*6));{const lo=flyFloor(a,F.p.y);if(p.y<lo)p.y=lerp(p.y,lo,Math.min(1,dt*6));}
   const hw=lerp(ROAD_HW-1.6,AIR_HW,a);
   if(Math.abs(p.x)>hw){const out=Math.sign(p.x);p.x=clamp(p.x,-hw,hw);
     if(a<.4){if(road&&p.psi*out>0){const hit=Math.abs(Math.sin(p.psi));if(hit>.08&&p.hitT<=0){p.v*=1-Math.min(.45,hit*1.1);shake=Math.max(shake,.3+hit*2);sfxHit(.5);p.hitW=(p.hitW||0)+1;}p.psi=-p.psi*.25;p.yaw=0;p.drift=0;p.chain=0;}
       else if(road&&p.drift&&p.hitT<=0){p.v*=.78;p.drift=0;p.chain=0;p.driftT=0;p.hitT=.35;shake=Math.max(shake,.7);sfxHit(.5);p.hitW=(p.hitW||0)+1;}      /* a slide that runs out of road: the wall ends it and its pay-out */
-      p.v*=Math.pow(.45,dt);shake=Math.max(shake,.2);}else p.v*=Math.pow(.6,dt);}
+      p.v*=Math.pow(.45,dt);shake=Math.max(shake,.2);}else{p.v*=Math.pow(.6,dt);if(p.psi*out>0)p.psi-=p.psi*Math.min(1,dt*DRIVE.edgeTurn);}}
   const ps=p.s;p.s+=p.v*Math.cos(p.psi)*dt;p.hitT-=dt;
   // traffic on the road
   if(a<.5&&p.hitT<=0)for(const t of traffic){if(!t.on||t.exit>.5)continue;const ds=wdiff(t.s,p.s),dx=Math.abs(t.lane-p.x);if(Math.abs(ds)<t.hl&&dx<2.5){p.v=Math.min(p.v,t.v*.7);p.x+=(p.x>=t.lane?1:-1)*1.6;p.hitT=.7;shake=.9;flash=.35;sfxHit(.9);p.crash=(p.crash||0)+1;t.nm=1;break;}
@@ -6745,13 +6763,22 @@ function stepTraffic(dt){const p=player,d=wdiff(p.s,TR.last);TR.last=p.s;
 /* ---------- drawing ---------- */
 const tmpV=new V3(),tmpM=new THREE.Matrix4(),qA=new THREE.Quaternion(),qB=new THREE.Quaternion(),pA=new V3(),pB=new V3(),tgt=new V3(),o3=new THREE.Object3D();
 // a real (wheeled) car sits on the deck with its tyres on the asphalt and only lifts, bobs and banks once it is airborne; the old car always hovers
-const CAM_HOLD=.9;
+/* the chase camera's set points (see the rail camera in drawWorld). Pairs are [on the road, in a sky lane], metres unless said. */
+const CAMT={
+  pull:[10,48],        /* how far across the camera follows the car before the pull fades (1 m out = 1 m; twice `pull` out = about 1.5 x pull) */
+  ball:[22,70],        /* how far in front of the car the ball rolls */
+  max:[17,85],         /* the ball this far from the rail = the rail has let go completely */
+  band:.6,             /* share of `max` over which it lets go (.6 = starts at 40% of max) */
+  predict:.06,         /* metres the letting-go comes forward per m/s2 the ball accelerates away from the rail */
+  ease:4,              /* how fast the camera moves between the rail and the plain chase place, 1/s */
+  lookRoad:.12         /* 0 = aim exactly through the car, 1 = aim at the road ahead */
+};
 function place(g,s,x,y,psi,th,roll){frame(s,F);const wh=g.userData.wheeled,k=wh?ss(.05,.55,F.air):1;
   g.position.copy(F.p).addScaledVector(F.r,x).addScaledVector(UP,y+(wh?.6:.7)*k+Math.sin(raceT*3+s*.01)*.1*k);
   tmpV.copy(F.t).multiplyScalar(Math.cos(psi)).addScaledVector(F.r,Math.sin(psi)).addScaledVector(UP,Math.sin(th));g.lookAt(tgt.copy(g.position).add(tmpV));g.rotateZ(roll*k);return F.air;}
 const carSt={v:0,psi:0,air:0,brake:false};
 function drawWorld(dt,t){
-  const p=player,a=place(p.g,p.s,p.x,p.y,p.psi+p.beta,p.th,-p.psi*1.5);
+  const p=player,a=place(p.g,p.s,p.x,p.y,p.psi+p.beta,p.th,-clamp((p.yaw||0)*.42,-.6,.6));      /* in the air the car banks with how hard it is turning */
   const fl=a*clamp(p.v/V_AIR,0,1.2),FK=p.g.userData.flameK||{len:1,wid:1};p.g.userData.flames.forEach(f=>{f.visible=fl>.03;f.scale.set((1+fl*.3)*FK.wid,(.01+fl*(3.6+Math.sin(t*40)*.5))*FK.len,(1+fl*.3)*FK.wid);});
   glowLight.position.copy(p.g.position);glowLight.position.y-=.4;{const uc=p.g.userData.glowCol;if(uc)glowLight.color.copy(uc);else glowLight.color.set(p.spec.accent);glowLight.intensity=p.g.userData.wheeled?Math.max(uc?.9:0,3*ss(.1,.6,a)):3;}
   if(p.g.userData.update){carSt.v=p.v;carSt.psi=a<.25?p.stv:p.psi;carSt.air=a;carSt.brake=!!(keys.s&&a<.3&&state==='race');p.g.userData.update(dt,carSt);}
@@ -6776,25 +6803,39 @@ function drawWorld(dt,t){
   p.g.userData.fans.forEach(f=>f.rotation.y+=dt*(20+p.v*.3));p.g.userData.shadow.material.opacity=.85*(1-ss(.05,.4,a));
   frame(p.s,F);
   shadowLight.target.position.copy(p.g.position);shadowLight.position.copy(p.g.position).add(tmpV.set(SUN.x*70,130,SUN.z*70));
-  if(a<.3&&state==='race'&&p.v>8&&(p.drift||p.slide>0||(Math.abs(p.psi)>.3&&p.v>24)||keys.s||(p.v<32&&keys.w)||p.hitT>.3)){const wh=p.g.userData.wheeled;   // tyre smoke from the rear wheels
+  if(a<.3&&state==='race'&&p.v>8&&(p.drift||p.slide>0||keys.s||(p.v<32&&keys.w)||p.hitT>.3)){const wh=p.g.userData.wheeled;   // tyre smoke from the rear wheels
     for(const sd of [-1,1]){if(p.drift&&Math.random()<.45)continue;tmpV.copy(p.g.position).addScaledVector(F.t,wh?-1.75:-2.2).addScaledVector(F.r,sd*1.05+p.psi*2);tmpV.y+=wh?.25:-.45;puff(tmpV,(Math.random()-.5)*3-F.t.x*2,1.2+Math.random()*1.5,(Math.random()-.5)*3-F.t.z*2);}}
   stepSmoke(dt);
   tmpV.copy(F.t);headLight.position.copy(p.g.position).addScaledVector(tmpV,3).add(new V3(0,.6,0));headLight.target.position.copy(p.g.position).addScaledVector(tmpV,60);
   // camera: behind the car, low and close on the road, pulled back in the air; C steps through the other views (CAMS in 14-state.js)
   const want=roadCam2D?ss(.75,.12,a):0;camBlend+=(want-camBlend)*Math.min(1,dt*3);
   const far=camMode===1?1:0,cd=lerp(7.9,14,a)*(1+.62*far),chh=lerp(2.25,4.2,a)*(1+.7*far);
-  frame(p.s-cd,F3);frame(p.s,F);pB.copy(F3.p).addScaledVector(F.r,p.x*.92).addScaledVector(UP,p.y*.93+chh);
-  /* where the chase camera looks: a point ahead on the road. It used to be 28 m ahead whatever the road did, and on a 48 m city corner that is a third of the way round
-     the bend: the view swung into the corner and the car slid out to the edge of the picture. Now the tighter the bend, the nearer the point (2026-12-06: "more logical
-     on the camera"), eased so that it never jumps where a bend begins. */
-  {frame(p.s+10,F2);const k2=Math.abs(F2.kap);frame(p.s,F2);const la=lerp(28,48,a)/(1+Math.max(k2,Math.abs(F2.kap))*(1-a)*52);p.camLA=p.camLA?p.camLA+(la-p.camLA)*Math.min(1,dt*3.2):la;}
-  frame(p.s+p.camLA,F2);tgt.copy(F2.p);
-  /* Later the same day, the player: "on the curves ... it seems to be shifting my position, I would like it to be fixed". The camera sits on the road behind the car and
-     looked at the road ahead of it, and on a bend those two points and the car are not in a line: the car slid towards the outside of the picture and back at every
-     corner, as if it were being moved across the road. Now the camera looks along the line from its own place on the road through the car's (CAM_HOLD of the way;
-     the rest still leans into the bend so that the corner can be seen coming). The car stays where it is in the picture; the road turns around it. */
-  {const k=(cd+p.camLA)/cd,hx=F3.p.x+(F.p.x-F3.p.x)*k,hz=F3.p.z+(F.p.z-F3.p.z)*k;tgt.x+=(hx-tgt.x)*CAM_HOLD;tgt.z+=(hz-tgt.z)*CAM_HOLD;}
-  tgt.addScaledVector(F.r,p.x*.72).addScaledVector(UP,p.y*.8+1.2);tmpM.lookAt(pB,tgt,UP);qB.setFromRotationMatrix(tmpM);
+  /* The chase camera, third version: a RAIL camera (2026-12-06, from a note the player sent: "Along the expected courses of travel there's an invisible rail that the
+     camera slides along. It is NOT fixed to the rail, but it is guided strongly by it ... the further the car gets from the rail, the less the car pulls on the
+     camera, but the camera still points at the car"). The rail is the middle of the road. Four parts, every number of them in CAMT (__sora.camT changes them live):
+       1. the camera rides the rail a fixed way behind the car and is pulled across by the car, less and less the further out the car is (pull x tanh(x / pull));
+       2. it always aims along the line from itself through the car (lookRoad of the aim leans towards the road ahead so that a corner is seen coming);
+       3. a ball rolls out in front of the car, where the car will be in a moment. While the ball stays within `max` of the rail the rail holds the camera; over the
+          last `band` of that distance the rail lets go, and the camera eases to a plain chase place behind the car, along the way the car points;
+       4. how fast the ball is ACCELERATING away from the rail brings that letting-go forward (predict): a car that simply did not take a bend is let go at once,
+          a car that drifts out slowly keeps the rail to the end.
+     Nothing snaps: the hold itself is eased (ease), so the camera glides between the two places. */
+  frame(p.s-cd,F3);frame(p.s,F);
+  {const C=CAMT,cs=Math.cos(p.psi),sn=Math.sin(p.psi),S=lerp(C.pull[0],C.pull[1],a),cx=S*Math.tanh(p.x/S);
+    let hx=F.t.x*cs+F.r.x*sn,hz=F.t.z*cs+F.r.z*sn;const hl=Math.hypot(hx,hz)||1;hx/=hl;hz/=hl;                  /* the way the car points, on the map */
+    const carX=F.p.x+F.r.x*p.x,carZ=F.p.z+F.r.z*p.x;
+    const dev=Math.abs(p.x+lerp(C.ball[0],C.ball[1],a)*sn),D=lerp(C.max[0],C.max[1],a);                          /* how far the ball is from the rail */
+    if(dt>0&&p.cDev!=null){const v1=(dev-p.cDev)/dt,acc=(v1-(p.cDv||0))/dt;p.cDv=v1;p.cAcc=(p.cAcc||0)+(clamp(acc,-400,400)-(p.cAcc||0))*Math.min(1,dt*5);}
+    p.cDev=dev;
+    const set=Math.max(0,D*(1-C.band)-clamp((p.cAcc||0)*C.predict,0,D*.6)),hold=1-ss(set,Math.max(set+.5,D),dev);
+    p.cHold=p.cHold==null||dt<=0?hold:p.cHold+(hold-p.cHold)*Math.min(1,dt*C.ease);const w=state==='count'?1:p.cHold;
+    pB.set(lerp(carX-hx*cd,F3.p.x+F3.r.x*cx,w),F3.p.y+p.y*.93+chh,lerp(carZ-hz*cd,F3.p.z+F3.r.z*cx,w));
+    /* the aim: from the camera through the car, carried on to a point ahead (the tighter the bend, the nearer: camLA) */
+    {frame(p.s+10,F2);const k2=Math.abs(F2.kap);const la=lerp(28,48,a)/(1+Math.max(k2,Math.abs(F.kap))*(1-a)*52);p.camLA=p.camLA?p.camLA+(la-p.camLA)*Math.min(1,dt*3.2):la;}
+    frame(p.s+p.camLA,F2);
+    let ax=carX-pB.x,az=carZ-pB.z;const al=Math.hypot(ax,az)||1,far=cd+p.camLA,lr=C.lookRoad*w;
+    tgt.set(lerp(pB.x+ax/al*far,F2.p.x+F2.r.x*p.x*.72,lr),F2.p.y+p.y*.8+1.2,lerp(pB.z+az/al*far,F2.p.z+F2.r.z*p.x*.72,lr));}
+  frame(p.s,F);tmpM.lookAt(pB,tgt,UP);qB.setFromRotationMatrix(tmpM);
   /* the start sequence, fourth version (2026-12-06, the player: "improve the beginning animation so it doesnt have staggered movements"). It used to be three shots: a
      close-up that eased to a stop, a CUT to the front of the grid, a pan that slowed almost to a stop, and then a third move that started from rest. Now it is ONE
      move on one curve from the first frame to the green light. The camera never stops, never cuts and never has to swing round, because it looks at the player's
@@ -7218,7 +7259,7 @@ const DBG=(function(){
     views(){return Object.keys(VIEWS);},
     /** set up one of the named views, let it settle, then freeze it */
     view(name){const fn=VIEWS[name];if(!fn)throw new Error('unknown view '+name+'; have '+Object.keys(VIEWS).join(', '));api.frozen=false;camSpec=null;roadCam2D=false;fn();api.frozen=true;return true;},
-    get THREE(){return THREE;},get TOWERS(){return TOWERS;},clearance(x,z,r,h){const v=clearance(x,z,r,h);return [v,clearance.near];},get scene(){return scene;},get garageScene(){return garage;},get camera(){return camera;},get renderer(){return renderer;},get world(){return world;},get player(){return player;},get T(){return T;},get composer(){return Post.composer;},get Core(){return Core;},get W(){return W;},get Post(){return Post;},get Reflect(){return Reflect;},get Hooks(){return Hooks;},get Assets(){return typeof Assets!=='undefined'?Assets:null;},get CARS(){return CARS;},get save(){return save;},frameAt(s){const f=mkF();frame(s,f);return {p:f.p.toArray(),t:f.t.toArray(),r:f.r.toArray(),air:f.air};}
+    get THREE(){return THREE;},get TOWERS(){return TOWERS;},clearance(x,z,r,h){const v=clearance(x,z,r,h);return [v,clearance.near];},get scene(){return scene;},get garageScene(){return garage;},get camera(){return camera;},get renderer(){return renderer;},get world(){return world;},get player(){return player;},get drive(){return DRIVE;},get camT(){return CAMT;},kapAt(x){frame(x,F2);return F2.kap;},get T(){return T;},get composer(){return Post.composer;},get Core(){return Core;},get W(){return W;},get Post(){return Post;},get Reflect(){return Reflect;},get Hooks(){return Hooks;},get Assets(){return typeof Assets!=='undefined'?Assets:null;},get CARS(){return CARS;},get save(){return save;},frameAt(s){const f=mkF();frame(s,f);return {p:f.p.toArray(),t:f.t.toArray(),r:f.r.toArray(),air:f.air};}
   };
   const VIEWS={
     'title':()=>{api.title();api.settle(20);},
