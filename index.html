@@ -700,7 +700,7 @@ button.cell.locked:hover .pic{filter:none}
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 3:31 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 3:44 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -3359,7 +3359,12 @@ const GARAGE=(function(){
   /* ---------- light ---------- */
   garage.fog=new THREE.FogExp2(new THREE.Color(.028,.02,.036),.0055);                                   // a little haze: the far bays fall back
   garage.add(new THREE.HemisphereLight(new THREE.Color(.50,.55,.78),new THREE.Color(.22,.17,.16),.2));
-  {const d=new THREE.DirectionalLight(new THREE.Color(1,.70,.46),.8);d.position.copy(SUN).multiplyScalar(50);d.position.y=14;garage.add(d);        // the low sun over the wall: a warm rim on roofs and shoulders
+  /* 2026-12-06, the player, with a picture of the home screen: a white sheet of glare lay over the floor, the turntable and the foot of the lockers on one side
+        ("showing an led screen maybe trying to imitate glare, but can you get rid of this"). It was this light. It stood 16 degrees above the horizon BEHIND the locker wall,
+        nothing shades it (it casts no shadow), and from there it skimmed the sealed floor straight into the camera whenever the camera looked its way: a sun glare
+        from a sun the wall hides. It now comes down at 45 degrees, where its mirror image goes up into the roof and can never reach a camera at standing height,
+        and it is a little dimmer. Keep it steep. */
+     {const d=new THREE.DirectionalLight(new THREE.Color(1,.70,.46),.55);d.position.copy(SUN).multiplyScalar(50);d.position.y=50;garage.add(d);        // the sun over the wall: a warm light on roofs and shoulders
    const d2=new THREE.DirectionalLight(new THREE.Color(.72,.80,1),.26);d2.position.set(6,9,14);garage.add(d2);}                                     // sky light from the open side
   garageSpot.castShadow=true;garageSpot.shadow.mapSize.set(low?1024:2048,low?1024:2048);garageSpot.shadow.bias=-.0004;garageSpot.shadow.normalBias=.03;garageSpot.shadow.radius=4;garageSpot.shadow.camera.near=3;garageSpot.shadow.camera.far=22;
   /* the battens either side of the bay in view, and the room's two coloured accents, as lights that travel with the camera's bay */
