@@ -519,7 +519,7 @@ button.cell.locked:hover .pic{filter:none}
     <div><button id="btnAcct2" type="button" hidden>Account</button><button id="btnAlbum">Collection · V</button><button id="btnShop">Workshop · X</button><button class="go" id="btnMain">Race</button></div>
   </div>
   <div id="help">
-    <kbd>W</kbd> gas on the road, climb in the air · <kbd>S</kbd> brake on the road, dive in the air · <kbd>A</kbd> <kbd>D</kbd> steer · <kbd>Shift</kbd> + steer to drift on the road: steer into the slide for more angle, against it to swap sides · <kbd>Space</kbd> boost (rings, pads, drifts and near misses fill it) · <kbd>C</kbd> camera: chase, far, steering wheel · <kbd>Esc</kbd> pause · <kbd>M</kbd> sound
+    <kbd>W</kbd> gas on the road, climb in the air · <kbd>S</kbd> brake on the road, dive in the air · <kbd>A</kbd> <kbd>D</kbd> steer · <kbd>Shift</kbd> + steer to drift on the road: steer into the slide for more angle, against it to swap sides · <kbd>Space</kbd> boost (rings, pads, drifts and near misses fill it) · <kbd>C</kbd> camera: chase, far, steering wheel · <kbd>G</kbd> ghost of your best lap on/off · <kbd>Esc</kbd> pause · <kbd>M</kbd> sound
     <span id="bestLine"></span>
     <span id="buildTag2"></span>
   </div>
@@ -597,7 +597,7 @@ button.cell.locked:hover .pic{filter:none}
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 5, 2026, 7:14 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 5, 2026, 7:55 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -5579,6 +5579,26 @@ function introSkip(){if(state==='count'&&countT>COUNT_LEN){countT=COUNT_LEN+.001
 function nearCam(tc){if(slowCd>0||state!=='race')return false;slowT=SLOW_LEN;slowCd=SLOW_GAP;slowRef=tc;slowSide=player.x>=tc.lane?1:-1;return true;}
 /* the steering-wheel view: near plane in metres, how clear the car's own glass becomes (it is .8 from outside), how far the eye looks down at 30 m, field of view at rest */
 let CAB_NEAR=.16,CAB_GLASS=.07,CAB_DROP=2.2,CAB_FOV=70;const CAR_SC=1.3;
+/* ---- ghost of the best lap (2026-12-05, the player: "make a ghost mode for pb") ----
+   Every lap is recorded ten times a second (place along the track, across it, height, heading). When a lap beats the stored one for this map it becomes the ghost: a see-through
+   copy of your car that drives that lap again beside you, starting each time you cross the line. It is kept per map in its own storage key (not in the save, which goes to the cloud),
+   it touches nothing, and G switches it off and on. GH = {t: lap time, d: flat list of s*10, x*100, y*10, psi*1000}. */
+const GH_KEY='sora-ghost-'+MAP_ID,GH_DT=.1;let GH=null,ghRec=[],ghNext=0,ghostG=null,ghostFor=null;
+try{const q=JSON.parse(localStorage.getItem(GH_KEY)||'null');if(q&&q.t>5&&Array.isArray(q.d)&&q.d.length>=40)GH=q;}catch(e){}
+const ghostMat=new THREE.MeshLambertMaterial({color:0x6ff3ff,emissive:0x2aa8c8,transparent:true,opacity:.5,depthWrite:false,fog:false})      /* not additive: against a bright sky an additive ghost is a faint smear */;
+function ghostBuild(g){if(ghostFor===g&&ghostG)return;if(ghostG)scene.remove(ghostG);ghostFor=g;ghostG=new THREE.Group();ghostG.userData.wheeled=g.userData.wheeled;ghostG.visible=false;
+  const was=g.visible;g.visible=true;g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(),skip=new Set([g.userData.shadow].concat(g.userData.flames||[]));
+  g.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!o.geometry)return;for(let q=o;q&&q!==g;q=q.parent)if(!q.visible||skip.has(q))return;
+    const m=Array.isArray(o.material)?o.material[0]:o.material;if(m&&(m.blending===THREE.AdditiveBlending||(m.transparent&&m.opacity<.5)))return;      // glows, shadows and glass are not part of the shape
+    const c=new THREE.Mesh(o.geometry,ghostMat);c.matrixAutoUpdate=false;c.matrix.multiplyMatrices(inv,o.matrixWorld);c.frustumCulled=false;c.renderOrder=3;ghostG.add(c);});
+  g.visible=was;scene.add(ghostG);}
+function ghostRecStep(){if(lapT<ghNext||ghRec.length>48000)return;ghNext=ghRec.length/4*GH_DT+GH_DT;const p=player;ghRec.push(Math.round(p.s*10),Math.round(p.x*100),Math.round(p.y*10),Math.round((p.psi+p.beta)*1000));}
+function ghostLap(t){const d=ghRec;ghRec=[];ghNext=0;if(t>5&&d.length>=40&&d.length<=48000&&(!GH||t<GH.t)&&!(typeof auto!=='undefined'&&auto)){GH={t:+t.toFixed(3),d};try{localStorage.setItem(GH_KEY,JSON.stringify(GH));}catch(e){}return true;}return false;}
+function ghostDraw(){if(!ghostG)return;const on=save.ghost!==false&&GH&&state==='race'&&lapT<GH.t&&!player.done;ghostG.visible=!!on;if(!on)return;
+  const n=GH.d.length/4,f=Math.min(n-1.001,lapT/GH_DT),i=Math.floor(f),k=f-i,d=GH.d,a=i*4,b=a+4;let s0=d[a]/10,s1=d[b]/10;if(s1<s0-L/2)s1+=L;
+  place(ghostG,wrap(lerp(s0,s1,k)),lerp(d[a+1],d[b+1],k)/100,lerp(d[a+2],d[b+2],k)/10,lerp(d[a+3],d[b+3],k)/1000,0,0);
+  ghostMat.opacity=.55*ss(2.5,9,ghostG.position.distanceTo(player.g.position));}      // it fades out when it is on top of you, so it never hides the road
+function ghostToggle(){save.ghost=save.ghost===false;store();if(state==='race'||state==='count')toast(save.ghost?'GHOST ON':'GHOST OFF',GH?'best lap '+fmt(GH.t):'no lap recorded yet',1.1);}
 function nextCam(){roadCam2D=false;camMode=(camMode+1)%CAMS.length;save.cam=camMode;store();if(state==='race'||state==='count'){const c=CAMS[camMode];toast(c[0],c[1],.9);}}
 let raceT=0,lapT=0,lapBest=0,countT=0,shake=0,flash=0,toastT=0,camBlend=0,gx=0,finishInfo=null,resumeTo='race';
 const keys={};
@@ -5640,7 +5660,7 @@ function pick(d){carArm=null;sel=(sel+d+CARS.length)%CARS.length;blip(440,.06,'s
 
 function startRace(){
   const ci=CARS.findIndex(c=>c.id===save.car);setHiCar(ci);player.spec=tuned(CARS[ci]);playerCars.forEach((g,i)=>g.visible=i===ci);player.g=playerCars[ci];
-  Object.assign(player,{s:8,x:-5.2,y:0,v:0,psi:0,th:0,lap:0,boost:.3,rings:0,hitT:0,done:false,yaw:0,beta:0,drift:0,driftT:0,chain:0,hold:0,sPrev:false,draft:0,towT:0,near:0,bumps:0,kick:0,slide:0,stv:0,hitW:0,pads:0});
+  Object.assign(player,{s:8,x:-5.2,y:0,v:0,psi:0,th:0,lap:0,boost:.3,rings:0,hitT:0,done:false,yaw:0,beta:0,drift:0,driftT:0,chain:0,hold:0,sPrev:false,draft:0,towT:0,near:0,bumps:0,kick:0,slide:0,stv:0,hitW:0,pads:0,crash:0});ghostBuild(player.g);ghRec=[];ghNext=0;
   rivals.forEach((r,i)=>Object.assign(r,{s:20+i*10,x:LANES[[3,1,4,0,2][i%5]],y:0,v:0,lap:0,lane:LANES[[3,1,4,0,2][i%5]]}));tuneRivals();      // ten on the grid, the player at the back
   resetRings();resetTraffic();raceT=0;lapT=0;lapBest=0;countT=COUNT_LEN+INTRO_LEN;introShot=-1;camBlend=0;finishInfo=null;slowT=0;slowCd=0;TS=1;cineK=0;
   {$('hud').classList.remove('hudIn');$('hud').classList.add('intro');introOn=true;}
@@ -5657,15 +5677,19 @@ function tuneRivals(){save.races=(save.races|0)+1;const rng=Core.rng('rivals-'+M
 /* a ring is worth 4 CR times the track's multiplier, but never more than x5: on the x8 and x12 maps the money is in where you finish, not in rings
    (the Jet Stream has 270 rings a race: at x12 it paid 13,000 CR for coming last) */
 const RING_PAY=4*Math.min(MAP_PAY,5);
+/* 2026-12-05, the player: "give credits for near dodge, and avoiding crashes". A near miss pays NEAR_PAY each. A race with no crash (traffic, a freighter or a wall; rubbing a rival
+   does not count) pays CLEAN_PAY, one with one or two pays half of it. Both follow the track's multiplier up to x5, like the rings. */
+const NEAR_PAY=30*Math.min(MAP_PAY,5),CLEAN_PAY=500*Math.min(MAP_PAY,5);
 const PRIZES=[1600,1100,800,600,460,360,280,220,170,130],ORDINAL=['1st','2nd','3rd','4th','5th','6th','7th','8th','9th','10th'];
 function finish(){player.done=true;const place=1+rivals.filter(r=>r.lap*L+r.s>player.lap*L+player.s).length;
   const prize=(PRIZES[place-1]||100)*MAP_PAY,bonus=player.rings*RING_PAY,newBest=lapBest&&(!save[BEST_KEY]||lapBest<save[BEST_KEY]);
-  save.credits+=prize+bonus;if(newBest)save[BEST_KEY]=lapBest;store();
-  finishInfo={place,prize,bonus};if($('resMap'))$('resMap').textContent=MAP.name+' · '+LAPS+' laps';state='results';show('results');
+  const nears=player.near|0,nearPay=nears*NEAR_PAY,crashes=(player.crash|0)+(player.hitW|0),cleanPay=crashes===0?CLEAN_PAY:crashes<=2?CLEAN_PAY/2:0;
+  save.credits+=prize+bonus+nearPay+cleanPay;if(newBest)save[BEST_KEY]=lapBest;store();
+  finishInfo={place,prize,bonus,nearPay,cleanPay,crashes};if($('resMap'))$('resMap').textContent=MAP.name+' · '+LAPS+' laps';state='results';show('results');
   $('resHead').textContent=(ORDINAL[place-1]||place+'th')+' place';
   {const me=player.lap*L+player.s,rows=rivals.map((r,i)=>({n:r.name,car:r.car,d:r.lap*L+r.s,col:RIVAL_DOTS[i],parts:r.parts})).concat([{n:'YOU',car:player.spec.name,d:me+.5,me:true,col:'#ff4fa3',parts:Object.fromEntries(Object.keys(PSTAT).map(st=>[st,(save.fit[player.spec.id]||{})[st]&&ITEM(save.fit[player.spec.id][st])]).filter(q=>q[1]))}]).sort((a,b)=>b.d-a.d);
     if($('resStand'))$('resStand').innerHTML=rows.map((q,k)=>`<span class="pl">${k+1}</span><span class="nm${q.me?' me':''}"><i style="background:${q.col}"></i>${q.n}<small>${q.car}</small></span><span class="up">${Object.keys(PSTAT).map(st=>q.parts[st]?`<img src="${partIcon(st,q.parts[st].rar)}" alt="" title="${q.parts[st].name}">`:'').join('')||'<small>no parts</small>'}</span>`).join('');}
-  $('resRows').innerHTML=`<span>Race time</span><b>${fmt(raceT)}</b><span>Best lap${newBest?' · new record':''}</span><b>${lapBest?fmt(lapBest):'–'}</b><span>Finish prize${MAP_PAY>1?' · track pays ×'+MAP_PAY:''}</span><b>+${prize.toLocaleString()} CR</b><span>Rings · ${player.rings} × ${RING_PAY}</span><b>+${bonus} CR</b><span>Credits</span><b>${save.credits.toLocaleString()} CR</b>`;
+  $('resRows').innerHTML=`<span>Race time</span><b>${fmt(raceT)}</b><span>Best lap${newBest?' · new record':''}</span><b>${lapBest?fmt(lapBest):'–'}</b><span>Finish prize${MAP_PAY>1?' · track pays ×'+MAP_PAY:''}</span><b>+${prize.toLocaleString()} CR</b><span>Rings · ${player.rings} × ${RING_PAY}</span><b>+${bonus} CR</b><span>Near misses · ${nears} × ${NEAR_PAY}</span><b>+${nearPay.toLocaleString()} CR</b><span>${crashes===0?'Clean race · no crashes':crashes<=2?'Nearly clean · '+crashes+(crashes>1?' crashes':' crash'):'Crashes · '+crashes}</span><b>+${cleanPay.toLocaleString()} CR</b><span>Credits</span><b>${save.credits.toLocaleString()} CR</b>`;
   blip(523,.2,'triangle');setTimeout(()=>blip(784,.4,'triangle'),180);}
 
 /* ---------- simulation ---------- */
@@ -5740,21 +5764,21 @@ function stepPlayer(dt){
       p.v*=Math.pow(.45,dt);shake=Math.max(shake,.2);}else p.v*=Math.pow(.6,dt);}
   const ps=p.s;p.s+=p.v*Math.cos(p.psi)*dt;p.hitT-=dt;
   // traffic on the road
-  if(a<.5&&p.hitT<=0)for(const t of traffic){if(!t.on||t.exit>.5)continue;const ds=wdiff(t.s,p.s),dx=Math.abs(t.lane-p.x);if(Math.abs(ds)<t.hl&&dx<2.5){p.v=Math.min(p.v,t.v*.7);p.x+=(p.x>=t.lane?1:-1)*1.6;p.hitT=.7;shake=.9;flash=.35;sfxHit(.9);t.nm=1;break;}
-    if(!t.nm&&Math.abs(ds)<t.hl-1.6&&dx<4.4&&p.v-t.v>16&&state==='race'){t.nm=1;p.boost=Math.min(cap,p.boost+.06);p.near=(p.near||0)+1;{const rp=nearCam(t);if(!rp)toast('NEAR MISS','+6% boost',.5);sfxNear(rp);}}      /* with the slow-motion replay the picture says it: no lettering over it */}      // threading past a van a lane's width away pays boost
+  if(a<.5&&p.hitT<=0)for(const t of traffic){if(!t.on||t.exit>.5)continue;const ds=wdiff(t.s,p.s),dx=Math.abs(t.lane-p.x);if(Math.abs(ds)<t.hl&&dx<2.5){p.v=Math.min(p.v,t.v*.7);p.x+=(p.x>=t.lane?1:-1)*1.6;p.hitT=.7;shake=.9;flash=.35;sfxHit(.9);p.crash=(p.crash||0)+1;t.nm=1;break;}
+    if(!t.nm&&Math.abs(ds)<t.hl-1.6&&dx<4.4&&p.v-t.v>16&&state==='race'){t.nm=1;p.boost=Math.min(cap,p.boost+.06);p.near=(p.near||0)+1;{const rp=nearCam(t);if(!rp)toast('NEAR MISS','+'+NEAR_PAY+' CR · +6% boost',.5);sfxNear(rp);}}      /* with the slow-motion replay the picture says it: no lettering over it */}      // threading past a van a lane's width away pays boost
   // slipstream: tucked in close behind a rival (anywhere) or a van (on the road), the air is thinner: up to 7% more top speed
   {let tow=0;if(state==='race'){for(const r of rivals){const ds=wdiff(r.s,p.s);if(ds>4&&ds<46&&Math.abs(r.x-p.x)<2.8&&Math.abs(r.y-p.y)<4){tow=1;break;}}
       if(!tow&&a<.5)for(const t of traffic){if(!t.on||t.exit>0)continue;const ds=wdiff(t.s,p.s);if(ds>6&&ds<40&&Math.abs(t.lane-p.x)<2.4){tow=1;break;}}}
     const was=p.draft||0;p.draft=was+(tow-was)*Math.min(1,dt*(tow?1.3:2.5));if(was<.6&&p.draft>=.6&&(p.towT||0)<=0){toast('SLIPSTREAM','+7% top speed',.7);p.towT=6;}p.towT=(p.towT||0)-dt;}
   // freighters in the air
-  if(a>.9&&p.hitT<=0)for(const f of freighters){if(!f.on)continue;const ds=wdiff(f.s,p.s);if(Math.abs(ds)<26&&Math.abs(f.x-p.x)<9.5&&Math.abs(f.y+f.lift-p.y)<7.5){p.v*=.35;p.hitT=1;shake=1.4;flash=.5;sfxHit(1);break;}}
+  if(a>.9&&p.hitT<=0)for(const f of freighters){if(!f.on)continue;const ds=wdiff(f.s,p.s);if(Math.abs(ds)<26&&Math.abs(f.x-p.x)<9.5&&Math.abs(f.y+f.lift-p.y)<7.5){p.v*=.35;p.hitT=1;shake=1.4;flash=.5;sfxHit(1);p.crash=(p.crash||0)+1;break;}}
   // boost pads on the road
   if(a<.3)for(const b of pads){const d0=wdiff(b.s,ps),d1=wdiff(b.s,p.s);if(d0>=0&&d1<0&&Math.abs(b.x-p.x)<(PAD_HW+1.1)*(sp.mag||1)){p.boost=Math.min(cap,p.boost+.4);p.pads=(p.pads||0)+1;sfxPad();toast('+40% BOOST','ブースト',.6);}}
   // rings
   rings.forEach((r,i)=>{if(r.got)return;const d0=wdiff(r.s,ps),d1=wdiff(r.s,p.s);if(d0>=0&&d1<0&&Math.hypot(r.x-p.x,r.y-p.y)<14.5*(sp.mag||1)){r.got=true;ringMesh.setMatrixAt(i,ZERO);ringMesh.instanceMatrix.needsUpdate=true;
     p.rings++;p.boost=Math.min(cap,p.boost+.09);sfxRing(p.rings);toast('+4','ring',.5);}});
-  if(p.s>=L){p.s-=L;p.lap++;if(lapT>5&&(!lapBest||lapT<lapBest))lapBest=lapT;
-    if(p.lap>=LAPS)finish();else{toast(p.lap===LAPS-1?'FINAL LAP':'LAP '+(p.lap+1),fmt(lapT),1.6);lapT=0;resetRings();}}
+  if(p.s>=L){p.s-=L;p.lap++;if(lapT>5&&(!lapBest||lapT<lapBest))lapBest=lapT;const newGhost=ghostLap(lapT);
+    if(p.lap>=LAPS)finish();else{toast(p.lap===LAPS-1?'FINAL LAP':'LAP '+(p.lap+1),fmt(lapT)+(newGhost?' · new ghost':''),1.6);lapT=0;resetRings();}}
 }
 /* autopilot / rival lane choice: the lane with the longest clear run ahead (every van counts, not only the nearest), preferring to stay put and
    never crossing a lane that has a van alongside */
@@ -5876,6 +5900,7 @@ function drawWorld(dt,t){
   rivals.forEach(r=>{const far=Math.abs(wdiff(r.s,p.s));r.g.visible=far<1400;if(!r.g.visible)return;if(r.g.userData.hubs){const w=far<260;for(const h of r.g.userData.hubs)h.visible=w;}      /* further off than that a car is a couple of pixels: not worth its 30 draws */
     const ra=place(r.g,r.s,r.x,r.y,0,0,0),k=ra*r.v/V_AIR*(r.boosting?1.5:1);r.g.userData.flames.forEach(f=>{f.visible=k>.03;f.scale.set(1,.01+k*3.6,1);});r.g.userData.fans.forEach(f=>f.rotation.y+=dt*(20+r.v*.3));r.g.userData.shadow.material.opacity=.85*(1-ss(.05,.4,ra));
     if(r.g.userData.update){carSt.v=r.v;carSt.psi=0;carSt.air=ra;carSt.brake=false;r.g.userData.update(dt,carSt);}});
+  ghostDraw();
   traffic.forEach(tc=>{tc.g.visible=tc.on;if(!tc.on)return;frame(tc.s,F);const e=tc.exit,up=62*ss(0,3.6,e),k=tc.k*ss(0,1,tc.fade)*(1-ss(2.9,3.7,e));
     tc.g.position.copy(F.p).addScaledVector(F.r,tc.lane);tc.g.position.y+=(tc.bus?0:tc.van?.7+Math.sin(t*2+tc.home)*.08:.5)+up;      // a bus stands on its tyres; vans and trucks hovertc.g.scale.setScalar(Math.max(.001,k));
     tgt.copy(tc.g.position).add(F.t);tgt.y+=.32*ss(0,1,e)*(1-ss(2.6,3.6,e));tc.g.lookAt(tgt);});
@@ -5997,7 +6022,7 @@ function step(dt){if(DBG.frozen)dt=0;DBG.frameStart();tAll+=dt;
     if(state==='shop'&&tall){gcam.position.set(gx,3.6+19*oz*Math.sin(ORB.p),19*oz*Math.cos(ORB.p));gcam.lookAt(gx,-4.6,0);}else gcam.lookAt(gx+(look&&!tall?-2.0*oz:0),1.05,0);if(typeof garageSpot!=='undefined'){garageSpot.position.x=gx;garageSpot.target.position.x=gx;}DBG.applyCam();Post.fx.garage=true;
   }else{
     if(state==='count'){countT-=dt;const n=Math.ceil(countT);if(n!==Math.ceil(countT+dt)){if(n>0&&n<4){toast(String(n),'',.8);sfxCount(false);}else if(n<=0){toast('GO','出発',.9);sfxCount(true);state='race';}}}
-    if(state==='race'){const g=dt*TS;raceT+=g;lapT+=g;stepPlayer(g);if(state==='race')stepRivals(g);}
+    if(state==='race'){const g=dt*TS;raceT+=g;lapT+=g;stepPlayer(g);if(state==='race')ghostRecStep();if(state==='race')stepRivals(g);}
     if(state==='results'){player.v=Math.max(40,player.v-30*dt);player.s=wrap(player.s+player.v*dt);player.psi*=.9;stepRivals(dt);}
     viewScene=scene;viewCam=camera;if(state!=='pause'){const g=state==='race'?dt*TS:dt;stepTraffic(state==='count'&&countT>COUNT_LEN?0:g);DBG.mark('sim');const a=drawWorld(g,tAll);DBG.mark('world');DBG.applyCam();FRAME_CTX.air=a;FRAME_CTX.speed=player.v/V_AIR;FRAME_CTX.state=state;Hooks.run('frame',dt,tAll,FRAME_CTX);DBG.mark('hooks');drawHud(a);engineSound(player.v,a,state==='race'||state==='count');DBG.mark('hud');}
   }
@@ -6021,6 +6046,7 @@ window.addEventListener('keydown',e=>{if(acctIsOpen()){if(e.key==='Escape')acctC
   if(k==='escape'||k==='p'){if(state==='pause')resume();else pause();}
   if(k===' '&&!e.repeat)introSkip();
   if(k==='c'&&!e.repeat)nextCam();
+  if(k==='g'&&!e.repeat&&(state==='race'||state==='count'))ghostToggle();
   if(k==='m'){muted=!muted;if(!muted)audioOn();}
   if(k==='r'&&state==='pause')startRace();});
 window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys[{arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'}[k]||k]=false;});
@@ -6155,6 +6181,8 @@ const DBG=(function(){
     force(rar){save.forceRar=rar;return rar;},
     /** test helpers 2026-12-05: introAt(sec) = start a race and run its intro/countdown to that second, then hold; cr(n) = set the credits (not stored until something is bought) */
     introAt(sec){toGarage();startRace();api.frozen=false;for(let i=0;i<Math.round(sec*60);i++)step(1/60);api.frozen=true;return {state,countT,introShot,introOn};},cr(n){save.credits=n;return n;},
+    /** ghost test: ghostDemo() drives one lap's worth of fake recording from the autopilot for sec seconds and makes it the ghost; ghost() reads its state */
+    ghost(){return {has:!!GH,t:GH&&GH.t,n:GH?GH.d.length/4:0,meshes:ghostG?ghostG.children.length:0,vis:ghostG&&ghostG.visible,on:save.ghost!==false};},ghostSet(q){GH=q;return !!GH;},ghostPos(){const g=ghostG,p=player.g;return g?{g:g.position.toArray().map(v=>+v.toFixed(1)),p:p.position.toArray().map(v=>+v.toFixed(1)),op:ghostMat.opacity,lapT,sc:g.scale.x,par:!!g.parent,c0:g.children[0]&&g.children[0].matrix.elements.map(v=>+v.toFixed(2))}:null;},ghostSolid(){ghostMat.blending=THREE.NormalBlending;ghostMat.opacity=1;ghostMat.color.set(0xff00ff);return 1;},ghostRecDump(){return ghRec.slice();},pay(){return finishInfo;},
     /** puts a truck, a bus and another truck just ahead of the player, to look at them */
     /** stage a near miss: the player at 70 m/s in lane 1, a van 26 m ahead in lane 2 at 34 m/s; then step(1/60) n times in real-time steps. Returns the replay state along the way. */
     nearDemo(n,s0){api.race({s:s0||300,v:70,x:LANES[1]+2.1,auto:false});api.frozen=false;step(1/60);      /* the jump makes stepTraffic lay the traffic out afresh: let it, then stage ours */traffic.forEach(t=>{t.on=false;});TR.fms.length=0;slowCd=0;slowT=0;const t=traffic[0],fm={s:wrap(player.s+26),v:34,cv:34,n:1,len:0};TR.fms.push(fm);Object.assign(t,{on:true,nm:0,fm,off:0,s:fm.s,lane:LANES[2],v:34,fade:1,exit:0});
