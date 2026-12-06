@@ -157,7 +157,8 @@ button.cell.locked:hover .pic{filter:none}
 .still *{animation:none!important}
 @keyframes cellIn{from{opacity:0;transform:translateY(9px)}}
 /* wheels (same sizes as parts) */
-.cells.wheel{grid-template-columns:repeat(auto-fill,minmax(7.4rem,1fr))}.cell .pic.wheel{width:4.6rem;height:4.6rem}
+.cells.wheel,.cells.wing,.cells.front,.cells.side,.cells.roof,.cells.glow,.cells.flame{grid-template-columns:repeat(auto-fill,minmax(7.4rem,1fr))}.cell .pic.addon{width:100%;max-width:7rem;height:auto}.kitGap{height:1.1rem}
+#shopDetail .pic.addon{width:4.6rem;height:auto;flex:none}.lastDrop .pic.addon{width:4.4rem;height:auto;flex:none}#rvIcon.addon{width:10rem;height:auto}.rvMini img.addon{aspect-ratio:auto;width:92%}.cell .pic.wheel{width:4.6rem;height:4.6rem}
 #shopDetail .pic.wheel{width:3.3rem;height:3.3rem;flex:none}.kit .pic.wheel{width:1.9rem;height:1.9rem}.lastDrop .pic.wheel{width:3rem;height:3rem;flex:none}#rvIcon.wheel{width:7rem;height:7rem}
 /* workshop */
 #shop{display:grid;grid-template-columns:minmax(0,37rem) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:.9rem}
@@ -597,7 +598,7 @@ button.cell.locked:hover .pic{filter:none}
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 5, 2026, 7:55 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 5, 2026, 8:09 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -4920,6 +4921,190 @@ function wheelAuto(sp){const hex=n=>'#'+(n|0).toString(16).padStart(6,'0'),tone=
   /* altitude */
   zenithw:{metal:1,rough:.1,glow:1.4,pad:0x5dffd0,rim:{lip:{col:0xf3cf6a,w:.13,d:.1},barrel:0x030605,sets:[{n:12,th:.1,tw:.55,st:[[.2,.16,-.24,0x9aa1b0],[.6,.14,-.14,0xe9ecf2],[.9,.07,-.07,0xffffff]]}],rings:[{r:.86,w:.03,z:-.075,col:0x5dffd0,glow:1},{r:.3,w:.03,z:-.2,col:0x5dffd0,glow:1}],hub:{r:.17,z:-.17,col:0xffe08a,nuts:6,nutCol:0x5dffd0}}}};
  for(const id in ADD){const a=ADD[id];WHEEL3D[id]=a.rim;WHEELS[id]={metal:a.metal,rough:a.rough,glow:a.glow,pad:a.pad,draw:wheelAuto(a.rim)};}}
+/* ---------- body add-ons and effects (2026-12-05) ----------
+   The player: "bumper cosmetics, like different bumpers roofs, side skirts, spoilers, wings, different boost patterns tiny like flames like exhaust, underglow".
+   Six more kinds of thing a car can wear, each its own slot in save.look[carId]:
+     wing  = spoilers and wings on the tail          front = splitters and canards under the nose (the bumper itself is part of the model and stays)
+     side  = side skirts                             roof  = fins, a scoop, a light bar, a roof wing
+     glow  = underglow                               flame = the exhaust flame (in the air, and a small one on the road while boosting)
+   Nothing here changes how the car drives.
+   The parts are built from boxes and aerofoils and bolted on where the MODEL says: Kit measures each car once (its box, and rays shot at the body to find the boot lid,
+   the roof, the sill and the underside of the nose), so one wing fits seventeen cars. They hang on the body group, so they lean with it in a corner. */
+const KIT_TYPES=['wing','front','side','roof','glow','flame'];
+const KIT_ITEMS=[
+  ['w_lip','Lip Spoiler',0,'wing','A small lip on the edge of the boot, in the car\'s colour',{kind:'lip'}],
+  ['w_duck','Ducktail',0,'wing','A kicked-up tail in the car\'s colour',{kind:'duck'}],
+  ['w_street','Street Wing',1,'wing','A low carbon wing on two stands',{h:.15,chord:.24,span:.84}],
+  ['w_gt','GT Wing',2,'wing','A tall carbon wing with end plates',{h:.33,chord:.3,span:.98,plates:1}],
+  ['w_swan','Swan Neck Wing',3,'wing','Hung from above on two curved necks, as the endurance cars wear it',{h:.4,chord:.32,span:1,plates:1,swan:1}],
+  ['w_twin','Twin Deck Wing',3,'wing','Two blades, one over the other',{h:.34,chord:.28,span:.98,plates:1,dual:1}],
+  ['w_halo','Halo Wing',4,'wing','A tall wing with a burning red edge',{h:.38,chord:.32,span:1,plates:1,glow:'#ff4d5e'}],
+  ['w_strato','Stratos Wing',5,'wing','Two swan-neck blades edged in mint light',{h:.44,chord:.32,span:1.02,plates:1,dual:1,swan:1,glow:'#5dffd0'}],
+  ['f_lip','Chin Lip',0,'front','A thin carbon lip under the bumper',{d:.1}],
+  ['f_split','Front Splitter',1,'front','A carbon splitter held by two rods',{d:.2,rods:1}],
+  ['f_canard','Canards',2,'front','Two dive planes on each corner of the nose',{canards:2}],
+  ['f_race','Race Splitter',3,'front','A deep splitter, rods and canards: the full front end',{d:.28,rods:1,canards:2}],
+  ['f_blade','Plasma Blade',4,'front','A splitter with a red-hot leading edge',{d:.25,rods:1,canards:1,glow:'#ff4d5e'}],
+  ['s_skirt','Side Skirts',0,'side','Carbon skirts along the sills',{}],
+  ['s_wing','Winged Skirts',1,'side','Skirts that kick up in front of the rear wheel',{fin:1}],
+  ['s_blade','Carbon Blades',2,'side','Flat blades standing out from the sills',{blade:1}],
+  ['s_neon','Neon Sills',3,'side','Skirts with a line of gold light along them',{glow:'#ffc531'}],
+  ['s_ember','Ember Sills',4,'side','Bladed skirts lit red from below',{blade:1,fin:1,glow:'#ff4d5e'}],
+  ['r_fins','Vortex Fins',0,'roof','A row of small fins across the back of the roof',{kind:'fins'}],
+  ['r_shark','Shark Fin',0,'roof','One fin on the roof, in the car\'s colour',{kind:'shark'}],
+  ['r_scoop','Roof Scoop',1,'roof','A rally air scoop',{kind:'scoop'}],
+  ['r_bar','Rally Light Bar',2,'roof','Five lamps across the roof, lit',{kind:'bar'}],
+  ['r_wing','Roof Wing',3,'roof','A small carbon wing over the rear window',{kind:'wing'}],
+  ['g_aqua','Aqua Underglow',0,'glow','Aqua light under the car',{c:['#3fe9ff']}],
+  ['g_pink','Pink Underglow',0,'glow','Pink light under the car',{c:['#ff4fa3']}],
+  ['g_ice','Ice Underglow',0,'glow','White light under the car',{c:['#dff4ff']}],
+  ['g_violet','Violet Underglow',1,'glow','Violet light under the car',{c:['#a45bff']}],
+  ['g_lime','Lime Underglow',1,'glow','Lime light under the car',{c:['#9dff3a']}],
+  ['g_amber','Amber Underglow',1,'glow','Amber light under the car',{c:['#ffab2e']}],
+  ['g_pulse','Heartbeat',2,'glow','Red light that beats',{c:['#ff2a3c'],fx:'pulse'}],
+  ['g_duo','Miami Fade',2,'glow','Fades between pink and aqua',{c:['#ff4fa3','#3fe9ff'],fx:'fade'}],
+  ['g_rainbow','Spectrum',3,'glow','Runs through every colour',{c:['#ff3b3b'],fx:'hue'}],
+  ['g_ember','Ember Bed',4,'glow','Flickers like coals',{c:['#ff5a1e','#ffc04a'],fx:'ember'}],
+  ['g_aurora','Aurora Drift',5,'glow','Mint, blue and violet, drifting slowly',{c:['#5dffd0','#6f8bff','#c26bff'],fx:'drift'}],
+  ['x_blue','Blue Flame',0,'flame','A clean blue flame',{c:['#3f8bff'],len:1,wid:1}],
+  ['x_orange','Backfire',0,'flame','A short orange flame',{c:['#ff8a2a'],len:.85,wid:1.15}],
+  ['x_pink','Pink Burn',1,'flame','A pink flame',{c:['#ff4fa3'],len:1,wid:1}],
+  ['x_green','Toxic',1,'flame','A green flame',{c:['#7dff3a'],len:1,wid:1}],
+  ['x_violet','Long Violet',2,'flame','A long thin violet flame',{c:['#a45bff'],len:1.5,wid:.8}],
+  ['x_shock','Shock Diamonds',2,'flame','Blue with a white-hot core that beats fast',{c:['#59b8ff'],len:1.2,wid:.95,core:1,fx:'beat'}],
+  ['x_gold','Gold Rush',3,'flame','A wide gold flame with a bright core',{c:['#ffc531'],len:1.15,wid:1.3,core:1}],
+  ['x_dragon','Dragon Breath',4,'flame','Long, wide and crimson, and it surges',{c:['#ff2a3c','#ffb03a'],len:1.6,wid:1.4,core:1,fx:'surge'}],
+  ['x_prism','Prism Jet',5,'flame','A long flame that runs through every colour',{c:['#5dffd0'],len:1.5,wid:1.1,core:1,fx:'hue'}]
+].map(a=>({id:a[0],name:a[1],rar:a[2],type:a[3],blurb:a[4],kit:a[5]}));
+
+const Kit=(()=>{
+  const V=THREE.Vector3,M4=THREE.Matrix4;
+  const carbon=new THREE.MeshStandardMaterial({color:0x0b0c0f,roughness:.58,metalness:.05}),dark=new THREE.MeshStandardMaterial({color:0x050506,roughness:.8,metalness:0});
+  const metal=new THREE.MeshStandardMaterial({color:0x9aa0aa,roughness:.3,metalness:.9});
+  const glowMats={},glowMat=hex=>glowMats[hex]||(glowMats[hex]=new THREE.MeshBasicMaterial({color:hdr(hex,3.2),fog:false}));
+  const lamp=new THREE.MeshBasicMaterial({color:hdr('#fff3cf',4),fog:false});
+  let glowTex=null;
+  /* the underglow's picture: light that comes out from under the edges of the car, brightest along them, dark in the middle where the floor of the car is */
+  function underTex(){if(glowTex)return glowTex;const W=128,H=256,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,W,H);
+    g.filter='blur(12px)';g.strokeStyle='#fff';g.lineWidth=16;g.beginPath();const x=42,y=52,w=W-84,h=H-104,r=14;g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();g.stroke();
+    g.globalAlpha=.4;g.fillStyle='#fff';g.fill();g.filter='none';g.globalAlpha=1;{const d=g.getImageData(0,0,W,H),p=d.data;for(let j=0;j<H;j++)for(let i=0;i<W;i++){const e=Math.min(i,W-1-i,j,H-1-j)/10,f=e>=1?1:e*e,q=(j*W+i)*4;p[q]*=f;p[q+1]*=f;p[q+2]*=f;}g.putImageData(d,0,0);}      /* black at the very edge, whatever the blur left there: the plane must not show as a rectangle */
+    glowTex=new THREE.CanvasTexture(c);return glowTex;}
+  /* an aerofoil `span` wide (along x), `chord` deep (leading edge to the front, +z), `thick` tall */
+  function foil(span,chord,thick){const s=new THREE.Shape();s.moveTo(0,0);s.bezierCurveTo(chord*.1,thick*1.25,chord*.6,thick*.95,chord,thick*.12);s.lineTo(chord,0);s.bezierCurveTo(chord*.6,-thick*.3,chord*.2,-thick*.32,0,0);
+    const g=new THREE.ExtrudeGeometry(s,{depth:span,bevelEnabled:false,curveSegments:8});g.translate(-chord/2,0,-span/2);g.rotateY(Math.PI/2);return g;}
+  /* a flat plate seen from above: w wide at the back, bowed out to d at the front */
+  function plate(w,d,t,bow){const s=new THREE.Shape();s.moveTo(-w,0);s.lineTo(-w,d*(1-bow));s.quadraticCurveTo(0,d*(1+bow),w,d*(1-bow));s.lineTo(w,0);s.closePath();
+    const g=new THREE.ExtrudeGeometry(s,{depth:t,bevelEnabled:false,curveSegments:10});g.rotateX(Math.PI/2);return g;}
+  /* a fin in profile: len long, h tall, swept back, t thick */
+  function fin(len,h,t){const s=new THREE.Shape();s.moveTo(len/2,0);s.quadraticCurveTo(len*.1,h*.35,-len*.3,h);s.lineTo(-len/2,h*.92);s.lineTo(-len/2,0);s.closePath();
+    const g=new THREE.ExtrudeGeometry(s,{depth:t,bevelEnabled:false,curveSegments:6});g.translate(0,0,-t/2);g.rotateY(-Math.PI/2);return g;}
+  /* ---- measuring a car (once): everything in metres in the body's own frame, x = the car's left, y = up, z = forward ---- */
+  function measure(g){if(g.userData.kitF!==undefined)return g.userData.kitF;const body=g.userData.body,meshes=g.userData.bodyMeshes;if(!body||!meshes||!meshes.length)return g.userData.kitF=null;
+    const hold=new THREE.Group();hold.scale.setScalar(1/Car.SCALE);body.add(hold);g.userData.kitHold=hold;
+    const rz=body.rotation.z,rx=body.rotation.x;body.rotation.set(0,0,0);g.updateMatrixWorld(true);
+    const inv=new M4().copy(hold.matrixWorld).invert(),fwd=hold.matrixWorld,m4=new M4(),box=new THREE.Box3();
+    for(const m of meshes){if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();m4.multiplyMatrices(inv,m.matrixWorld);box.union(m.geometry.boundingBox.clone().applyMatrix4(m4));}
+    const rc=new THREE.Raycaster();rc.layers.enableAll();const o=new V(),d=new V();
+    /* where a ray from (x,y,z) along (dx,dy,dz) first meets the body; null if it misses */
+    const hit=(x,y,z,dx,dy,dz)=>{o.set(x,y,z).applyMatrix4(fwd);d.set(dx,dy,dz).transformDirection(fwd);rc.set(o,d);rc.far=30;const h=rc.intersectObjects(meshes,false)[0];return h?h.point.clone().applyMatrix4(inv):null;};
+    const top=(x,z)=>{const h=hit(x,box.max.y+2,z,0,-1,0);return h?h.y:null;},under=(x,z)=>{const h=hit(x,box.min.y-2,z,0,1,0);return h?h.y:null;};
+    const len=box.max.z-box.min.z,cz=(box.max.z+box.min.z)/2,hw=Math.min(Math.abs(box.min.x),box.max.x);
+    let roofY=-1e9,roofZ=cz;for(let k=0;k<=8;k++){const z=cz-len*.22+len*.36*k/8,y=top(0,z);if(y!=null&&y>roofY){roofY=y;roofZ=z;}}if(roofY<-1e8){roofY=box.max.y;}
+    const sill=hit(hw+2,box.min.y+.16,cz,-1,0,0),noseY=under(0,box.max.z-.14),nw=hit(hw+2,(noseY!=null?noseY:box.min.y)+.12,box.max.z-.22,-1,0,0);
+    const F={box,len,cz,hw,roofY,roofZ,top,under,hit,sillX:sill?Math.min(hw,sill.x):hw*.94,noseW:nw?clamp(nw.x,hw*.5,hw*.9):hw*.8,noseY:noseY!=null?noseY:box.min.y+.05};
+    body.rotation.z=rz;body.rotation.x=rx;return g.userData.kitF=F;}
+  /* ---- the parts ---- */
+  function build(g,F,sel,paint){const out=new THREE.Group(),add=(geo,mat,x,y,z,rx,ry,rz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);m.rotation.set(rx||0,ry||0,rz||0);if(!mat.isMeshBasicMaterial)m.castShadow=true;out.add(m);return m;};
+    const B=F.box,box=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+    if(sel.wing){const k=sel.wing.kit,zr=B.min.z+.3,yd0=F.top(F.hw*.3,zr),yd=yd0!=null?yd0:B.max.y*.7;
+      if(k.kind==='lip'){const ze=B.min.z+.1,ye=F.top(0,ze);add(foil(F.hw*1.5,.17,.035),paint,0,(ye!=null?ye:yd)+.004,ze+.02,-.32);}
+      else if(k.kind==='duck'){const ze=B.min.z+.16,ye=F.top(0,ze);add(foil(F.hw*1.62,.36,.07),paint,0,(ye!=null?ye:yd)-.012,ze+.05,-.5);}
+      else{const span=F.hw*2*k.span,sx=F.hw*.42,zb=B.min.z+.2,y=yd+k.h,blade=(yy,zz,ch)=>{add(foil(span,ch,ch*.14),carbon,0,yy,zz,-.13);if(k.glow)add(box(span,.012,.014),glowMat(k.glow),0,yy+.004,zz-ch/2+.004);};
+        blade(y,zb,k.chord);if(k.dual)blade(y-.11,zb+.07,k.chord*.72);
+        for(const s of [-1,1]){const yf0=F.top(s*sx,zr),yf=yf0!=null?yf0:yd;
+          if(k.swan){add(box(.022,.03,.26),carbon,s*sx,y+.085,zb+.05,-.13);add(box(.022,y+.07-yf,.07),carbon,s*sx,(y+.07+yf)/2,zb+.19,.1);}      /* the neck: up in front of the blade, then back over it */
+          else add(box(.024,y-yf+.01,.11),carbon,s*sx,(y+yf)/2-.004,zb+.02,.12);
+          if(k.plates){const ph=k.dual?.24:.15;add(box(.012,ph,k.chord*1.25),carbon,s*span/2,y-(k.dual?.05:0)+.01,zb);if(k.glow)add(box(.014,ph,.012),glowMat(k.glow),s*span/2,y-(k.dual?.05:0)+.01,zb-k.chord*.62);}}}}
+    if(sel.front){const k=sel.front.kit,y0=F.noseY,zn=B.max.z,w=F.noseW+.03;
+      if(k.d){const dp=.24+k.d*.34;add(plate(w,dp,.022,.2),carbon,0,y0+.012,zn-.26);if(k.glow)add(plate(w*.98,.026,.012,.2),glowMat(k.glow),0,y0+.016,zn-.26+dp*.78);
+        if(k.rods)for(const s of [-1,1]){const r=add(new THREE.CylinderGeometry(.004,.004,.12,6),carbon,s*w*.34,y0+.065,zn-.05+k.d*.12,-.7);r.castShadow=false;}}
+      for(let n=0;n<(k.canards||0);n++)for(const s of [-1,1])add(plate(.13,.13,.012,.1),carbon,s*(F.noseW+.0),y0+.2+n*.12,zn-.42-n*.05,.3,s*-1.25,s*.35);}
+    if(sel.side){const k=sel.side.kit,L=F.len*.4,y0=F.under(F.sillX-.12,F.cz),ys=(y0!=null?y0:B.min.y)+.035;
+      for(const s of [-1,1]){const x=s*(F.sillX+.012);add(box(.06,.075,L),carbon,x,ys,F.cz);
+        if(k.blade)add(box(.13,.012,L*.94),carbon,x+s*.06,ys-.03,F.cz);
+        if(k.fin)add(fin(.26,.13,.014),carbon,x+s*.02,ys+.03,F.cz-L/2+.12);
+        if(k.glow)add(box(.012,.014,L*.96),glowMat(k.glow),x+s*.034,ys-.012,F.cz);}}
+    if(sel.roof){const kd=sel.roof.kit.kind,at=(z)=>{const y=F.top(0,z);return y!=null?y:F.roofY;};
+      if(kd==='fins'){const z=F.roofZ-F.len*.1,y=at(z);for(let n=-3;n<=3;n++){const yy=F.top(n*F.hw*.16,z);add(fin(.1,.05,.008),carbon,n*F.hw*.16,(yy!=null?yy:y)-.004,z,0,n*.06);}}
+      else if(kd==='shark'){const z=F.roofZ-F.len*.085;add(fin(.24,.11,.03),paint,0,at(z)-.006,z);}
+      else if(kd==='scoop'){const z=F.roofZ+F.len*.03,y=at(z),dome=new THREE.SphereGeometry(.5,18,10,0,Math.PI*2,0,Math.PI/2);dome.scale(.42,.2,.62);add(dome,paint,0,y-.012,z);add(box(.3,.062,.02),dark,0,y+.036,z+.27);}
+      else if(kd==='bar'){const z=F.roofZ+F.len*.055,y=at(z),w=F.hw*1.02;add(box(w,.05,.07),carbon,0,y+.05,z);for(const s of [-1,1])add(box(.03,.07,.05),carbon,s*w*.42,y+.015,z);
+        for(let n=-2;n<=2;n++){add(new THREE.CylinderGeometry(.055,.06,.06,14),dark,n*w*.2,y+.115,z+.005,Math.PI/2);add(new THREE.CircleGeometry(.05,14),lamp,n*w*.2,y+.115,z+.037);}}
+      else if(kd==='wing'){const z=F.roofZ-F.len*.14,y=at(z),sp=F.hw*1.25;add(foil(sp,.2,.028),carbon,0,y+.09,z,-.1);for(const s of [-1,1]){const yy=F.top(s*sp*.36,z);add(box(.018,(y+.09)-(yy!=null?yy:y)+.01,.08),carbon,s*sp*.36,((y+.09)+(yy!=null?yy:y))/2,z+.02);}}}
+    if(sel.glow){const m=new THREE.MeshBasicMaterial({map:underTex(),color:0xffffff,transparent:true,opacity:1,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+      const pl=add(new THREE.PlaneGeometry((F.hw*2)*128/44,F.len*256/152),m,0,.035,F.cz,-Math.PI/2);pl.renderOrder=1;pl.castShadow=false;out.userData.glow={mat:m,kit:sel.glow.kit};}
+    if(g.userData.layer!=null)out.traverse(o=>{if(o.isMesh)o.layers.set(g.userData.layer);});
+    return out;}
+  const live=new Set(),tmpC=new THREE.Color(),tmpD=new THREE.Color(),colAt=(k,t,ph)=>{const c=k.c,fx=k.fx;      // the colour of an effect at time t, into tmpC; returns its brightness
+    if(fx==='hue'){tmpC.setHSL((t*.22+ph)%1,1,.55);return 1;}
+    if(fx==='fade'||fx==='drift'){const sp=fx==='drift'?.11:.45,f=((t*sp+ph)%1)*c.length,i=Math.floor(f),u=f-i;tmpC.set(c[i%c.length]).lerp(tmpD.set(c[(i+1)%c.length]),u*u*(3-2*u));return 1;}
+    tmpC.set(c[0]);
+    if(fx==='pulse'){const b=(t*1.25)%1;return .25+.75*Math.max(Math.exp(-b*9),.8*Math.exp(-Math.abs(b-.26)*14));}
+    if(fx==='ember'){tmpC.lerp(tmpD.set(c[1]),.5+.5*Math.sin(t*3.1)*Math.sin(t*7.7));return .62+.2*Math.sin(t*13.3)+.18*Math.sin(t*5.1+1.3);}
+    if(fx==='beat')return .7+.3*Math.sin(t*38);
+    if(fx==='surge'){tmpC.lerp(tmpD.set(c[1]),.5+.5*Math.sin(t*9));return .75+.25*Math.sin(t*6);}
+    return 1;};
+  /** sel = {wing,front,side,roof,glow,flame}: the items the car wears (or is trying on). paintMat = the car's own paint, copied for the parts that are painted. */
+  function apply(g,sel){if(!g||!g.userData.kid)return;sel=sel||{};const key=KIT_TYPES.map(t=>sel[t]?sel[t].id:'').join('|'),P=g.userData.paintMat,U=g.userData;
+    if(!U.kitPaint)U.kitPaint=new THREE.MeshPhysicalMaterial({color:0x888888,roughness:.35,metalness:.5,clearcoat:1,clearcoatRoughness:.08});
+    if(P){const q=U.kitPaint;q.color.copy(P.color);if(P.roughness!=null)q.roughness=P.roughness;if(P.metalness!=null)q.metalness=P.metalness;q.envMap=P.envMap||null;q.envMapIntensity=P.envMapIntensity!=null?P.envMapIntensity:1;}
+    if(U.kitKey===key)return;U.kitKey=key;
+    if(U.kitG){U.kitG.parent.remove(U.kitG);U.kitG.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material.map===glowTex)o.material.dispose();}});U.kitG=null;}
+    U.kitFx=null;U.glowCol=null;live.delete(g);
+    if(sel.wing||sel.front||sel.side||sel.roof||sel.glow){let F=null;try{F=measure(g);}catch(e){console.error('Kit measure: '+(e&&e.stack||e));}
+      if(F){try{U.kitG=build(g,F,sel,U.kitPaint);U.kitHold.add(U.kitG);}catch(e){console.error('Kit build: '+(e&&e.stack||e));}}}
+    /* the flame: the car's own flame mesh in another colour and size, with a white core for the hotter ones */
+    const fk=sel.flame?sel.flame.kit:null;
+    for(const f of U.flames||[]){if(!f.userData.mat0)f.userData.mat0=f.material;if(f.userData.core){f.remove(f.userData.core);f.userData.core=null;}if(f.material!==f.userData.mat0){f.material.dispose();f.material=f.userData.mat0;}
+      if(fk){f.material=f.userData.mat0.clone();f.material.color.copy(hdr(fk.c[0],4));
+        if(fk.core){const c=new THREE.Mesh(f.geometry,new THREE.MeshBasicMaterial({color:hdr('#ffffff',3),transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));c.scale.set(.42,.55,.42);c.renderOrder=6;c.layers.mask=f.layers.mask;f.add(c);f.userData.core=c;}}}
+    U.flameK=fk?{len:fk.len,wid:fk.wid}:null;
+    const gl=U.kitG&&U.kitG.userData.glow;if(gl||(fk&&fk.fx)){U.kitFx={glow:gl||null,flame:fk};live.add(g);}
+    if(gl){colAt(gl.kit,0,0);gl.mat.color.copy(tmpC).convertSRGBToLinear().multiplyScalar(1.15);U.glowCol=new THREE.Color().copy(tmpC);}
+    else if(fk)for(const f of U.flames||[])f.material.color.copy(hdr(fk.c[0],4));}
+  /* the moving effects, every frame in every screen */
+  Hooks.on('preRender',()=>{if(!live.size)return;const t=performance.now()/1000;
+    for(const g of live){const fx=g.userData.kitFx;if(!fx||!g.visible)continue;
+      if(fx.glow){const b=colAt(fx.glow.kit,t,0);fx.glow.mat.color.copy(tmpC).convertSRGBToLinear().multiplyScalar(1.15*b);g.userData.glowCol.copy(tmpC);}
+      if(fx.flame&&fx.flame.fx){const b=colAt(fx.flame,t,.3);for(const f of g.userData.flames)f.material.color.copy(tmpC).convertSRGBToLinear().multiplyScalar(4*b);}}});
+  return {apply,measure};
+})();
+
+/* ---- pictures for the workshop: a small side view of a car with the part picked out, a glow under it, or a flame behind it ---- */
+function kitThumb(it){const key='kit:'+it.id;if(thumbCache[key])return thumbCache[key];const S=160,c=document.createElement('canvas');c.width=S;c.height=104;const g=c.getContext('2d'),k=it.kit,T=it.type,col=RARITY[it.rar].col;g.translate(0,-28);
+  const car=()=>{g.beginPath();g.moveTo(14,104);g.lineTo(16,90);g.quadraticCurveTo(20,84,38,82);g.lineTo(58,66);g.quadraticCurveTo(64,62,76,62);g.lineTo(100,62);g.quadraticCurveTo(110,62,120,74);g.lineTo(140,82);g.quadraticCurveTo(148,84,148,94);g.lineTo(148,104);g.closePath();};
+  const hi=k.glow||(T==='glow'||T==='flame'?k.c[0]:col);
+  if(T==='glow'){const cs=k.fx==='hue'?['#ff3b3b','#ffd23b','#3bff7a','#3bb7ff','#b03bff']:k.c,gr=g.createLinearGradient(8,0,152,0);cs.forEach((q,i)=>gr.addColorStop(cs.length>1?i/(cs.length-1):0,q));if(cs.length===1)gr.addColorStop(1,cs[0]);
+    g.save();g.filter='blur(9px)';g.fillStyle=gr;g.beginPath();g.ellipse(80,116,70,13,0,0,7);g.fill();g.restore();g.save();g.filter='blur(3px)';g.globalAlpha=.9;g.fillStyle=gr;g.beginPath();g.ellipse(80,114,62,5,0,0,7);g.fill();g.restore();}
+  if(T==='flame'){const cs=k.fx==='hue'?['#ff3b3b','#ffd23b','#3bff7a','#3bb7ff']:k.c,L=60*k.len,W=15*k.wid,gr=g.createLinearGradient(16,0,16-L,0);gr.addColorStop(0,'#fff');gr.addColorStop(.25,cs[0]);gr.addColorStop(1,(cs[1]||cs[cs.length-1])+'00');
+    g.save();g.translate(52,32);g.scale(.68,.68);g.save();g.filter='blur(2.5px)';g.fillStyle=gr;g.beginPath();g.moveTo(16,97-W);g.quadraticCurveTo(16-L*.5,97-W*.8,16-L,97);g.quadraticCurveTo(16-L*.5,97+W*.8,16,97+W);g.closePath();g.fill();
+    if(k.core){g.fillStyle='#fff';g.beginPath();g.ellipse(16-L*.2,97,L*.2,W*.3,0,0,7);g.fill();}g.restore();}
+  car();g.fillStyle='#3b4254';g.fill();g.lineWidth=2;g.strokeStyle='#96a0b8';g.stroke();
+  g.fillStyle='#11131a';g.beginPath();g.moveTo(62,69);g.lineTo(98,68);g.quadraticCurveTo(106,68,113,77);g.lineTo(48,80);g.closePath();g.fill();
+  for(const x of [46,118]){g.beginPath();g.arc(x,104,14,0,7);g.fillStyle='#0b0c10';g.fill();g.beginPath();g.arc(x,104,7.5,0,7);g.fillStyle='#96a0b8';g.fill();}
+  if(T==='flame')g.restore();
+  g.fillStyle=hi;g.strokeStyle=hi;g.lineWidth=3.5;g.lineCap='round';g.shadowColor=hi;g.shadowBlur=k.glow?12:5;
+  if(T==='wing'){if(k.kind==='lip'){g.beginPath();g.moveTo(15,89);g.lineTo(30,82);g.stroke();}else if(k.kind==='duck'){g.beginPath();g.moveTo(34,82);g.lineTo(18,84);g.lineTo(8,72);g.lineTo(13,88);g.closePath();g.fill();}
+    else{const y=80-k.h*88;g.beginPath();g.moveTo(8,y+3);g.lineTo(42,y-3);g.stroke();if(k.dual){g.beginPath();g.moveTo(12,y+13);g.lineTo(38,y+8);g.stroke();}g.lineWidth=2.2;g.beginPath();if(k.swan){g.moveTo(34,82);g.quadraticCurveTo(44,y-12,26,y-8);}else{g.moveTo(26,83);g.lineTo(24,y+1);}g.stroke();if(k.plates){g.fillRect(6,y-7,4,k.dual?26:15);}}}
+  if(T==='front'){if(k.d){g.beginPath();g.moveTo(128,107);g.lineTo(150+k.d*32,107);g.stroke();if(k.rods){g.lineWidth=1.6;g.beginPath();g.moveTo(146+k.d*26,106);g.lineTo(145,92);g.stroke();}}
+    for(let n=0;n<(k.canards||0);n++){g.lineWidth=3;g.beginPath();g.moveTo(132,96-n*8);g.lineTo(149,91-n*8);g.stroke();}}
+  if(T==='side'){g.lineWidth=k.blade?6:4.5;g.beginPath();g.moveTo(63,106);g.lineTo(101,106);g.stroke();if(k.fin){g.beginPath();g.moveTo(63,104);g.lineTo(57,93);g.lineTo(70,104);g.closePath();g.fill();}}
+  if(T==='roof'){const kd=k.kind;if(kd==='fins'){g.lineWidth=2.4;for(let n=0;n<4;n++){g.beginPath();g.moveTo(64+n*6,62);g.lineTo(60+n*6,54);g.stroke();}}
+    else if(kd==='shark'){g.beginPath();g.moveTo(82,62);g.quadraticCurveTo(72,58,64,48);g.lineTo(62,62);g.closePath();g.fill();}
+    else if(kd==='scoop'){g.beginPath();g.moveTo(74,62);g.quadraticCurveTo(78,48,100,50);g.lineTo(100,62);g.closePath();g.fill();}
+    else if(kd==='bar'){g.fillRect(84,52,22,6);g.fillStyle='#fff3cf';g.shadowColor='#fff3cf';g.shadowBlur=10;g.beginPath();g.arc(108,53,5,0,7);g.fill();}
+    else{g.beginPath();g.moveTo(54,58);g.lineTo(78,52);g.stroke();g.lineWidth=2;g.beginPath();g.moveTo(68,64);g.lineTo(67,56);g.stroke();}}
+  return thumbCache[key]=c.toDataURL();}
 /* ---------- crates, colours, decals and parts ----------
    Credits buy crates; a crate gives one item: a colour (paint + finish), a decal or an upgrade part, in four rarities. Colours and decals are kept in
    save.inv and fitted per car in save.look[carId] = {paint, decal}; a duplicate is refunded as credits. Parts stack (save.parts) and are fitted per car
@@ -5017,16 +5202,20 @@ const ITEMS=[
   ['shuriken','Shuriken',2,'Four polished blades hooked like a throwing star'],['volt','Volt Turbine',2,'A swirl of lime light, lime hover pads'],
   ['obsidian','Obsidian',3,'Black chrome knives over a violet glow'],['rosegold','Rose Gold',3,'Seven swept spokes and a deep lip in rose gold'],
   ['nova','Supernova',4,'A white-hot star that burns blue at the rim'],['zenithw','Zenith',5,'Chrome turbine blades, a gold lip and rings of mint light']
- ].map(a=>({id:a[0],name:a[1],rar:a[2],type:'wheel',blurb:a[3]}))];
+ ].map(a=>({id:a[0],name:a[1],rar:a[2],type:'wheel',blurb:a[3]})),
+  ...KIT_ITEMS];      /* wings, splitters, skirts, roof pieces, underglow and exhaust flames: 11a-kit.js */
 const ITEM=id=>ITEMS.find(i=>i.id===id);
 {const seen=new Set();for(const i of ITEMS){if(seen.has(i.id))console.error('duplicate item id: '+i.id);seen.add(i.id);}}      // an id is looked up without its type, so every item needs its own
 const CRATES=[{id:'paint',name:'Colour Crate',jp:'色',col:'#ff4fa3',cost:350,type:'paint',odds:[61,26,9,3,.8,.2],blurb:'One colour: solid paints, pearls and mattes, rarely chrome or a colour-shift.'},
   {id:'decal',name:'Decal Crate',jp:'柄',col:'#6ff3ff',cost:450,type:'decal',odds:[61,26,9,3,.8,.2],blurb:'One decal: stripes and numbers up to full-body legendary wraps.'},
   {id:'part',name:'Parts Crate',jp:'改',col:'#ffb37a',cost:500,type:'part',odds:[61,26,9,3,.8,.2],blurb:'One upgrade part: turbine, thruster, gyro, gearbox, nitro injector, fuel tank, intake, tyres or magnet.'},
   {id:'wheel',name:'Wheel Crate',jp:'輪',col:'#9dff6b',cost:400,type:'wheel',odds:[61,26,9,3,.8,.2],blurb:'One set of wheels: alloys and discs up to glowing and gold rims.'},
+  {id:'body',name:'Body Crate',jp:'翼',col:'#b48cff',cost:450,types:['wing','front','side','roof'],odds:[61,26,9,3,.8,.2],blurb:'One bolt-on for the body: a spoiler or wing, a splitter, side skirts or something for the roof.'},
+  {id:'fx',name:'Effects Crate',jp:'光',col:'#ff7a5a',cost:400,types:['glow','flame'],odds:[61,26,9,3,.8,.2],blurb:'An underglow or an exhaust flame, from plain colours up to ones that move.'},
   {id:'prime',name:'Prime Crate',jp:'極',col:'#ffc531',cost:1200,type:null,odds:[22,41.5,24,10,2,.5],      /* 2026-12-03, the player: Mythic under 3%, Altitude under 1% */
    blurb:'Colour, decal, wheels or part, with three times the chance of Epic and Legendary and the best chance of Mythic and Altitude.'}];
-const TYPE_NAME={paint:'colour',decal:'decal',part:'part',wheel:'wheels'},LOOK_TYPES=['paint','decal','wheel'];
+const TYPE_NAME={paint:'colour',decal:'decal',part:'part',wheel:'wheels',wing:'wing',front:'front end',side:'side skirts',roof:'roof piece',glow:'underglow',flame:'exhaust flame'},LOOK_TYPES=['paint','decal','wheel'].concat(KIT_TYPES);
+const NONE_NAME={paint:'Factory colour',decal:'No decal',wheel:'Factory wheels',wing:'No wing',front:'Standard nose',side:'No skirts',roof:'Bare roof',glow:'No underglow',flame:'Standard flame'};
 if(!Array.isArray(save.inv))save.inv=[];if(!save.look||typeof save.look!=='object')save.look={};
 save.inv=save.inv.filter(id=>ITEM(id)&&ITEM(id).type!=='part');
 /* parts are stackable: save.parts[id] = how many you hold (fitted ones included), save.fit[carId] = {top,acc,hand: part id}, save.seen = part ids ever found (for the collection) */
@@ -5050,12 +5239,12 @@ function sellPart(id){const it=ITEM(id);if(!it||it.type!=='part'||spare(id)<=0||
   store();blip(880,.08,'triangle',.07);setTimeout(()=>blip(1175,.12,'triangle',.07),70);refreshShop(true);return true;}
 
 /* ---- fitting ---- */
-function lookOf(carId){const lk=save.look[carId]||{},p=lk.paint&&save.inv.includes(lk.paint)?ITEM(lk.paint):null,d=lk.decal&&save.inv.includes(lk.decal)?ITEM(lk.decal):null,w=lk.wheel&&save.inv.includes(lk.wheel)?ITEM(lk.wheel):null;return {p,d,w};}
+function lookOf(carId){const lk=save.look[carId]||{},p=lk.paint&&save.inv.includes(lk.paint)?ITEM(lk.paint):null,d=lk.decal&&save.inv.includes(lk.decal)?ITEM(lk.decal):null,w=lk.wheel&&save.inv.includes(lk.wheel)?ITEM(lk.wheel):null,k={};for(const t of KIT_TYPES)k[t]=lk[t]&&save.inv.includes(lk[t])?ITEM(lk[t])||null:null;return {p,d,w,k};}
 /* the car being looked at or raced (lookHi) gets the full-size decal atlas, the others a small one. quick = the pointer is moving over the workshop:
    do not paint a full-size atlas now (up to 0.2 s), but use it if it is already painted, so a worn decal never drops to the small one and back */
 let lookHi=Math.max(0,CARS.findIndex(c=>c.id===save.car));
-function applyLook(i,preview,quick){const c=CARS[i],{p,d,w}=preview||lookOf(c.id),D=d&&DECALS[d.id],WL=w?wheelLook(w.id):null,look=(p||D||WL)?{wheel:WL,paint:p?p.paint:null,finish:p?p.finish:null,flip:p&&p.flip!=null?p.flip:null,flipK:p?p.flipK:0,tex:D?decalTexture(d.id,i===lookHi&&(!quick||decalCache.hi.has(d.id))):null,glow:D?D.glow||0:0,mat:D?D.mat:null}:null;
-  for(const g of [showCars[i],playerCars[i]])if(g)Car.setLook(g,look);}
+function applyLook(i,preview,quick){const c=CARS[i],{p,d,w,k}=preview||lookOf(c.id),D=d&&DECALS[d.id],WL=w?wheelLook(w.id):null,look=(p||D||WL)?{wheel:WL,paint:p?p.paint:null,finish:p?p.finish:null,flip:p&&p.flip!=null?p.flip:null,flipK:p?p.flipK:0,tex:D?decalTexture(d.id,i===lookHi&&(!quick||decalCache.hi.has(d.id))):null,glow:D?D.glow||0:0,mat:D?D.mat:null}:null;
+  for(const g of [showCars[i],playerCars[i]])if(g){Car.setLook(g,look);Kit.apply(g,k);}}
 function setHiCar(i){if(i===lookHi)return;const o=lookHi;lookHi=i;applyLook(o);applyLook(i);}
 /* the rivals wear decals and wheels too (small atlases), so the artwork is out on the track and not only in the locker room. At the start of a race
    dressRivals(rng) deals each of them a new decal and set of wheels. */
@@ -5067,7 +5256,7 @@ dressRivals();
 CARS.forEach((c,i)=>{applyLook(i);applyIntake(i);});
 onLogo(()=>{if(DECALS.works||DECALS.summit){decalsRedraw();CARS.forEach((c,i)=>applyLook(i));}});      // the works livery carries the logo: anything painted before the image arrived is painted again
 function equip(id){const c=CARS[sel],it=id&&id[0]!=='-'?ITEM(id):null,lk=save.look[c.id]||(save.look[c.id]={});
-  if(id==='-paint')delete lk.paint;else if(id==='-decal')delete lk.decal;else if(id==='-wheel')delete lk.wheel;else if(it&&it.type!=='part'&&save.inv.includes(id)){if(lk[it.type]===id)delete lk[it.type];else lk[it.type]=id;}else return;
+  if(id&&id[0]==='-'&&LOOK_TYPES.includes(id.slice(1)))delete lk[id.slice(1)];else if(it&&it.type!=='part'&&save.inv.includes(id)){if(lk[it.type]===id)delete lk[it.type];else lk[it.type]=id;}else return;
   store();applyLook(sel);blip(660,.08,'triangle',.06);refreshShop(true);}
 
 /* ---- crates ---- */
@@ -5076,7 +5265,7 @@ function rollCrate(cr){
   let x=Math.random()*100,rar=0;for(let k=0;k<cr.odds.length;k++){if(x<cr.odds[k]){rar=k;break;}x-=cr.odds[k];}
   if(save.forceRar!=null){rar=save.forceRar;delete save.forceRar;}      // test hook: __sora.force(rar)
   const left=t=>ITEMS.some(i=>i.rar===rar&&i.type===t&&!save.inv.includes(i.id)),open=LOOK_TYPES.filter(left);      // Prime: a colour or decal only while that rarity still has a new one of it; parts always
-  const types=open.length?open.concat('part'):LOOK_TYPES.concat('part'),type=cr.type||types[Math.min(types.length-1,Math.floor(Math.random()*types.length))];
+  const types=open.length?open.concat('part'):LOOK_TYPES.concat('part'),from=cr.types?(cr.types.filter(left).length?cr.types.filter(left):cr.types):types,type=cr.type||from[Math.min(from.length-1,Math.floor(Math.random()*from.length))];
   let pool=ITEMS.filter(i=>i.rar===rar&&i.type===type);while(!pool.length&&rar>0){rar--;pool=ITEMS.filter(i=>i.rar===rar&&i.type===type);}      // nothing of that kind at that tier: the next tier down
   if(type!=='part'){const fresh=pool.filter(i=>!save.inv.includes(i.id));if(fresh.length)pool=fresh;}      // a new colour/decal of that rarity if there is one left
   const it=pool[Math.floor(Math.random()*pool.length)],dup=type!=='part'&&save.inv.includes(it.id);
@@ -5263,20 +5452,20 @@ function carShot(i){const c=CARS[i],g=showCars[i],key='car:'+c.id+':'+JSON.strin
 const ICO={lock:'<svg class="ico lock" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.2 7V5.2a3.8 3.8 0 0 1 7.6 0V7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><rect x="2.8" y="7" width="10.4" height="7.2" rx="1.6" fill="currentColor"/></svg>',
   check:'<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.4l3.2 3.2L13 4.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   none:'<svg class="pic none" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="22" r="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="4 5"/><path d="M13.5 32.5l21-21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>'};
-const FIN_TEXT={gloss:'Solid gloss',metal:'Metallic',pearl:'Pearl',matte:'Matte',chrome:'Mirror chrome',aurora:'Living aurora',stars:'Living starfield',molten:'Living lava',golddust:'Living gold leaf',opal:'Living opal'},TYPE_PLURAL={paint:'Colours',decal:'Decals',part:'Parts',wheel:'Wheels'};
+const FIN_TEXT={gloss:'Solid gloss',metal:'Metallic',pearl:'Pearl',matte:'Matte',chrome:'Mirror chrome',aurora:'Living aurora',stars:'Living starfield',molten:'Living lava',golddust:'Living gold leaf',opal:'Living opal'},TYPE_PLURAL={paint:'Colours',decal:'Decals',part:'Parts',wheel:'Wheels',wing:'Spoilers and wings',front:'Front end',side:'Side skirts',roof:'Roof',glow:'Underglow',flame:'Exhaust flames'};
 /** the picture of any item: a paint chip, a decal on the coupe, a part */
-function pic(it,cls){const src=it.type==='paint'?paintChip(it.paint,it.finish,it.flip):it.type==='decal'?decalThumb(it.id,200):it.type==='wheel'?wheelThumb(it.id):partIcon(it.stat,it.rar);return `<img class="pic ${it.type}${cls?' '+cls:''}" src="${src}" alt="" draggable="false">`;}
-const itemLine=it=>it.type==='paint'?it.blurb||FIN_TEXT[it.finish]+(it.flip!=null?' · shifts colour at the edges':'')+' paint':it.type==='decal'?(it.blurb||'Decal'):it.type==='wheel'?(it.blurb||'Wheels'):'+'+Math.round(it.bonus*100)+'% '+PSTAT[it.stat].name.toLowerCase()+(PSTAT[it.stat].what?' ('+PSTAT[it.stat].what+')':'');
-const crateFor=t=>CRATES.find(c=>c.type===t).name+' or Prime Crate';
+function pic(it,cls){const src=it.type==='paint'?paintChip(it.paint,it.finish,it.flip):it.type==='decal'?decalThumb(it.id,200):it.type==='wheel'?wheelThumb(it.id):it.kit?kitThumb(it):partIcon(it.stat,it.rar);return `<img class="pic ${it.kit?'addon ':''}${it.type}${cls?' '+cls:''}" src="${src}" alt="" draggable="false">`;}
+const itemLine=it=>it.type==='paint'?it.blurb||FIN_TEXT[it.finish]+(it.flip!=null?' · shifts colour at the edges':'')+' paint':it.type==='decal'?(it.blurb||'Decal'):it.type==='wheel'?(it.blurb||'Wheels'):it.kit?it.blurb:'+'+Math.round(it.bonus*100)+'% '+PSTAT[it.stat].name.toLowerCase()+(PSTAT[it.stat].what?' ('+PSTAT[it.stat].what+')':'');
+const crateFor=t=>CRATES.find(c=>c.type===t||(c.types&&c.types.includes(t))).name+' or Prime Crate';
 
 /* ---- the workshop: crates, colours, decals and parts for the car on the stand ----
    Four tabs. Colours and decals show everything there is: owned ones fit with a click, locked ones can still be tried on the car.
    Pointing at an item tries it on at once (a small atlas first, the full one when the pointer rests); the car goes back to what it wears when the pointer leaves. */
 let shopTab='crates',shopPick=null,shopHover=null,lastDrop=null,hoverT=0;
-const SHOP_TABS=[['crates','Crates','箱'],['paint','Colours','色'],['decal','Decals','柄'],['wheel','Wheels','輪'],['part','Parts','改']];
+const SHOP_TABS=[['crates','Crates','箱'],['paint','Colours','色'],['decal','Decals','柄'],['wheel','Wheels','輪'],['body','Body','翼'],['fx','Effects','光'],['part','Parts','改']],TAB_TYPES={body:['wing','front','side','roof'],fx:['glow','flame']};
 const haveItem=it=>it.type==='part'?held(it.id)>0:save.inv.includes(it.id);
 function shopLook(quick){const c=CARS[sel],L=lookOf(c.id),id=shopHover||shopPick,lk=save.look[c.id]||{};let it=null;
-  if(id==='-paint')L.p=null;else if(id==='-decal')L.d=null;else if(id==='-wheel')L.w=null;else if(id){it=ITEM(id);if(it&&it.type==='paint')L.p=it;else if(it&&it.type==='decal')L.d=it;else if(it&&it.type==='wheel')L.w=it;else it=null;}
+  if(id==='-paint')L.p=null;else if(id==='-decal')L.d=null;else if(id==='-wheel')L.w=null;else if(id&&id[0]==='-'&&KIT_TYPES.includes(id.slice(1)))L.k[id.slice(1)]=null;else if(id){it=ITEM(id);if(it&&it.type==='paint')L.p=it;else if(it&&it.type==='decal')L.d=it;else if(it&&it.type==='wheel')L.w=it;else if(it&&it.kit)L.k[it.type]=it;else it=null;}
   clearTimeout(hoverT);applyLook(sel,L,!!quick);if(quick&&L.d&&!decalCache.hi.has(L.d.id))hoverT=setTimeout(()=>{if(state==='shop')shopLook(false);},480);      // the full-size atlas takes up to 0.2 s to paint: only once the pointer has settled
   const tag=$('shopTag'),trying=it&&lk[it.type]!==it.id;tag.hidden=!trying;
   if(trying)tag.innerHTML=`<span class="label">${save.inv.includes(it.id)?'Trying on':'Preview · not owned yet'}</span><b>${it.name}</b>`;}
@@ -5291,16 +5480,16 @@ function shopDetail(){const box=$('shopDetail'),c=CARS[sel],lk=save.look[c.id]||
 function cratesView(){const got=t=>ITEMS.filter(i=>i.type===t&&(t==='part'?save.seen.includes(i.id):save.inv.includes(i.id))).length,all=t=>ITEMS.filter(i=>i.type===t).length;
   let h=`<div class="viewHead"><b>Crates</b><span class="rarKey">${RARITY.map(R=>`<span><i style="background:${R.col}"></i>${R.name}</span>`).join('')}</span></div>`;
   if(lastDrop&&!rv){const R=RARITY[lastDrop.it.rar];h+=`<div class="lastDrop" style="--rc:${R.col}">${pic(lastDrop.it)}<div class="detTxt"><span class="label" style="color:${R.col}">Last drop · ${R.name} ${TYPE_NAME[lastDrop.it.type]}</span><b>${lastDrop.it.name}</b><small>${dropNote(lastDrop)}</small></div><button data-tab="${lastDrop.it.type}">Show it</button></div>`;}
-  h+='<div class="crateGrid">'+CRATES.map((cr,n)=>{const can=save.credits>=cr.cost,types=cr.type?[cr.type]:LOOK_TYPES.concat('part');
+  h+='<div class="crateGrid">'+CRATES.map((cr,n)=>{const can=save.credits>=cr.cost,types=cr.type?[cr.type]:cr.types||LOOK_TYPES.concat('part');
       return `<div class="crateRow"><button class="crateCard plain" data-crate="${cr.id}" ${can?'':'disabled'} style="--cc:${cr.col};--i:${n}"><img class="crateArt" src="${crateIcon(cr.id)}" alt=""><span class="crateTxt"><b>${cr.name}</b><small>${cr.blurb}</small>
         <span class="oddsRow" title="${cr.odds.map((o,k)=>RARITY[k].name+' '+o+'%').join(' · ')}"><span class="oddsBar">${cr.odds.map((o,k)=>`<i style="flex:${o};background:${RARITY[k].col}"></i>`).join('')}</span><span class="oddsKey">${cr.odds.map((o,k)=>`<span style="color:${RARITY[k].col}">${o}%</span>`).join('')}</span></span>
-        <span class="have">${types.map(t=>TYPE_PLURAL[t]+' '+got(t)+'/'+all(t)).join(' · ')}</span></span>
+        <span class="have">${types.length>4?'Everything · '+types.reduce((n,t)=>n+got(t),0)+'/'+types.reduce((n,t)=>n+all(t),0):types.map(t=>TYPE_PLURAL[t]+' '+got(t)+'/'+all(t)).join(' · ')}</span></span>
         <em>${can?'<span>Open</span>'+cr.cost.toLocaleString()+' CR':'<span>Need</span>'+(cr.cost-save.credits).toLocaleString()+' more'}</em></button><button class="crateTen plain" data-crate="${cr.id}" data-n="10" ${save.credits>=cr.cost*10?'':'disabled'} style="--cc:${cr.col}" title="Ten crates at once, shown together"><span>Open</span>×10<small>${(cr.cost*10).toLocaleString()} CR</small></button></div>`;}).join('')+'</div>';
   if(!lastDrop)h+=`<p class="hint">A duplicate colour, decal or set of wheels is refunded in credits. Parts stack: fit them or sell the spares. Win credits by racing: 1,600 CR for first place out of ten, plus 4 CR a ring.</p>`;
   return h;}
 function itemsView(type){const c=CARS[sel],lk=save.look[c.id]||{},list=ITEMS.filter(i=>i.type===type),own=list.filter(i=>save.inv.includes(i.id)).sort((a,b)=>b.rar-a.rar),miss=list.filter(i=>!save.inv.includes(i.id)).sort((a,b)=>a.rar-b.rar);let n=0;
   const cell=it=>{const have=save.inv.includes(it.id),on=lk[type]===it.id;return `<button class="cell plain ${type}${on?' on':''}${have?'':' locked'}" data-item="${it.id}" style="--rc:${RARITY[it.rar].col};--i:${n++}" aria-pressed="${on}">${pic(it)}<span class="nm">${it.name}</span><span class="rar">${RARITY[it.rar].name}</span>${have?'':ICO.lock}${on?'<span class="tick">'+ICO.check+'</span>':''}</button>`;};
-  const none=`<button class="cell plain ${type}${lk[type]?'':' on'}" data-item="-${type}" style="--rc:var(--soft);--i:${n++}" aria-pressed="${!lk[type]}">${type==='paint'?`<img class="pic paint" src="${paintChip(c.paint,c.finish||'metal',c.flip)}" alt="">`:ICO.none}<span class="nm">${type==='paint'?'Factory colour':type==='wheel'?'Factory wheels':'No decal'}</span><span class="rar">Standard</span>${lk[type]?'':'<span class="tick">'+ICO.check+'</span>'}</button>`;
+  const none=`<button class="cell plain ${type}${lk[type]?'':' on'}" data-item="-${type}" style="--rc:var(--soft);--i:${n++}" aria-pressed="${!lk[type]}">${type==='paint'?`<img class="pic paint" src="${paintChip(c.paint,c.finish||'metal',c.flip)}" alt="">`:ICO.none}<span class="nm">${NONE_NAME[type]}</span><span class="rar">Standard</span>${lk[type]?'':'<span class="tick">'+ICO.check+'</span>'}</button>`;
   return `<div class="viewHead"><b>${TYPE_PLURAL[type]}</b><span class="label">${own.length} of ${list.length} collected</span></div><div class="cells ${type}">${none}${own.map(cell).join('')}</div>`+
     (miss.length?`<div class="viewHead sub"><b>Still to find</b><span class="label">point at one to try it on · ${crateFor(type)}</span></div><div class="cells ${type}">${miss.map(cell).join('')}</div>`:`<p class="hint">You have every ${TYPE_NAME[type]} in the game.</p>`);}
 /* sell every spare at once (2026-12-05, the player: "find some way to sell all"). Spares only: a part fitted to any car is never sold. One part ('row') or all of them;
@@ -5324,9 +5513,9 @@ function partsView(){const c=CARS[sel],mine=save.owned.includes(c.id),f=save.fit
   return h;}
 function refreshShop(keepScroll){if(state!=='shop')return;setHiCar(sel);const c=CARS[sel],view=$('shopView'),sc=view.scrollTop;cages.forEach((g,i)=>g.visible=i!==sel&&!save.owned.includes(CARS[i].id));      // the car on the stand is shown without its cage, locked or not
   $('shopCredits').textContent=save.credits.toLocaleString()+' CR';$('shopCar').textContent=c.name;$('shopCarState').textContent=save.owned.includes(c.id)?'In your locker':'Not unlocked yet';
-  const cnt={crates:'',paint:ITEMS.filter(i=>i.type==='paint'&&save.inv.includes(i.id)).length+'/'+ITEMS.filter(i=>i.type==='paint').length,decal:ITEMS.filter(i=>i.type==='decal'&&save.inv.includes(i.id)).length+'/'+ITEMS.filter(i=>i.type==='decal').length,part:String(Object.values(save.parts).reduce((a,b)=>a+b,0)||'')};
+  const cnt={crates:'',paint:ITEMS.filter(i=>i.type==='paint'&&save.inv.includes(i.id)).length+'/'+ITEMS.filter(i=>i.type==='paint').length,decal:ITEMS.filter(i=>i.type==='decal'&&save.inv.includes(i.id)).length+'/'+ITEMS.filter(i=>i.type==='decal').length,part:String(Object.values(save.parts).reduce((a,b)=>a+b,0)||'')};for(const tb in TAB_TYPES){const l=ITEMS.filter(i=>TAB_TYPES[tb].includes(i.type));cnt[tb]=l.filter(i=>save.inv.includes(i.id)).length+'/'+l.length;}
   $('shopTabs').innerHTML=SHOP_TABS.map((t,k)=>`<button class="tab plain${t[0]===shopTab?' on':''}" data-tab="${t[0]}" aria-pressed="${t[0]===shopTab}"><span class="jp">${t[2]}</span><span class="tn">${t[1]}</span><small>${cnt[t[0]]||'&nbsp;'}</small><kbd>${k+1}</kbd></button>`).join('');
-  view.className='view-'+shopTab+(keepScroll?' still':'');view.innerHTML=shopTab==='crates'?cratesView():shopTab==='part'?partsView():itemsView(shopTab);view.scrollTop=keepScroll?sc:0;
+  view.className='view-'+shopTab+(keepScroll?' still':'');view.innerHTML=shopTab==='crates'?cratesView():shopTab==='part'?partsView():TAB_TYPES[shopTab]?TAB_TYPES[shopTab].map(itemsView).join('<div class="kitGap"></div>'):itemsView(shopTab);view.scrollTop=keepScroll?sc:0;
   shopDetail();shopLook(false);}
 function setShopTab(t){if(!SHOP_TABS.some(q=>q[0]===t))return;sellArm=0;shopTab=t;shopPick=shopHover=null;blip(520,.05,'square',.04);refreshShop();}
 function toShop(){state='shop';lastDrop=null;shopPick=shopHover=null;show('shop');Post.view(garage,gcam);refreshShop();engineSound(0,0,false);}
@@ -5346,7 +5535,7 @@ let albumAll=false,albumFrom='garage';
 function refreshAlbum(){if(state!=='album')return;
   const groups=[{id:'cars',name:'Cars',how:'Bought with credits in the locker room',list:CARS.map((c,i)=>({i,c,got:save.owned.includes(c.id)})).sort((a,b)=>a.c.cost-b.c.cost).map(o=>{const c=o.c,shot=carShot(o.i);
       return {got:o.got,html:`<div class="carCell${o.got?' got':''}" style="--rc:${hexCss(c.accent)}">${shot?`<img class="shot" src="${shot}" alt="">`:`<img class="pic paint" src="${paintChip(c.paint,c.finish||'metal',c.flip)}" alt="">`}<b>${c.name}</b><span class="jp">${c.jp}</span>${o.got?`<span class="state">${ICO.check} In your locker</span>`:`<span class="state locked">${ICO.lock} ${c.cost.toLocaleString()} CR${save.credits>=c.cost?' · you can afford it':' · '+(c.cost-save.credits).toLocaleString()+' to go'}</span>`}</div>`};})},
-    ...[['paint','Colours'],['decal','Decals'],['wheel','Wheels'],['part','Upgrade parts']].map(([t,name])=>({id:t,name,how:'From the '+crateFor(t),list:ITEMS.filter(i=>i.type===t).map(it=>{const got=t==='part'?save.seen.includes(it.id):save.inv.includes(it.id);
+    ...[['paint','Colours'],['decal','Decals'],['wheel','Wheels'],...KIT_TYPES.map(t=>[t,TYPE_PLURAL[t]]),['part','Upgrade parts']].map(([t,name])=>({id:t,name,how:'From the '+crateFor(t),list:ITEMS.filter(i=>i.type===t).map(it=>{const got=t==='part'?save.seen.includes(it.id):save.inv.includes(it.id);
       return {got,html:`<div class="cell ${t}${got?' got':' locked'}" style="--rc:${RARITY[it.rar].col}">${pic(it)}<span class="nm">${it.name}</span><span class="rar">${RARITY[it.rar].name}${t==='part'?' · +'+Math.round(it.bonus*100)+'%':''}</span>${got?'<span class="tick">'+ICO.check+'</span>':ICO.lock}</div>`};})}))];
   let got=0,all=0;const sum=[];
   $('albumBody').innerHTML=groups.map(g=>{const n=g.list.filter(x=>x.got).length,left=g.list.length-n,show=g.list.filter(x=>albumAll||!x.got);got+=n;all+=g.list.length;sum.push(`<a class="sumCard" href="#" data-jump="alb-${g.id}"><span class="label">${g.name}</span><b>${n}<i>/${g.list.length}</i></b><span class="bar"><i style="width:${n/g.list.length*100}%"></i></span></a>`);
@@ -5586,7 +5775,7 @@ let CAB_NEAR=.16,CAB_GLASS=.07,CAB_DROP=2.2,CAB_FOV=70;const CAR_SC=1.3;
 const GH_KEY='sora-ghost-'+MAP_ID,GH_DT=.1;let GH=null,ghRec=[],ghNext=0,ghostG=null,ghostFor=null;
 try{const q=JSON.parse(localStorage.getItem(GH_KEY)||'null');if(q&&q.t>5&&Array.isArray(q.d)&&q.d.length>=40)GH=q;}catch(e){}
 const ghostMat=new THREE.MeshLambertMaterial({color:0x6ff3ff,emissive:0x2aa8c8,transparent:true,opacity:.5,depthWrite:false,fog:false})      /* not additive: against a bright sky an additive ghost is a faint smear */;
-function ghostBuild(g){if(ghostFor===g&&ghostG)return;if(ghostG)scene.remove(ghostG);ghostFor=g;ghostG=new THREE.Group();ghostG.userData.wheeled=g.userData.wheeled;ghostG.visible=false;
+function ghostBuild(g){if(ghostG)scene.remove(ghostG);      /* built again for every race: the car may be wearing other add-ons now */ghostFor=g;ghostG=new THREE.Group();ghostG.userData.wheeled=g.userData.wheeled;ghostG.visible=false;
   const was=g.visible;g.visible=true;g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(),skip=new Set([g.userData.shadow].concat(g.userData.flames||[]));
   g.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!o.geometry)return;for(let q=o;q&&q!==g;q=q.parent)if(!q.visible||skip.has(q))return;
     const m=Array.isArray(o.material)?o.material[0]:o.material;if(m&&(m.blending===THREE.AdditiveBlending||(m.transparent&&m.opacity<.5)))return;      // glows, shadows and glass are not part of the shape
@@ -5894,9 +6083,10 @@ function place(g,s,x,y,psi,th,roll){frame(s,F);const wh=g.userData.wheeled,k=wh?
 const carSt={v:0,psi:0,air:0,brake:false};
 function drawWorld(dt,t){
   const p=player,a=place(p.g,p.s,p.x,p.y,p.psi+p.beta,p.th,-p.psi*1.5);
-  const fl=a*clamp(p.v/V_AIR,0,1.2);p.g.userData.flames.forEach(f=>{f.visible=fl>.03;f.scale.set(1+fl*.3,.01+fl*(3.6+Math.sin(t*40)*.5),1+fl*.3);});
-  glowLight.position.copy(p.g.position);glowLight.position.y-=.4;glowLight.color.set(p.spec.accent);glowLight.intensity=p.g.userData.wheeled?3*ss(.1,.6,a):3;
+  const fl=a*clamp(p.v/V_AIR,0,1.2),FK=p.g.userData.flameK||{len:1,wid:1};p.g.userData.flames.forEach(f=>{f.visible=fl>.03;f.scale.set((1+fl*.3)*FK.wid,(.01+fl*(3.6+Math.sin(t*40)*.5))*FK.len,(1+fl*.3)*FK.wid);});
+  glowLight.position.copy(p.g.position);glowLight.position.y-=.4;{const uc=p.g.userData.glowCol;if(uc)glowLight.color.copy(uc);else glowLight.color.set(p.spec.accent);glowLight.intensity=p.g.userData.wheeled?Math.max(uc?2.4:0,3*ss(.1,.6,a)):3;}
   if(p.g.userData.update){carSt.v=p.v;carSt.psi=a<.25?p.stv:p.psi;carSt.air=a;carSt.brake=!!(keys.s&&a<.3&&state==='race');p.g.userData.update(dt,carSt);}
+  if(p.bst&&a<.5&&state==='race'&&p.g.userData.wheeled)p.g.userData.flames.forEach(f=>{const q=(.2+Math.sin(t*57)*.05+Math.sin(t*23)*.03)*(1-a*2);f.visible=true;f.scale.set(.55*FK.wid,Math.max(f.scale.y,q*FK.len),.55*FK.wid);});      /* on the road the exhaust spits a small flame while the boost is held (2026-12-05) */
   rivals.forEach(r=>{const far=Math.abs(wdiff(r.s,p.s));r.g.visible=far<1400;if(!r.g.visible)return;if(r.g.userData.hubs){const w=far<260;for(const h of r.g.userData.hubs)h.visible=w;}      /* further off than that a car is a couple of pixels: not worth its 30 draws */
     const ra=place(r.g,r.s,r.x,r.y,0,0,0),k=ra*r.v/V_AIR*(r.boosting?1.5:1);r.g.userData.flames.forEach(f=>{f.visible=k>.03;f.scale.set(1,.01+k*3.6,1);});r.g.userData.fans.forEach(f=>f.rotation.y+=dt*(20+r.v*.3));r.g.userData.shadow.material.opacity=.85*(1-ss(.05,.4,ra));
     if(r.g.userData.update){carSt.v=r.v;carSt.psi=0;carSt.air=ra;carSt.brake=false;r.g.userData.update(dt,carSt);}});
@@ -6040,7 +6230,7 @@ window.addEventListener('keydown',e=>{if(acctIsOpen()){if(e.key==='Escape')acctC
   if(k==='enter')confirmKey();
   if(state==='garage'&&!e.repeat){if(k==='a'||k==='arrowleft')pick(-1);if(k==='d'||k==='arrowright')pick(1);if(k==='w'||k===' ')garageMain();}
   if(state==='maps'&&!e.repeat){if(k==='a'||k==='arrowleft')moveMap(-1);if(k==='d'||k==='arrowright')moveMap(1);if(k===' ')pickMap();if(k==='escape'){if(!mapWait)toGarage();return;}}
-  if(state==='shop'&&!e.repeat){if(k==='escape'){leaveShop();toGarage();return;}if(k==='a'||k==='arrowleft')shopCar(-1);if(k==='d'||k==='arrowright')shopCar(1);if(k>='1'&&k<='5')setShopTab(SHOP_TABS[+k-1][0]);}
+  if(state==='shop'&&!e.repeat){if(k==='escape'){leaveShop();toGarage();return;}if(k==='a'||k==='arrowleft')shopCar(-1);if(k==='d'||k==='arrowright')shopCar(1);if(k>='1'&&k<=String(SHOP_TABS.length))setShopTab(SHOP_TABS[+k-1][0]);}
   if(state==='album'&&!e.repeat&&k==='escape'){leaveAlbum();return;}
   if(state==='garage'&&!e.repeat&&k==='x')toShop();else if((state==='garage'||state==='shop')&&!e.repeat&&k==='v'){const from=state;if(from==='shop')leaveShop();toAlbum(from);}
   if(k==='escape'||k==='p'){if(state==='pause')resume();else pause();}
@@ -6181,6 +6371,9 @@ const DBG=(function(){
     force(rar){save.forceRar=rar;return rar;},
     /** test helpers 2026-12-05: introAt(sec) = start a race and run its intro/countdown to that second, then hold; cr(n) = set the credits (not stored until something is bought) */
     introAt(sec){toGarage();startRace();api.frozen=false;for(let i=0;i<Math.round(sec*60);i++)step(1/60);api.frozen=true;return {state,countT,introShot,introOn};},cr(n){save.credits=n;return n;},
+    /** add-on test: wear(i,{wing:'w_gt',glow:'g_aqua',...}) puts those items in the inventory and on car i (not stored); kitInfo(i) = what was measured */
+    wear(i,o){const c=CARS[i],lk=save.look[c.id]||(save.look[c.id]={});for(const t in o){if(o[t]){if(!save.inv.includes(o[t]))save.inv.push(o[t]);lk[t]=o[t];}else delete lk[t];}applyLook(i);return Object.assign({},lk);},
+    kitInfo(i){const g=showCars[i],F=g&&g.userData.kitF;return F?{len:+F.len.toFixed(2),hw:+F.hw.toFixed(2),roofY:+F.roofY.toFixed(2),roofZ:+F.roofZ.toFixed(2),sillX:+F.sillX.toFixed(2),noseY:+F.noseY.toFixed(2),min:F.box.min.toArray().map(v=>+v.toFixed(2)),max:F.box.max.toArray().map(v=>+v.toFixed(2)),n:g.userData.kitG?g.userData.kitG.children.length:0}:null;},
     /** ghost test: ghostDemo() drives one lap's worth of fake recording from the autopilot for sec seconds and makes it the ghost; ghost() reads its state */
     ghost(){return {has:!!GH,t:GH&&GH.t,n:GH?GH.d.length/4:0,meshes:ghostG?ghostG.children.length:0,vis:ghostG&&ghostG.visible,on:save.ghost!==false};},ghostSet(q){GH=q;return !!GH;},ghostPos(){const g=ghostG,p=player.g;return g?{g:g.position.toArray().map(v=>+v.toFixed(1)),p:p.position.toArray().map(v=>+v.toFixed(1)),op:ghostMat.opacity,lapT,sc:g.scale.x,par:!!g.parent,c0:g.children[0]&&g.children[0].matrix.elements.map(v=>+v.toFixed(2))}:null;},ghostSolid(){ghostMat.blending=THREE.NormalBlending;ghostMat.opacity=1;ghostMat.color.set(0xff00ff);return 1;},ghostRecDump(){return ghRec.slice();},pay(){return finishInfo;},
     /** puts a truck, a bus and another truck just ahead of the player, to look at them */
