@@ -597,7 +597,7 @@ button.cell.locked:hover .pic{filter:none}
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 5, 2026, 5:44 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 5, 2026, 7:14 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -5897,21 +5897,26 @@ function drawWorld(dt,t){
   const far=camMode===1?1:0,cd=lerp(7.9,14,a)*(1+.62*far),chh=lerp(2.25,4.2,a)*(1+.7*far);
   frame(p.s-cd,F3);pB.copy(F3.p).addScaledVector(F3.r,p.x*.92).addScaledVector(UP,p.y*.93+chh);
   frame(p.s+lerp(28,48,a),F2);tgt.copy(F2.p).addScaledVector(F2.r,p.x*.72).addScaledVector(UP,p.y*.8+1.2);tmpM.lookAt(pB,tgt,UP);qB.setFromRotationMatrix(tmpM);
+  /* the pull-out (2026-12-05, "make it more cohesive"): ONE move from the end of the pan through the racers to the chase view, carried across the last intro shot and the whole
+     countdown. The camera circles the car's right side from ahead of it to behind it, rising and swinging a little wide in the middle, on a single ease, so nothing stops and restarts
+     at the 3-2-1. Over the last part it settles onto the chase camera's own place and aim. */
+  const INTRO_T2=5.1,outArc=()=>{const D=INTRO_LEN-INTRO_T2+COUNT_LEN-.45,w=ss(0,D,COUNT_LEN+INTRO_LEN-INTRO_T2-countT),a0=Math.atan2(2.7,9.5),r0=Math.hypot(2.7,9.5),sw=Math.sin(Math.PI*w);
+    const ang=lerp(a0,Math.PI,w),rad=lerp(r0,cd,w)+3.2*sw,h=lerp(.95,chh,w)+1.5*sw;frame(p.s+Math.cos(ang)*rad,F2);pA.copy(F2.p).addScaledVector(F2.r,p.x+Math.sin(ang)*rad).addScaledVector(UP,h);
+    tgt.copy(p.g.position);tgt.y+=.3;tmpM.lookAt(pA,tgt,UP);qA.setFromRotationMatrix(tmpM);pB.lerpVectors(pA,pB,ss(.72,1,w));qA.slerp(qB,ss(.5,1,w));qB.copy(qA);};
   if(state==='count'&&countT>COUNT_LEN){      /* the intro, second version (2026-12-05: no words, no ground cut away, a close-up along the car): down from above the grid; then close along the
        player's car from the right door forward to the right headlight; then out and up from the headlight to where the countdown's own move begins. Heights are measured from the road under
        the camera and the near plane comes in to .12 m (step sets it), so the road is never cut open in front of a low camera. */
     /* third order (2026-12-05, the player: "after the car pan, then a pan through the racers and then to my car"): 0 = the close-up along the player's car, door to right headlight;
        1 = low down the grid from the front row to the back, between the lanes, the rivals passing on both sides, arriving at the player's car; 2 = up and out to the countdown's start. */
-    const T1=2.4,T2=5.1,e=INTRO_LEN-(countT-COUNT_LEN),sh=e<T1?0:e<T2?1:2;frame(p.s,F);const dm=p.g.userData.dims||{nose:2.6},ns=clamp(dm.nose||2.6,1.8,3.2);
+    const T1=2.4,T2=INTRO_T2,e=INTRO_LEN-(countT-COUNT_LEN),sh=e<T1?0:e<T2?1:2;frame(p.s,F);const dm=p.g.userData.dims||{nose:2.6},ns=clamp(dm.nose||2.6,1.8,3.2);
     if(sh!==introShot){introShot=sh;sfxIntro(sh);}
     const road=(v,s,x,h)=>{frame(s,F2);v.copy(F2.p).addScaledVector(F2.r,x).addScaledVector(UP,h);return v;};
     const es=p.s+9.5,ex=p.x+2.7,eh=.95;      // where the pan through the racers ends: ahead of the player's car, a little to its right, looking at it
     if(sh===0){const u=ss(0,1,e/T1);road(pA,lerp(p.s-.5,p.s+ns+1.5,u),p.x+lerp(3.1,2.0,u),lerp(.85,.62,u));road(tgt,lerp(p.s+.9,p.s+ns-.2,u),p.x+lerp(.9,.62,u),lerp(.72,.62,u));introFov=lerp(33,34,u);}
     else if(sh===1){const u=(e-T1)/(T2-T1),q=u*(1.5-.5*u),sc=lerp(p.s+118,es,q),k=ss(.62,1,u);road(pA,sc,lerp(2.6,ex,k),lerp(1.15,eh,k));
       road(tgt,sc-16,lerp(1.2,p.x,ss(.3,.9,u)),.8);tgt.lerp(tmpV.copy(p.g.position),ss(.7,1,u));introFov=lerp(40,44,u);}
-    else{const u=ss(0,1,(e-T2)/(INTRO_LEN-T2)),w=u*u;pA.copy(pB).addScaledVector(F.r,18).addScaledVector(UP,4).addScaledVector(F.t,24);road(tmpV,es,ex,eh);pA.lerpVectors(tmpV,pA,w);tgt.copy(p.g.position);introFov=lerp(44,48,w);}
-    pB.copy(pA);tmpM.lookAt(pB,tgt,UP);qB.setFromRotationMatrix(tmpM);}
-  else if(state==='count'){const k=clamp(countT/COUNT_LEN,0,1),k2=k*k;frame(p.s,F);pB.addScaledVector(F.r,18*k2).addScaledVector(UP,4*k2).addScaledVector(F.t,24*k2);tmpM.lookAt(pB,p.g.position,UP);qB.slerp(new THREE.Quaternion().setFromRotationMatrix(tmpM),ss(0,.5,k));}
+    if(sh<2){pB.copy(pA);tmpM.lookAt(pB,tgt,UP);qB.setFromRotationMatrix(tmpM);}else{introFov=46;outArc();}}
+  else if(state==='count')outArc();
   const sk=p.v/V_AIR,tb=state==='count'?0:camBlend,m=1-tb;
   /* steering wheel and first person ride on the car itself: the eye looks where the car points and leans with it. camK blends from the chase camera,
      so the change of view (and the hand-over after the start sequence) is a move, not a cut.
@@ -5940,7 +5945,7 @@ function drawWorld(dt,t){
       camera.position.lerp(pA,cineK);camera.quaternion.slerp(qA,cineK);}}
   if(tb>.002){frame(p.s+24,F2);pA.copy(F2.p).addScaledVector(F2.r,p.x*.2);pA.y+=150;tgt.copy(F2.p).addScaledVector(F2.r,p.x*.2);
     tmpV.set(F2.t.x,0,F2.t.z).normalize();tmpM.lookAt(pA,tgt,tmpV);qA.setFromRotationMatrix(tmpM);camera.position.lerp(pA,tb);camera.quaternion.slerp(qA,tb);}
-  camera.fov=lerp(lerp(lerp(62+6*a+34*clamp(sk,0,1.2),lerp(72+4*a+24*clamp(sk,0,1.2),CAB_FOV+3*a+14*clamp(sk,0,1.2),inK),camK),40,tb),54,cineK*.85);if(state==='count')camera.fov=lerp(camera.fov,introFov,ss(COUNT_LEN-.7,COUNT_LEN,countT));camera.updateProjectionMatrix();
+  camera.fov=lerp(lerp(lerp(62+6*a+34*clamp(sk,0,1.2),lerp(72+4*a+24*clamp(sk,0,1.2),CAB_FOV+3*a+14*clamp(sk,0,1.2),inK),camK),40,tb),54,cineK*.85);if(state==='count')camera.fov=lerp(camera.fov,introFov,ss(COUNT_LEN-2.4,COUNT_LEN,countT));camera.updateProjectionMatrix();
   const calm=(1-.88*inK)*(1-cineK);      /* inside the cabin the dashboard is half a metre away: the same jolts would throw the eye through the roof */
   if(shake>0){camera.position.x+=(Math.random()-.5)*shake*1.6*calm;camera.position.y+=(Math.random()-.5)*shake*1.6*calm;shake=Math.max(0,shake-dt*2.5);}
   camera.position.y+=Math.sin(t*61)*sk*.1*calm;
