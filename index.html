@@ -614,13 +614,15 @@ html.goload #loading{opacity:1;visibility:visible;pointer-events:auto;transition
    the race screen, two heavy lines turned to run away towards the middle of the picture, so the near end is big and the far end small. No box, no glow, no outline.
    What goes here: boost from pads and drifts, drift chains, near misses, slipstream, rings (toast() in 14-state.js). Damage, the countdown, lap and camera messages
    stay in the middle on #toast, where they were.
-   Same day: "the text to the right a little less skewed": the turn was perspective 3.3em / 40 degrees (the far end 58% of the near end's height); now 5.2em / 31 (about 73%). */
-#fxToast{position:absolute;left:2.6%;top:16%;font-family:"Jost","Futura","Avenir Next","Avenir",sans-serif;font-weight:900;-webkit-text-stroke:.018em #ff7ad9;letter-spacing:0;font-size:clamp(3.2rem,11vw,15rem);line-height:.82;color:#ff7ad9;text-transform:uppercase;white-space:nowrap;
-  transform-origin:0 50%;transform:perspective(5.2em) rotateY(31deg) rotateZ(13deg);opacity:0;transition:opacity .28s;pointer-events:none}
+   Same day: "the text to the right a little less skewed": the turn was perspective 3.3em / 40 degrees (the far end 58% of the near end's height); now 5.2em / 31 (about 73%).
+   Then: "no outline please, make it easier to read": the same-colour edge that thickened the letters is gone; the letters are a touch further apart, turned and tipped
+   less (6em / 27 / 10 degrees), the small line is larger and white, and a soft dark shadow lies under them so pale buildings do not swallow the pink. */
+#fxToast{position:absolute;left:2.6%;top:16%;font-family:"Jost","Futura","Avenir Next","Avenir",sans-serif;font-weight:900;-webkit-text-stroke:0;letter-spacing:.012em;text-shadow:.03em .05em .1em rgba(12,3,24,.55);font-size:clamp(3.2rem,11vw,15rem);line-height:.82;color:#ff7ad9;text-transform:uppercase;white-space:nowrap;
+  transform-origin:0 50%;transform:perspective(6em) rotateY(27deg) rotateZ(10deg);opacity:0;transition:opacity .28s;pointer-events:none}
 #fxToast span{display:block}#fxToast span+span{margin-left:.02em}
-#fxToast small{display:block;margin:.5em 0 0 .06em;font-size:.2em;line-height:1.1;font-weight:800;letter-spacing:.04em;color:#ffd9f4;text-transform:uppercase}
+#fxToast small{display:block;margin:.45em 0 0 .06em;font-size:.24em;line-height:1.1;font-weight:800;letter-spacing:.05em;color:#fff;text-transform:uppercase}
 #fxToast.pop{animation:fxPop .32s cubic-bezier(.2,1.5,.4,1)}
-@keyframes fxPop{from{transform:perspective(5.2em) rotateY(31deg) rotateZ(13deg) scale(1.25);filter:brightness(1.8)}}
+@keyframes fxPop{from{transform:perspective(6em) rotateY(27deg) rotateZ(10deg) scale(1.2)}}
 #hud.intro #fxToast{visibility:hidden}
 @media (max-width:820px){#fxToast{top:26%;font-size:clamp(2.6rem,15vw,7rem)}}
 @media (prefers-reduced-motion:reduce){#fxToast{transition:none}#fxToast.pop{animation:none}}
@@ -856,7 +858,7 @@ html.attitle #title{background:none}
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 10:37 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 10:38 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -7646,7 +7648,7 @@ function drawHud(a){const p=player,D=drawHud;{const n=spdN(p.v);if(D.n!==n){D.n=
       m.setAttribute('x1',190-c*152);m.setAttribute('y1',190-s*152);m.setAttribute('x2',190-c*(on?170:152));m.setAttribute('y2',190-s*(on?170:152));}}
   
   $('lap').textContent=Math.min(LAPS,p.lap+1)+'/'+LAPS;{const pl=1+rivals.filter(r=>r.lap*L+r.s>p.lap*L+p.s).length,ps=pl+'/'+(rivals.length+1);if(D.ps!==ps){D.ps=ps;$('pos').innerHTML='<b class="p'+pl+'">'+pl+'</b>/'+(rivals.length+1);}      /* gold, silver or bronze on the podium (classes p1 to p3), white otherwise */if(tourRace)$('tourChip').classList.toggle('ok',pl<=TOUR[tourRace.round].need);}$('time').textContent=fmt(raceT);
-  const m=$('mode'),air=a>.5;if(m.classList.contains('air')!==air){m.className=air?'air':'road';m.textContent=air?'AIR':'ROAD';if(state==='race'){toast(air?'TAKEOFF':'TOUCHDOWN',air?actName('gas')+' climb\u2003'+actName('brake')+' dive':keyName(BINDS.gas)+' gas\u2003'+keyName(BINDS.brake)+' brake\u2003'+keyName(BINDS.drift)+' drift',1.1,'mid');sfxAir(air);}}
+  const m=$('mode'),air=a>.5;if(m.classList.contains('air')!==air){m.className=air?'air':'road';m.textContent=air?'AIR':'ROAD';if(state==='race'){if(air)toast('TAKEOFF',actName('gas')+' climb\u2003'+actName('brake')+' dive',1.1,'mid');sfxAir(air);}}
   {const q=p.padT,vis=!!q&&(q.on||q.show>0)&&(state==='race'||state==='pause');if(D.pv!==vis){D.pv=vis;$('padBar').toggleAttribute('hidden',!vis);}      /* the pad timing bar (15-sim.js) */
     if(vis){const x=44+q.pos*532,dx=x-310,y=4326-Math.sqrt(4320*4320-dx*dx)+18,tr='translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+(Math.asin(dx/4320)*57.2958).toFixed(2)+')';if(D.px!==tr){D.px=tr;$('padMark').setAttribute('transform',tr);}      /* the marker runs along the curve of the band (shell.html #padBar: a circle of radius 4320 units, the track from x 44 to 576, its middle at 310) */
       const c=q.on?'':q.acc<0?'miss':q.perfect?'perfect':'hit';if(D.pc!==c){D.pc=c;$('padBar').setAttribute('class',c);}}}
