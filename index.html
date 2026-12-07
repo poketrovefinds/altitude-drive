@@ -654,6 +654,7 @@ html.goload #loading{opacity:1;visibility:visible;pointer-events:auto;transition
 #titleBg{position:fixed;inset:0;z-index:0;background:linear-gradient(rgba(9,3,20,.46),rgba(9,3,20,.46)),#0b0616 url(assets/loading.webp) center/cover no-repeat;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .7s ease,visibility 0s .7s}
 html.attitle #titleBg{opacity:1;visibility:visible;transition:none}
 html.attitle #title{background:none}
+html.goload #titleBg{opacity:0;visibility:hidden;transition:none}      /* under the race loading screen it is switched off at once, so it is not still fading over the grid when that lifts */
 #titleFoot{padding:.3rem .7rem;margin:-.3rem -.7rem;background:rgba(10,4,20,.62)}#loadLine:not(:empty){padding:.3rem .7rem;background:rgba(10,4,20,.62)}
 /* 2026-12-07, the player: "choose track also needs the circles inside of it, but instead put squares so its like a race flag". The locker room's main button
    (Choose track) carries a chequered pattern over its gradient, the same way the plates carry discs: squares half the button's height, so two rows, a shade lighter. */
@@ -888,7 +889,7 @@ html.attitle #title{background:none}
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 11:02 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 11:06 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -2897,11 +2898,13 @@ function heavy(kind,v){const g=new THREE.Group(),bus=kind==='bus',len=bus?11.5:8
   else{add(new THREE.BoxGeometry(wid,2.9,5.6),[ms,ms,mp,dark,mp,mb],0,2.45,-1.1);add(new THREE.BoxGeometry(2.45,2.1,1.9),mp,0,1.85,2.95);add(new THREE.BoxGeometry(2.3,.85,.06),dark,0,2.25,3.91);add(new THREE.BoxGeometry(2.3,.4,len-.4),dark,0,.8,-.05);}
   for(const sx of [-1,1]){add(new THREE.BoxGeometry(.42,.22,.08),red,sx*.95,bus?1.15:1.2,-len/2+(bus?0:-.0)-.02+(bus?0:.02));add(new THREE.BoxGeometry(.5,.2,.08),white,sx*.85,bus?1.05:1.15,len/2+(bus?.02:-.08));
     for(let z=-len/2+.6;z<len/2-.4;z+=bus?2.6:1.7)add(new THREE.BoxGeometry(.05,.07,.16),amber,sx*(wid/2+.02),bus?.95:1.05,z);add(new THREE.BoxGeometry(.14,.07,.05),red,sx*(wid/2-.2),bus?3.72:3.86,-len/2+(bus?0:-.0)-.02+(bus?0:.02)+(bus?0:.0));}
-  const u=new THREE.Mesh(new THREE.PlaneGeometry(wid+.9,len+.8),new THREE.MeshBasicMaterial({color:hdr(0x6ff3ff,1.2),transparent:true,opacity:.5,depthWrite:false}));u.rotation.x=-Math.PI/2;u.position.y=.3;u.layers.set(Core.MAIN_LAYER);g.add(u);
+  /* the blue hover sheet that lay under it is gone: on the road it read as a boost pad */
   return g;}
 const traffic=[],LANES=[-10.4,-5.2,0,5.2,10.4];
 (function(){const cols=[0x2a2440,0x8a8296,0x3a5a78,0x6a2a48,0xd8d0e0];
-  for(let i=0;i<28;i++){const kind=i%9===4?'bus':i%4===3?'truck':null,g=casts(kind?heavy(kind,i>>2):simpleCar(cols[i%cols.length]));g.visible=false;world.add(g);traffic.push({g,s:0,lane:0,v:48,on:false,fade:0,exit:0,k:kind?1:.82,home:i*37,kind,hl:kind==='bus'?7.6:kind==='truck'?6.2:5.6});}
+  /* 2026-12-07, the player: "replace the hovering truck with more buses, because the bottom is blue and confuses me for a boost pad". Every slot that was a box truck
+     (one in four) is a city bus now, ten of the 28 in all; heavy('truck') is still there but nothing uses it, and no heavy vehicle has the blue sheet under it any more. */
+  for(let i=0;i<28;i++){const kind=i%9===4||i%4===3?'bus':null,g=casts(kind?heavy(kind,i>>2):simpleCar(cols[i%cols.length]));g.visible=false;world.add(g);traffic.push({g,s:0,lane:0,v:48,on:false,fade:0,exit:0,k:kind?1:.82,home:i*37,kind,hl:kind==='bus'?7.6:kind==='truck'?6.2:5.6});}
 })();
 /* formations: [lane 0-4, metres behind the leader]. Each leaves two lanes side by side open at every point; one formation shares one speed, so it keeps its shape. */
 const FORMS=[[[2,0]],[[0,0],[4,0]],[[1,0],[3,34]],[[0,0],[1,28],[2,56]],[[4,0],[3,28],[2,56]],[[3,0],[3,17],[3,34]],[[1,0],[1,17]],[[0,0],[2,0]],[[2,0],[4,0]],[[1,0],[4,40]],[[0,0],[3,40]],[[2,0],[2,17]]];
