@@ -480,16 +480,17 @@ button.cell.locked:hover .pic{filter:none}
 #dial .dBoostTrack{fill:none;stroke:rgba(255,255,255,.22);stroke-width:6}
 #boostArc{fill:none;stroke:var(--aqua);stroke-width:6;filter:drop-shadow(0 0 3px rgba(111,243,255,.7))}
 #boostMark{stroke:#fff;stroke-width:1.6}
-/* the O that comes up when a timed boost is on offer: a key chip in the middle of the screen, low, with a line under it that runs out as the moment does */
-#pbKey{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);display:grid;justify-items:center;gap:.4rem;padding:.5rem .6rem .55rem;border:2px solid #ffe14a;background:rgba(11,6,22,.82);box-shadow:0 0 1.4rem rgba(255,225,74,.55);font-style:normal;cursor:pointer;animation:pbKeyIn .12s ease-out}
-#pbKey:hover{background:rgba(11,6,22,.82)}#pbKey:active:not(:disabled){transform:translateX(-50%) scale(.94)}
-#pbKey kbd{margin:0;padding:.05em .5em;border:0;background:none;color:#ffe14a;font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);font-size:2.3rem;line-height:1;font-weight:400}
-#pbKey i{display:block;width:3.6rem;height:.28rem;background:rgba(255,255,255,.2)}#pbKey u{display:block;height:100%;width:100%;background:#ffe14a}
-@keyframes pbKeyIn{from{transform:translateX(-50%) scale(1.6);opacity:0}}
-/* a timed boost (15-sim.js): while the moment is open the boost arc and its track flash gold; while a perfect boost burns the arc is gold */
-#speedo.pbwin #boostArc,#speedo.pbwin .dBoostTrack{stroke:#ffe14a;animation:pbWin .16s linear infinite alternate}#speedo.pbwin #boostArc{filter:drop-shadow(0 0 5px #ffe14a)}
-#speedo.pb #boostArc{stroke:#ffe14a;filter:drop-shadow(0 0 6px rgba(255,225,74,.95))}
-@keyframes pbWin{from{stroke-width:6}to{stroke-width:10}}
+/* the pad timing bar (15-sim.js): low in the middle of the screen. A track that brightens towards its middle, a dot there, and a marker that runs along it and back.
+   Stopped on the dot the bar turns gold; stopped anywhere else the marker stays where it was caught; run out, it dims. */
+#padBar{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);display:flex;align-items:center;gap:.7rem;padding:.5rem .8rem;background:rgba(11,6,22,.78);pointer-events:auto;touch-action:none;animation:padIn .12s ease-out}
+#padBar kbd{border:0;background:rgba(255,255,255,.14);color:var(--ink);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;padding:.2em .6em}
+.ptTrack{position:relative;width:17rem;height:.7rem;background:linear-gradient(90deg,rgba(255,255,255,.1),rgba(111,243,255,.35) 32%,rgba(111,243,255,.95) 50%,rgba(111,243,255,.35) 68%,rgba(255,255,255,.1))}
+.ptDot{position:absolute;left:50%;top:50%;width:1.15rem;height:1.15rem;margin:-.575rem;border-radius:50%;background:#fff;box-shadow:0 0 .7rem var(--aqua)}
+#padMark{position:absolute;top:-.55rem;bottom:-.55rem;left:0;width:.28rem;margin-left:-.14rem;background:var(--pink);box-shadow:0 0 .6rem var(--pink)}
+#padBar.hit #padMark{background:#fff;box-shadow:0 0 .8rem #fff}
+#padBar.perfect #padMark,#padBar.perfect .ptDot{background:#ffe14a;box-shadow:0 0 1rem #ffe14a}#padBar.perfect .ptTrack{background:linear-gradient(90deg,rgba(255,225,74,.15),#ffe14a 50%,rgba(255,225,74,.15))}
+#padBar.miss{opacity:.45}
+@keyframes padIn{from{transform:translateX(-50%) scaleX(.6);opacity:0}}
 /* the needle (2026-12-06, the player: "no arrow instead a speedometer look", "get rid of the pink outline"): a tapered pointer in instrument orange, wide at the pivot and
    running to a point just short of the scale, lit along one side, with a dark hub and a metal cap over the pivot. No glow, no pink, no frame bars. */
 #needle .nSh{fill:none;stroke:rgba(11,6,22,.75);stroke-width:2.6;stroke-linejoin:round}
@@ -673,7 +674,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
     </svg>
     <div id="speed" data-v="0">0</div><div class="label" id="speedUnit">km/h</div>
   </div>
-  <button id="pbKey" type="button" hidden aria-label="Press O for a boost"><kbd>O</kbd><i><u id="pbBar"></u></i></button>
+  <div id="padBar" hidden><kbd>Space</kbd><div class="ptTrack"><i class="ptDot"></i><u id="padMark"></u></div></div>
   <div id="dmgRow" aria-live="polite"></div>
   <div id="toast"></div>
   <div id="touch">
@@ -769,7 +770,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 8:32 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 8:35 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -6561,7 +6562,7 @@ function startRace(){
   RACE_PAY=carPay(CARS[ci]);RACE_HARD=carHard(CARS[ci]);
   {const T=tourLive();tourRace=null;if(T&&T.car===CARS[ci].id&&MAP_ID===T.maps[T.round]){tourRace=T;T.racing=true;if(!Array.isArray(T.field)||T.field.length!==TOUR[T.round].left-1)T.field=RIVAL_POOL.map((r,k)=>k).sort((a,b)=>RIVAL_POOL[b].skill-RIVAL_POOL[a].skill).slice(0,TOUR[T.round].left-1);store();RACE_HARD+=TOUR_HARD[T.round];}
     const ch=$('tourChip');if(ch){ch.hidden=!tourRace;if(tourRace){const R=TOUR[T.round];ch.textContent='Cup · '+R.name+' · '+(T.round<3?'top '+R.need+' of '+R.left+' go through':'win it');}}}
-  Object.assign(player,{s:8,x:-5.2,y:0,v:0,psi:0,th:0,lap:0,boost:.3,rings:0,hitT:0,done:false,yaw:0,beta:0,drift:0,driftT:0,chain:0,hold:0,sPrev:false,draft:0,towT:0,near:0,bumps:0,kick:0,slide:0,stv:0,hitW:0,pads:0,crash:0});ghostBuild(player.g);ghRec=[];ghNext=0;ghrRec=[];ghrNext=0;ghI=0;dmgReset();player.pbWin=0;player.pb=0;player.pbs=0;player.oPrev=false;player.oTap=false;
+  Object.assign(player,{s:8,x:-5.2,y:0,v:0,psi:0,th:0,lap:0,boost:.3,rings:0,hitT:0,done:false,yaw:0,beta:0,drift:0,driftT:0,chain:0,hold:0,sPrev:false,draft:0,towT:0,near:0,bumps:0,kick:0,slide:0,stv:0,hitW:0,pads:0,crash:0});ghostBuild(player.g);ghRec=[];ghNext=0;ghrRec=[];ghrNext=0;ghI=0;dmgReset();player.padT=null;player.padHits=0;player.bPrev=false;player.padTap=false;
   /* the field: the nine regulars, or in a cup round everyone still in it. Nine line up one behind the other as they always have; a bigger field forms rows of five
      over the same 90 m, the quickest at the front, so the player starts at the back of all of them */
   {const want=tourRace?tourRace.field:[0,1,2,3,4,5,6,7,8];if(want.length!==rivals.length||want.some((q,k)=>RIVAL_POOL[q]!==rivals[k])){setField(want);dressRivals();}
@@ -6706,7 +6707,7 @@ function spinStep(dt){const p=player;if(p.dmgCd>0)p.dmgCd-=dt;if(!(p.spin>0))ret
    48 m corners the road turned away faster than the steering could follow, which is what "the map is turning my car" was), and the chase camera is on a spring
    (16-draw.js). Do not change these numbers to fix how a bend LOOKS: that is the camera's job. */
 const ROAD_G=27,STEER_ASSIST=.35,DRIFT_MIN_V=24;
-const PB={win:.9,len:1.8,top:1.08,pull:1.2};      /* the timed boost: how long each moment stays open, how long a perfect boost lasts, and what it adds (see stepPlayer) */
+const PADT={base:.2,bonus:.45,sweep:.7,dot:.1};      /* the pad timing bar: what a pad pays by itself, what a press dead on the dot adds, seconds for the marker to cross, how near counts as on the dot (share of the half bar) */
 /* Sky lanes carry the car towards the outside of a bend: AIR_DRIFT x curvature x speed squared, at most AIR_DRIFT_MAX m/s. (Until 2026-12-04 it was .33 and 14: every
    bend, however gentle, pushed at the full 14 m/s. Now a wide sweep pushes a little and only a tight one pushes hard.) */
 const AIR_DRIFT=.1,AIR_DRIFT_MAX=11;
@@ -6720,24 +6721,29 @@ function stepPlayer(dt){
     if(road){const tx=autoLane(p),want=clamp((tx-p.x)*.05,-.22,.22);A=p.psi>want+.025;D=p.psi<want-.025;const vc=cornerV(p.s,ROAD_G*sp.hand*(sp.grip||1))*.94;if(p.v>vc+1){W=false;S=p.v>vc+5;}frame(p.s,F);}
     else{const tx=a>.5?ringX(p.s+60)*a*a:autoLane(p);A=p.x>tx+1.5;D=p.x<tx-1.5;if(a>.5){const ty=Math.max(ringY(p.s+60)*a,flyFloor(a,F.p.y)+2);W=p.y<ty-1;S=p.y>ty+1;}}
     B=p.boost>.6*cap;}
-  /* Timed boost (2026-12-06, the player: "timing boost makes you go faster", then, of the first version, which read the boost key itself: "take away the timed
-     boost, or maybe press o when it comes up"). There are moments when a burst is on offer: the green light, the instant the car leaves the road for a sky lane,
-     the instant it touches down, and the end of a drift. Each puts an O on the screen for PB.win s (#pbKey; the boost arc flashes gold). Press O while it is up
-     (or tap it) and the car gets a burst for PB.len s: the pull and top speed of a boost and PB.top more, without taking anything from the boost bar. The boost
-     key has nothing to do with it any more. Miss the O and nothing happens. The autopilot does not use it. */
-  {const O=!!keys.o,fresh=(O&&!p.oPrev)||p.oTap;p.oPrev=O;p.oTap=false;if(p.pbWin>0){p.pbWin-=dt;if(fresh&&state==='race'&&!auto&&!(p.spin>0)){p.pbWin=0;p.pb=PB.len;p.pbs=(p.pbs||0)+1;toast('PERFECT','+'+Math.round((PB.top-1)*100)+'% speed',.7);sfxPerfect();flash=Math.max(flash,.2);}}if(p.pb>0)p.pb-=dt;}
-  const boosting=B&&p.boost>0&&state==='race',perfect=p.pb>0&&state==='race';p.bst=boosting||perfect;p.gas=W?1:S?-1:0;      /* for the engine sound: throttle and boost as the car has them, autopilot included */
+  /* The pad timing bar (2026-12-06, the player, third and settled version of "timing boost": "every time you hit a pad its like a timing thing ... on a bar it moves
+     and you have to hit it on the dot, the closer the more boost you get, just the pads, get rid of the o thing"). Driving over a boost pad pays PADT.base into the
+     bar at once and puts a bar on the screen (#padBar): a marker runs along it and back, PADT.sweep s each way, and there is a dot in the middle. Press boost (a
+     fresh press: a key already held does not count; or tap the bar) and the marker stops: the nearer the dot, the more comes on top, up to PADT.bonus dead on it.
+     Let it run out and the pad was worth its base only. Nothing else in the game opens the bar. The autopilot gets the old flat 40% and no bar. */
+  {const fresh=(B&&!p.bPrev)||p.padTap;p.bPrev=B;p.padTap=false;const q=p.padT;
+    if(q&&q.on){q.t+=dt;const ph=q.t/PADT.sweep;q.pos=clamp(ph<=1?ph:2-ph,0,1);
+      if(fresh&&state==='race'){const off=Math.abs(q.pos-.5)*2,acc=Math.pow(1-off,1.5),add=PADT.bonus*acc;p.boost=Math.min(cap,p.boost+add);q.on=false;q.acc=acc;q.perfect=off<=PADT.dot;q.show=.6;p.padHits=(p.padHits||0)+1;
+        toast('+'+Math.round((PADT.base+add)*100)+'% BOOST',q.perfect?'on the dot':'ブースト',.7);if(q.perfect){sfxPerfect();flash=Math.max(flash,.18);}else blip(440+440*acc,.12,'triangle',.09);}
+      else if(ph>=2){q.on=false;q.acc=-1;q.perfect=false;q.show=.35;toast('+'+Math.round(PADT.base*100)+'% BOOST','ブースト',.5);}}
+    else if(q&&q.show>0)q.show-=dt;}
+  const boosting=B&&p.boost>0&&state==='race';p.bst=boosting;p.gas=W?1:S?-1:0;      /* for the engine sound: throttle and boost as the car has them, autopilot included */
   if(boosting)p.boost=Math.max(0,p.boost-dt*.22/(sp.nitro||1));
-  p.kick=Math.max(0,p.kick-dt);p.slide=Math.max(0,p.slide-dt);const surge=boosting||perfect||p.kick>0;
-  const vmax=lerp(V_ROAD*(sp.road||1),V_AIR*sp.top,Math.pow(a,1.4))*(surge?BST:1)*(perfect?PB.top:1)*(1+.07*(p.draft||0));      // sp.road: the gearbox part (road top speed)
+  p.kick=Math.max(0,p.kick-dt);p.slide=Math.max(0,p.slide-dt);const surge=boosting||p.kick>0;
+  const vmax=lerp(V_ROAD*(sp.road||1),V_AIR*sp.top,Math.pow(a,1.4))*(surge?BST:1)*(1+.07*(p.draft||0));      // sp.road: the gearbox part (road top speed)
   const thr=lerp(W?1:0,1,ss(.15,.6,a));
-  const pull=lerp(26*(1-.72*clamp(p.v/vmax,0,1)),62,ss(.05,.5,a))*sp.acc*(surge?1.6:1)*(perfect?PB.pull:1);      // on the road the thrust fades towards top speed
+  const pull=lerp(26*(1-.72*clamp(p.v/vmax,0,1)),62,ss(.05,.5,a))*sp.acc*(surge?1.6:1);      // on the road the thrust fades towards top speed
   if(p.v<vmax)p.v=Math.min(vmax,p.v+thr*pull*dt);else p.v-=(p.v-vmax)*Math.min(1,dt*1.6);
   if(a<.3){if(S)p.v=Math.max(0,p.v-34*(sp.grip||1)*dt);else if(!W)p.v=Math.max(0,p.v-(3+.0018*p.v*p.v)*dt);}
   const st=(D?1:0)-(A?1:0);
   /* Landing grace (2026-12-04): a car comes off a sky lane at up to 190 m/s and takes a second or two to settle to road speed. The speed above what the road allows
      no longer counts against the tyres or swings the nose off the road: it did, and any bend near a landing threw the car into the wall. vg = the speed the grip sees. */
-  const vg=Math.min(p.v,V_ROAD*(sp.road||1)*(surge?BST:1)*(perfect?PB.top:1)*(1+.07*(p.draft||0)));
+  const vg=Math.min(p.v,V_ROAD*(sp.road||1)*(surge?BST:1)*(1+.07*(p.draft||0)));
   if(road){const G=ROAD_G*sp.hand*(sp.grip||1),v=Math.max(vg,6),lim=Math.min(1.5,G/v);      // lim = the fastest the car can turn at this speed before the tyres let go
     const tapS=S&&!p.sPrev&&W;p.sPrev=S;
     if(!p.drift&&st&&p.v>DRIFT_MIN_V&&state==='race'&&(H||(tapS&&p.v>34))){p.drift=st;p.driftT=0;p.chain=0;p.hold=H?0:.9;}
@@ -6746,7 +6752,7 @@ function stepPlayer(dt){
     if(p.drift){const counter=Math.max(0,-st*p.drift),held=H||p.hold>0,ab=Math.abs(p.beta);
       p.driftT+=dt;p.boost=Math.min(cap,p.boost+dt*(.03+.16*ab*clamp(p.v/60,0,1.2)));p.v=Math.max(0,p.v-(3+18*Math.pow(ab,1.5)+(W?0:5))*dt);p.slide=.15;
       if(held&&counter>0&&p.beta*p.drift<.07&&p.driftT>.35&&kap*p.drift<.003){p.drift=-p.drift;p.chain=(p.chain||0)+1;p.driftT+=.3;toast('CHAIN ×'+(p.chain+1),'ドリフト',.6);blip(660+p.chain*90,.12,'triangle',.08);}      // through the middle: the slide swaps sides (never in the middle of a bend that still turns the first way)
-      else if((!held&&ab<.07)||p.v<14){if(p.driftT>.7){const add=Math.min(.45,(.06+p.driftT*.08)*(1+.25*(p.chain||0)));p.boost=Math.min(cap,p.boost+add);toast('+'+Math.round(add*100)+'% BOOST','ドリフト',.7);blip(520,.2,'triangle',.1);p.pbWin=PB.win;}p.drift=0;p.chain=0;}}      /* a finished slide pays into the boost bar (no automatic surge: the player chooses when to spend it) */
+      else if((!held&&ab<.07)||p.v<14){if(p.driftT>.7){const add=Math.min(.45,(.06+p.driftT*.08)*(1+.25*(p.chain||0)));p.boost=Math.min(cap,p.boost+add);toast('+'+Math.round(add*100)+'% BOOST','ドリフト',.7);blip(520,.2,'triangle',.1);}p.drift=0;p.chain=0;}}      /* a finished slide pays into the boost bar (no automatic surge: the player chooses when to spend it) */
     if(p.drift){const into=Math.max(0,st*p.drift),counter=Math.max(0,-st*p.drift),held=H||p.hold>0;
       bt=held?p.drift*(.34+.3*into-.32*counter)*(W?1:.6):0;
       /* sliding, the car follows the bend by itself and the steering places it across the road: into the slide = towards the inside, against it = out wide.
@@ -6784,7 +6790,7 @@ function stepPlayer(dt){
   // freighters in the air
   if(a>.9&&p.hitT<=0)for(const f of freighters){if(!f.on)continue;const ds=wdiff(f.s,p.s);if(Math.abs(ds)<26&&Math.abs(f.x-p.x)<9.5&&Math.abs(f.y+f.lift-p.y)<7.5){p.v*=.35;p.hitT=1;shake=1.4;flash=.5;sfxHit(1);p.crash=(p.crash||0)+1;dmgHit('freight');break;}}
   // boost pads on the road
-  if(a<.3)for(const b of pads){const d0=wdiff(b.s,ps),d1=wdiff(b.s,p.s);if(d0>=0&&d1<0&&Math.abs(b.x-p.x)<(PAD_HW+1.1)*(sp.mag||1)){p.boost=Math.min(cap,p.boost+.4);p.pads=(p.pads||0)+1;sfxPad();toast('+40% BOOST','ブースト',.6);}}
+  if(a<.3)for(const b of pads){const d0=wdiff(b.s,ps),d1=wdiff(b.s,p.s);if(d0>=0&&d1<0&&Math.abs(b.x-p.x)<(PAD_HW+1.1)*(sp.mag||1)){p.pads=(p.pads||0)+1;sfxPad();if(auto){p.boost=Math.min(cap,p.boost+.4);toast('+40% BOOST','ブースト',.6);}else{p.boost=Math.min(cap,p.boost+PADT.base);p.padT={on:true,t:0,pos:0,acc:0,perfect:false,show:0};}}}
   // rings
   rings.forEach((r,i)=>{if(r.got)return;const d0=wdiff(r.s,ps),d1=wdiff(r.s,p.s);if(d0>=0&&d1<0&&Math.hypot(r.x-p.x,r.y-p.y)<14.5*(sp.mag||1)){r.got=true;ringMesh.setMatrixAt(i,ZERO);ringMesh.instanceMatrix.needsUpdate=true;
     p.rings++;p.boost=Math.min(cap,p.boost+.09);sfxRing(p.rings);toast('+4','ring',.5);}});
@@ -7063,8 +7069,9 @@ function drawHud(a){const p=player,D=drawHud;{const n=spdN(p.v);if(D.n!==n){D.n=
       m.setAttribute('x1',190-c*149);m.setAttribute('y1',190-s*149);m.setAttribute('x2',190-c*(on?159:149));m.setAttribute('y2',190-s*(on?159:149));}}
   
   $('lap').textContent=Math.min(LAPS,p.lap+1)+'/'+LAPS;{const pl=1+rivals.filter(r=>r.lap*L+r.s>p.lap*L+p.s).length;$('pos').textContent=pl+'/'+(rivals.length+1);if(tourRace)$('tourChip').classList.toggle('ok',pl<=TOUR[tourRace.round].need);}$('time').textContent=fmt(raceT);
-  const m=$('mode'),air=a>.5;if(m.classList.contains('air')!==air){m.className='glass '+(air?'air':'road');m.textContent=air?'AIR · 空':'ROAD · 道路';if(state==='race'){toast(air?'TAKEOFF':'TOUCHDOWN',air?'W climb · S dive':'W gas · S brake · Shift drift',1.1);sfxAir(air);p.pbWin=PB.win;}}      /* leaving the road and touching down each open a timed-boost moment */
-  {const w=p.pbWin>0&&state==='race'&&!auto,b=p.pb>0&&p.bst;if(D.pw!==w){D.pw=w;$('speedo').classList.toggle('pbwin',w);$('pbKey').hidden=!w;}if(w)$('pbBar').style.width=Math.round(clamp(p.pbWin/PB.win,0,1)*100)+'%';if(D.pb!==b){D.pb=b;$('speedo').classList.toggle('pb',!!b);}}
+  const m=$('mode'),air=a>.5;if(m.classList.contains('air')!==air){m.className='glass '+(air?'air':'road');m.textContent=air?'AIR · 空':'ROAD · 道路';if(state==='race'){toast(air?'TAKEOFF':'TOUCHDOWN',air?'W climb · S dive':'W gas · S brake · Shift drift',1.1);sfxAir(air);}}
+  {const q=p.padT,vis=!!q&&(q.on||q.show>0)&&(state==='race'||state==='pause');if(D.pv!==vis){D.pv=vis;$('padBar').hidden=!vis;}      /* the pad timing bar (15-sim.js) */
+    if(vis){const x=(q.pos*100).toFixed(1)+'%';if(D.px!==x){D.px=x;$('padMark').style.left=x;}const c=q.on?'':q.acc<0?'miss':q.perfect?'perfect':'hit';if(D.pc!==c){D.pc=c;$('padBar').className=c;}}}
   drawPane();}
 
 let last=performance.now(),tAll=0;const FRAME_CTX={camera,player,air:0,speed:0,state:''},PRE_CTX={scene:null,camera:null,state:''};
@@ -7091,7 +7098,7 @@ function step(dt){if(DBG.frozen)dt=0;DBG.frameStart();tAll+=dt;
     if(state==='title')gcam.position.set(Math.sin(tAll*.15)*5,3.0,tall?24:17.5);else gcam.position.set(gx+(tall?0:-2.9*oz),1.05+D*Math.sin(el),D*Math.cos(el));
     if(state==='shop'&&tall){gcam.position.set(gx,3.6+19*oz*Math.sin(ORB.p),19*oz*Math.cos(ORB.p));gcam.lookAt(gx,-4.6,0);}else gcam.lookAt(gx+(look&&!tall?-2.0*oz:0),1.05,0);if(typeof garageSpot!=='undefined'){garageSpot.position.x=gx;garageSpot.target.position.x=gx;}DBG.applyCam();Post.fx.garage=true;
   }else{
-    if(state==='count'){countT-=dt;const n=Math.ceil(countT);if(n!==Math.ceil(countT+dt)){if(n>0&&n<4){toast(String(n),'',.8);sfxCount(false);}else if(n<=0){toast('GO','出発',.9);sfxCount(true);state='race';player.pbWin=PB.win;player.oPrev=!!keys.o;}      /* the green light opens a timed-boost moment; a key already held does not count */}}
+    if(state==='count'){countT-=dt;const n=Math.ceil(countT);if(n!==Math.ceil(countT+dt)){if(n>0&&n<4){toast(String(n),'',.8);sfxCount(false);}else if(n<=0){toast('GO','出発',.9);sfxCount(true);state='race';}}}
     if(state==='race'){const g=dt*TS;raceT+=g;lapT+=g;stepPlayer(g);if(state==='race')ghostRecStep();if(state==='race')stepRivals(g);}
     if(state==='results'){player.v=Math.max(40,player.v-30*dt);player.s=wrap(player.s+player.v*dt);player.psi*=.9;stepRivals(dt);}
     viewScene=scene;viewCam=camera;if(state!=='pause'){const g=state==='race'?dt*TS:dt;stepTraffic(state==='count'&&countT>COUNT_LEN?0:g);DBG.mark('sim');const a=drawWorld(g,tAll);DBG.mark('world');DBG.applyCam();FRAME_CTX.air=a;FRAME_CTX.speed=player.v/V_AIR;FRAME_CTX.state=state;Hooks.run('frame',dt,tAll,FRAME_CTX);DBG.mark('hooks');drawHud(a);engineSound(player.v,a,state==='race'||state==='count');DBG.mark('hud');}
@@ -7144,7 +7151,7 @@ $('btnResume').onclick=resume;$('btnRestart').onclick=()=>{if(!tourRace)startRac
   canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
   canvas.addEventListener('wheel',e=>{if(!on())return;e.preventDefault();ORB.zoom=clamp(ORB.zoom*Math.exp(e.deltaY*.0012),.55,1.5);ORB.used=true;ORB.idle=0;},{passive:false});
   canvas.addEventListener('dblclick',()=>{if(on()){ORB.pitch=0;ORB.zoom=1;}});}
-$('pbKey').addEventListener('pointerdown',e=>{e.preventDefault();player.oTap=true;});      /* the O that comes up for a timed boost can be tapped as well as pressed */
+$('padBar').addEventListener('pointerdown',e=>{e.preventDefault();player.padTap=true;});      /* the pad timing bar can be tapped as well as answered with the boost key */
 document.querySelectorAll('#touch button').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();audioOn();if(k==='c'){nextCam();return;}keys[k]=true;});['pointerup','pointerleave','pointercancel'].forEach(n=>b.addEventListener(n,()=>keys[k]=false));});
 
 /* ---------- debug + capture API: window.__sora (used by tools/shot.mjs; does nothing unless called) ---------- */
@@ -7320,8 +7327,8 @@ const DBG=(function(){
     dmg(st){if(st)dmgHit('van',st);const p=player;return {dmg:Object.assign({},p.dmg),n:p.dmgN,wear:+(p.wear||0).toFixed(3),spin:+(p.spin||0).toFixed(2),spins:p.spins||0,beta:+p.beta.toFixed(2),v:+p.v.toFixed(1),spec:{road:p.spec.road,top:p.spec.top,acc:p.spec.acc,hand:p.spec.hand,grip:p.spec.grip,intake:p.spec.intake,tank:p.spec.tank}};},
     dmgRoll(kind,n){const was=DMG.test,st=state;DMG.test=true;state='race';const out=[];for(let i=0;i<(n||1);i++){player.dmgCd=0;out.push(+dmgOdds(kind).toFixed(2)+':'+(dmgHit(kind)||'-'));}DMG.test=was;state=st;return out;},
     spin(dir){return spinOut(dir||1);},
-    /** timed boost: pb() = its state; pb(true) opens a moment now. mapEdge(k) = pretend the pointer is at the side of the track picker (-1..1) */
-    pb(open){if(open)player.pbWin=PB.win;return {win:+(player.pbWin||0).toFixed(2),on:+(player.pb||0).toFixed(2),n:player.pbs||0,v:+player.v.toFixed(1),boost:+player.boost.toFixed(2)};},
+    /** the pad timing bar: padT() = its state; padT(true) opens one as if a pad had just been driven over; mapEdge(k) = pretend the pointer is at the side of the track picker (-1..1) */
+    padT(open){if(open)player.padT={on:true,t:0,pos:0,acc:0,perfect:false,show:0};const q=player.padT;return {bar:q?{on:q.on,pos:+q.pos.toFixed(2),acc:+q.acc.toFixed(2),perfect:q.perfect}:null,hits:player.padHits||0,boost:+player.boost.toFixed(2),v:+player.v.toFixed(1)};},
     mapEdge(k){mapEdge=k;if(k&&!mapEdgeT)mapEdgeT=setTimeout(mapEdgeStep,380);return MAP_IDS[mapSel];},mapSel(){return MAP_IDS[mapSel];},
 get DMG(){return DMG;},
     tour(){return save.tour?JSON.parse(JSON.stringify(save.tour)):null;},tourEnter(maps){return tourEnter(maps);},tourGo(){tourGo();return state;},
