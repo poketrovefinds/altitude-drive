@@ -632,6 +632,9 @@ html.goload #loading{opacity:1;visibility:visible;pointer-events:auto;transition
 html.attitle #titleBg{opacity:1;visibility:visible;transition:none}
 html.attitle #title{background:none}
 #titleFoot{padding:.3rem .7rem;margin:-.3rem -.7rem;background:rgba(10,4,20,.62)}#loadLine:not(:empty){padding:.3rem .7rem;background:rgba(10,4,20,.62)}
+/* 2026-12-07, the player: "choose track also needs the circles inside of it, but instead put squares so its like a race flag". The locker room's main button
+   (Choose track) carries a chequered pattern over its gradient, the same way the plates carry discs: squares half the button's height, so two rows, a shade lighter. */
+#garage .actions #btnMain,#garage .actions #btnMain:hover:not(:disabled){--sq:1.45rem;--chk:rgba(255,255,255,.17);background-image:conic-gradient(var(--chk) 25%,transparent 0 50%,var(--chk) 0 75%,transparent 0),linear-gradient(96deg,#ff4fa3,#ff9a6a);background-size:calc(var(--sq)*2) calc(var(--sq)*2),auto;background-position:0 0,0 0;background-repeat:repeat,no-repeat}
 </style>
 </head>
 <body>
@@ -858,7 +861,7 @@ html.attitle #title{background:none}
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 10:38 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 10:39 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
