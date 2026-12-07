@@ -116,6 +116,7 @@ button.link{background:none;border:0;padding:.2em 0;transform:none;color:var(--s
 #tourSheet{z-index:41;background:rgba(11,6,22,.6);pointer-events:auto}#tourSheet>div{max-width:36rem}#tourBody p{margin:0 0 .8rem;line-height:1.5}#tourBody p.fine{font-size:.82rem;color:var(--soft);margin:.8rem 0 0}
 .tourLadder{display:grid;grid-template-columns:auto auto 1fr auto;gap:.5rem 1.1rem;align-items:baseline;padding:.8rem 1rem;background:rgba(10,4,20,.45);border:1px solid var(--edge)}
 .tourLadder span:nth-child(4n+1){font-weight:700;letter-spacing:.06em;text-transform:uppercase}.tourLadder span.on{color:var(--aqua)}.tourLadder span.done{color:var(--soft);text-decoration:line-through}.tourLadder span{font-size:.86rem}.tourLadder b{color:var(--peach);text-align:right;white-space:nowrap}
+#tourChip{display:inline-block;margin:.3rem -3rem 0 0;padding:.35rem 3.6rem .35rem 1.5rem;font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--plate);clip-path:polygon(.8rem 0,100% 0,100% 100%,0 100%);color:var(--peach)}#tourChip.ok{color:var(--aqua)}
 #creditsSheet{z-index:41;background:rgba(11,6,22,.6);pointer-events:auto}#creditsSheet>div{max-width:40rem;max-height:90vh;overflow:auto}
 /* a key on a button: the letter in pink on a dark chip after the word (no dot between them) */
 button kbd{display:inline-block;margin-left:.55em;padding:.12em .5em;border:0;background:rgba(8,3,16,.78);color:var(--pink);font-style:normal;font-weight:700;letter-spacing:.04em;vertical-align:.04em}
@@ -354,6 +355,8 @@ button.cell.locked:hover .pic{filter:none}
 .rv-card{position:absolute;left:50%;top:38%;width:min(86vw,20rem);box-sizing:border-box;padding:1rem;display:flex;flex-direction:column;align-items:center;gap:.35rem;text-align:center;border:2px solid var(--rc);box-shadow:0 0 44px color-mix(in srgb,var(--rc) 55%,transparent),inset 0 0 30px color-mix(in srgb,var(--rc) 18%,transparent);background:rgba(16,8,30,.92);transform:translate(-50%,40%) scale(.1);opacity:0;cursor:default;z-index:2}
 #rvIcon{display:block;width:6.4rem;height:6.4rem}#rvIcon.decal{width:100%;height:auto}
 #rvRar{font-size:.78rem;letter-spacing:.2em;text-transform:uppercase;font-weight:700;color:var(--rc)}#rvName{font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack);font-weight:400;font-size:1.7rem;line-height:1.1}#rvNote{color:var(--soft);font-size:.85rem;line-height:1.35}
+#hud .tl{flex-wrap:wrap;max-width:24rem}
+#trackName{flex-basis:100%;margin-top:.15rem;font-size:.8rem;letter-spacing:.14em;color:var(--ink)}#trackName span{margin-left:1.1em;color:var(--soft)}
 #rvCredits{position:relative;z-index:3;opacity:0;margin-bottom:.5rem;font-size:.85rem;letter-spacing:.12em;color:var(--peach)}#reveal.p3 #rvCredits{opacity:1;transition:opacity .3s}
 .rv-btns{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:center;opacity:0;pointer-events:none;position:relative;z-index:3}.rv-btns button{font-size:.85rem}
 .rv-hint{position:absolute;bottom:.4rem;left:0;right:0;text-align:center;pointer-events:none}
@@ -456,23 +459,18 @@ button.cell.locked:hover .pic{filter:none}
 @media (prefers-reduced-motion:reduce){#mapCards .mapCard{transition:none}}
 
 /* race HUD */
-/* The top of the race screen, second version (2026-12-06 late). The player's first mark-up was an arc drawn over a screenshot; the answer tilted three straight
-   blocks along it. The player then drew it properly ("curved like this but obviously cleaner"): one arc, highest in the middle, with the plates BENT along it,
-   their lower edges lying on the arc itself. So the whole top of the screen is now one drawing (#hudArc, laid out by hudArc() in 16-draw.js): a circle of radius
-   2.52 screen widths, the ROAD / AIR plate standing on its top, the ghost plate lying on it at the right, and every figure and label written along circles that
-   share its centre. Sizes are in rem like the rest of the interface; the arc follows the width of the window. No label uses a middle dot. */
-#hudArc{position:absolute;left:0;top:0;width:100%;overflow:visible;pointer-events:none}
-#hudArc text{font-family:var(--body);fill:var(--ink);paint-order:stroke;stroke:rgba(12,4,22,.5);stroke-width:.2rem;stroke-linejoin:round}
-#hudArc .lab{font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;fill:var(--soft)}
-#hudArc .num{font-weight:700;font-style:italic;font-size:clamp(1.5rem,3.4vw,2.4rem);font-variant-numeric:tabular-nums}
-#hudArc .plN{font-size:1.5em;fill:#ffd21f}
-#hudArc .trk{font-size:.8rem;letter-spacing:.14em;text-transform:uppercase}#hudArc .trk tspan{fill:var(--soft)}
-#hudArc .cup{fill:var(--peach);font-weight:700}#hudArc .cup .ok{fill:var(--aqua)}
-#modePlate{fill:rgba(54,54,96,.93)}#ghPlate{fill:rgba(30,18,40,.93)}
-#hudArc .modeT{font-weight:700;font-style:italic;font-size:1rem;letter-spacing:.2em;stroke:none}#mode.air .modeT{fill:var(--aqua)}
-#hudArc .gh{font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;fill:#bfe6f5;stroke:none}
-#ghGap{font-size:1rem;letter-spacing:.02em;font-variant-numeric:tabular-nums;fill:var(--ink)}#ghGap.ahead{fill:var(--aqua)}#ghGap.behind{fill:#ff8fbf}
+/* The top of the race screen. Late on 2026-12-06 it was tilted along an arc, then redrawn as one curved drawing with the text written along the curve; the player
+   then said "take the outline off, and revert but keep the color for 1st, 2nd and 3rd". So it is straight and level again, as it always was: lap, place and
+   track name top left, the ROAD / AIR plate top middle, time, best lap and ghost top right. What stays from that evening: no outline on anything (the plates
+   are flat dark shapes with no border or glow, the figures have no edge or shadow drawn round them), no middle dots in any label, and the place figure takes a
+   colour on the podium: gold in 1st, silver in 2nd, bronze in 3rd, plain white below that. The curved version is in dev/backup-1206ac-src. */
+#hud{--plate:rgba(38,30,78,.9)}
+#hud .tl{position:absolute;left:max(16px,env(safe-area-inset-left,0px));top:max(16px,env(safe-area-inset-top,0px));display:flex;gap:1.4rem}
+#hud .tr{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:max(16px,env(safe-area-inset-top,0px));text-align:right}
 .big{font-weight:700;font-style:italic;font-size:clamp(1.5rem,3.4vw,2.4rem);line-height:1;font-variant-numeric:tabular-nums}
+#pos b{font-weight:inherit}#pos b.p1{color:#ffd21f}#pos b.p2{color:#cfd6e2}#pos b.p3{color:#e39a5c}
+#mode{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top,0px));transform:translateX(-50%);min-width:9.5rem;box-sizing:border-box;text-align:center;padding:.85em 2.2em .8em;border:0;background:var(--plate);backdrop-filter:none;-webkit-backdrop-filter:none;clip-path:polygon(.9rem 0,100% 0,calc(100% - .9rem) 100%,0 100%);font-weight:700;font-style:italic;letter-spacing:.2em;white-space:nowrap;font-size:clamp(.8rem,1.6vw,1.05rem);color:var(--ink)}
+#mode.air{color:var(--aqua)}
 /* The speedometer (2026-12-06, after the player's own sketches): a quarter of a dial standing in the bottom right corner of the screen. The pivot is the corner itself;
    the scale is an arc from the bottom edge round to the right edge, with long and short ticks across it; the needle runs from the corner out past the scale and ends in
    a point; the speed is written inside in solid pink figures. The boost is the second arc inside the
@@ -511,6 +509,8 @@ button.cell.locked:hover .pic{filter:none}
 html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-size:calc(var(--dial)*.195)}html.standin #speed.d4{font-size:calc(var(--dial)*.15)}
 #speedUnit{position:absolute;right:13%;bottom:10.5%;font-size:calc(var(--dial)*.046);letter-spacing:.2em;color:var(--ink);font-weight:700}
 /* the ghost's line under the clock: which ghost it is (best lap or best race), its time, and how far ahead of or behind it you are right now */
+#ghostChip{display:inline-flex;align-items:center;gap:.6rem;margin:.5rem -3rem 0 0;padding:.5rem 3.6rem .5rem 1.5rem;background:var(--plate);clip-path:polygon(.8rem 0,100% 0,100% 100%,0 100%);font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#bfe6f5;white-space:nowrap}
+#ghostChip b{font-size:1rem;letter-spacing:.02em;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right;color:var(--ink)}#ghostChip b.ahead{color:var(--aqua)}#ghostChip b.behind{color:#ff8fbf}#ghostChip b:empty{display:none}
 /* settings */
 #opts{z-index:41;background:rgba(11,6,22,.6);pointer-events:auto}
 #opts>div{max-width:40rem;max-height:94vh;overflow:auto;gap:1rem}
@@ -559,6 +559,8 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
   #btnPrev{left:var(--pl)}
   #garage{grid-template-columns:minmax(0,1fr)}
   #help{display:none}
+  #hud .tl{gap:.8rem}
+  #mode{top:4.2rem}
 }
 @media (prefers-reduced-motion:reduce){.bar i,.bar u,#toast{transition:none}#reveal *,#reveal::before,#reveal::after{animation:none!important;transition:none!important}#cineBars i{transition:none}.cells>*,.crateCard,.slotCard,.prow{animation:none}.cell,.crateCard,.tab,.kit{transition:none}}
 /* Text boxes (2026-12-06, after the player's sketch): every panel has its bottom right corner cut off on a slant, and its heading sits in a band across the top that
@@ -662,20 +664,13 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 
 <div id="cineBars"><i></i><i></i></div>
 <section id="hud" class="layer" hidden>
-  <svg id="hudArc" aria-hidden="true">
-    <defs><path id="aL1"/><path id="aL2"/><path id="aL3"/><path id="aR1"/><path id="aR2"/><path id="aR3"/><path id="aRg"/><path id="aC"/></defs>
-    <text class="num"><textPath href="#aL2" id="lap">1/2</textPath></text>
-    <text class="num"><textPath href="#aL2" id="pos">6/6</textPath></text>
-    <text class="lab"><textPath href="#aL1">Lap</textPath></text>
-    <text class="lab"><textPath href="#aL1" id="placeLab">Place</textPath></text>
-    <text class="trk"><textPath href="#aL3" id="trackName"></textPath></text>
-    <g id="mode" class="road"><path id="modePlate"/><text class="modeT" text-anchor="middle"><textPath href="#aC" startOffset="50%" id="modeTxt">ROAD</textPath></text></g>
-    <text class="lab" text-anchor="end"><textPath href="#aR1" startOffset="100%">Time</textPath></text>
-    <text class="num" text-anchor="end"><textPath href="#aR2" startOffset="100%" id="time">0:00.0</textPath></text>
-    <text class="lab" text-anchor="end"><textPath href="#aR3" startOffset="100%" id="lapBest"></textPath></text>
-    <text class="lab cup" text-anchor="end"><textPath href="#aR3" startOffset="100%" id="tourChip" hidden></textPath></text>
-    <g id="ghostChip" hidden><path id="ghPlate"/><text class="gh" text-anchor="end" id="ghText"><textPath href="#aRg" startOffset="100%"><tspan id="ghLabel"></tspan><tspan id="ghGap" dx="10"></tspan></textPath></text></g>
-  </svg>
+  <div class="tl">
+    <div><div class="label">Lap</div><div class="big" id="lap">1/2</div></div>
+    <div><div class="label">Place</div><div class="big" id="pos">6/6</div></div>
+    <div class="label" id="trackName"></div>
+  </div>
+  <div id="mode" class="road">ROAD</div>
+  <div class="tr"><div class="label">Time</div><div class="big" id="time">0:00.0</div><div class="label" id="lapBest"></div><div id="ghostChip" hidden><span id="ghLabel"></span><b id="ghGap"></b></div><div id="tourChip" hidden></div></div>
   <div id="paneWrap"><canvas id="pane" width="230" height="200"></canvas></div>
   <div id="speedo">
     <svg id="dial" viewBox="0 0 204 204" aria-hidden="true">
@@ -788,7 +783,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 10:46 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 10:49 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -6473,7 +6468,7 @@ function ghostGap(G,race,t){const d=G.d,n=d.length/4,DT=race?GHR_DT:GH_DT,S=(rac
 function ghostHud(m,G,race,t){const el=$('ghostChip');if(!el)return;let lab='',gap='',cls='';
   if(m!=='off'&&(state==='race'||state==='count'||state==='pause')){lab='Ghost\u2002'+GHOST_NAME[m].toLowerCase()+'\u2002'+(G?fmt(G.t):'none yet');
     if(G&&state==='race'&&!player.done&&t>1.5){const g=ghostGap(G,race,t);gap=(g>=0?'+':'−')+Math.abs(g).toFixed(1);cls=g>.05?'behind':g<-.05?'ahead':'';}}
-  const key=lab+'|'+gap+'|'+cls;if(key===ghChip)return;ghChip=key;el.toggleAttribute('hidden',!lab);$('ghLabel').textContent=lab;const b=$('ghGap');b.textContent=gap;b.setAttribute('class',cls);hudGhostPlate();}      /* these are SVG elements (the arc): no .hidden or .className on them */
+  const key=lab+'|'+gap+'|'+cls;if(key===ghChip)return;ghChip=key;el.hidden=!lab;$('ghLabel').textContent=lab;const b=$('ghGap');b.textContent=gap;b.className=cls;}
 const ghostSay=m=>m==='lap'?(GH?'your fastest lap here, '+fmt(GH.t)+' · restarts every lap':'no lap recorded here yet · finish a lap'):m==='race'?(GHR?'your fastest whole race here, '+fmt(GHR.t):'no race recorded here yet · finish a race'):'no ghost car';
 function ghostSet(m){save.ghostMode=m;save.ghost=m!=='off';ghI=0;store();}
 function ghostToggle(){const m=GHOST_MODES[(GHOST_MODES.indexOf(ghostMode())+1)%3];ghostSet(m);if(state==='race'||state==='count')toast('GHOST · '+GHOST_NAME[m].toUpperCase(),ghostSay(m),1.6);}
@@ -6605,7 +6600,7 @@ function startRace(){
   const ci=CARS.findIndex(c=>c.id===save.car);setHiCar(ci);player.spec=tuned(CARS[ci]);playerCars.forEach((g,i)=>g.visible=i===ci);player.g=playerCars[ci];
   RACE_PAY=carPay(CARS[ci]);RACE_HARD=carHard(CARS[ci]);
   {const T=tourLive();tourRace=null;if(T&&T.car===CARS[ci].id&&MAP_ID===T.maps[T.round]){tourRace=T;T.racing=true;if(!Array.isArray(T.field)||T.field.length!==TOUR[T.round].left-1)T.field=RIVAL_POOL.map((r,k)=>k).sort((a,b)=>RIVAL_POOL[b].skill-RIVAL_POOL[a].skill).slice(0,TOUR[T.round].left-1);store();RACE_HARD+=TOUR_HARD[T.round];}
-    const ch=$('tourChip');if(ch){ch.toggleAttribute('hidden',!tourRace);if(tourRace){const R=TOUR[T.round];ch.textContent='Cup\u2002'+R.name+'\u2002'+(T.round<3?'top '+R.need+' of '+R.left+' go through':'win it');}}}
+    const ch=$('tourChip');if(ch){ch.hidden=!tourRace;if(tourRace){const R=TOUR[T.round];ch.textContent='Cup\u2002'+R.name+'\u2002'+(T.round<3?'top '+R.need+' of '+R.left+' go through':'win it');}}}
   Object.assign(player,{s:8,x:-5.2,y:0,v:0,psi:0,th:0,lap:0,boost:.3,rings:0,hitT:0,done:false,yaw:0,beta:0,drift:0,driftT:0,chain:0,hold:0,sPrev:false,draft:0,towT:0,near:0,bumps:0,kick:0,slide:0,stv:0,hitW:0,pads:0,crash:0});ghostBuild(player.g);ghRec=[];ghNext=0;ghrRec=[];ghrNext=0;ghI=0;dmgReset();player.padT=null;player.padHits=0;player.oPrev=false;player.padTap=false;
   /* the field: the nine regulars, or in a cup round everyone still in it. Nine line up one behind the other as they always have; a bigger field forms rows of five
      over the same 90 m, the quickest at the front, so the player starts at the back of all of them */
@@ -6616,7 +6611,7 @@ function startRace(){
   tuneRivals();
   resetRings();resetTraffic();raceT=0;lapT=0;lapBest=0;countT=COUNT_LEN+INTRO_LEN;introShot=-1;camBlend=0;finishInfo=null;slowT=0;slowCd=0;TS=1;cineK=0;
   {$('hud').classList.remove('hudIn');$('hud').classList.add('intro');introOn=true;}
-  if($('trackName')){const e=$('trackName');e.textContent=MAP.name;const sp=document.createElementNS('http://www.w3.org/2000/svg','tspan');sp.setAttribute('dx','14');sp.textContent=LAPS+(LAPS>1?' laps':' lap');e.appendChild(sp);}hudArc();state='count';show('hud');Post.view(scene,camera);Hooks.run('raceStart');$('lapBest').textContent=tourRace?'':save[BEST_KEY]?'Best lap '+fmt(save[BEST_KEY]):'';      /* in a cup race that line of the arc carries the cup's line instead */}
+  if($('trackName')){const e=$('trackName');e.textContent=MAP.name;const sp=document.createElement('span');sp.textContent=LAPS+(LAPS>1?' laps':' lap');e.appendChild(sp);}state='count';show('hud');Post.view(scene,camera);Hooks.run('raceStart');$('lapBest').textContent=save[BEST_KEY]?'Best lap '+fmt(save[BEST_KEY]):'';}
 /* Every race deals the rivals new upgrade parts (so the field is never the same twice): each of the six slots is empty or holds a part of a random
    tier, rarer the better. A rival's turbine and thruster count for 60% of what the same part gives the player, so a lucky draw is quick, not out of
    reach. The same race number on the same map always deals the same field. */
@@ -7092,25 +7087,6 @@ function drawWorld(dt,t){
   Post.fx.air=m*a;Post.fx.speed=sk;Post.fx.garage=false;
   Reflect.update(dt,p.g.position,[p.g,streaks]);
   return a;}
-/* The arc across the top of the race screen (shell.html #hudArc). One circle, centre far below the screen: radius ARC.R screen widths, its top ARC.apex widths
-   down from the top edge (at least ARC.min rem, so the lines above it always fit). Everything is placed by how far ABOVE that circle it is (d, in rem) and where
-   along it (x, in px): text runs along circles that share the centre (the paths in <defs>), and a plate is the strip between two of them with slanted ends.
-   Laid out again whenever the window changes, because the arc follows the window's width and the lettering follows the rem. */
-const ARC={R:2.52,apex:.046,min:3.5};let arcG=null;
-function hudArc(){const svg=$('hudArc');if(!svg)return;const W=Math.max(320,window.innerWidth),r=parseFloat(getComputedStyle(document.documentElement).fontSize)||16,R=ARC.R*W,ax=W/2,cy=Math.max(ARC.min*r,ARC.apex*W)+R,f=n=>n.toFixed(1);
-  const Y=(x,d)=>cy-Math.sqrt((R+d)*(R+d)-(x-ax)*(x-ax));
-  const arc=(d,x0,x1)=>'M'+f(x0)+' '+f(Y(x0,d))+'A'+f(R+d)+' '+f(R+d)+' 0 0 1 '+f(x1)+' '+f(Y(x1,d));
-  const band=(d0,d1,x0,x1,s0,s1)=>arc(d0,x0,x1)+'L'+f(x1+s1)+' '+f(Y(x1+s1,d1))+'A'+f(R+d1)+' '+f(R+d1)+' 0 0 0 '+f(x0+s0)+' '+f(Y(x0+s0,d1))+'Z';
-  const H=Y(0,0)+r;svg.setAttribute('viewBox','0 0 '+W+' '+f(H));svg.style.height=f(H)+'px';
-  const L=1.15*r,Rr=W-1.15*r,set=(id,d)=>$(id).setAttribute('d',d);
-  set('aL1',arc(4.85*r,L,ax));set('aL2',arc(1.95*r,L,ax));set('aL3',arc(.58*r,L,ax));      /* left: labels, the big figures, the track's name just above the arc */
-  set('aR1',arc(6.2*r,ax,Rr));set('aR2',arc(3.8*r,ax,Rr));set('aR3',arc(2.55*r,ax,Rr));set('aRg',arc(.68*r,ax,Rr-1.1*r));      /* right: TIME, the clock, best lap (or the cup line), and the ghost line inside its plate */
-  set('aC',arc(.95*r,ax-9*r,ax+9*r));set('modePlate',band(0,2.75*r,ax-5.3*r,ax+5.3*r,.5*r,.5*r));
-  $('pos').setAttribute('startOffset',f(5.7*r));$('placeLab').setAttribute('startOffset',f(5.7*r));$('ghGap').setAttribute('dx',f(.7*r));
-  arcG={r,Rr,band};hudGhostPlate();}
-/* the ghost's plate is as long as what is written on it */
-function hudGhostPlate(){if(!arcG)return;const t=$('ghText'),r=arcG.r;let w=0;try{w=t.getComputedTextLength();}catch(e){}const x1=arcG.Rr,x0=x1-Math.max(11*r,w+3.2*r);$('ghPlate').setAttribute('d',arcG.band(0,1.95*r,x0,x1,.45*r,0));}
-window.addEventListener('resize',()=>{hudArc();});
 const pane=$('pane'),pc=pane.getContext('2d');let mapPath=null;
 const MB=(()=>{let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<N;i++){x0=Math.min(x0,T.px[i]);x1=Math.max(x1,T.px[i]);z0=Math.min(z0,T.pz[i]);z1=Math.max(z1,T.pz[i]);}return {cx:(x0+x1)/2,cz:(z0+z1)/2,span:Math.max(x1-x0,z1-z0)};})();   // the map pane fits whichever track is loaded
 function drawPane(){const w=pane.width,h=pane.height,sc=Math.min(w,h-16)*.86/MB.span,ox=w/2-MB.cx*sc,oy=h/2-6-MB.cz*sc;pc.clearRect(0,0,w,h);
@@ -7134,8 +7110,8 @@ function drawHud(a){const p=player,D=drawHud;{const n=spdN(p.v);if(D.n!==n){D.n=
     if(D.cap!==cap){D.cap=cap;$('boostTrack').setAttribute('stroke-dasharray',Math.min(100,cap*BOOST_ARC)+' 200');const m=$('boostMark'),an=BOOST_ARC/100*Math.PI/2,c=Math.cos(an),s=Math.sin(an),on=cap>1.01;
       m.setAttribute('x1',190-c*149);m.setAttribute('y1',190-s*149);m.setAttribute('x2',190-c*(on?159:149));m.setAttribute('y2',190-s*(on?159:149));}}
   
-  $('lap').textContent=Math.min(LAPS,p.lap+1)+'/'+LAPS;{const pl=1+rivals.filter(r=>r.lap*L+r.s>p.lap*L+p.s).length,ps=pl+'/'+(rivals.length+1);if(D.ps!==ps){D.ps=ps;$('pos').innerHTML='<tspan class="plN">'+pl+'</tspan>/'+(rivals.length+1);}      /* the place itself is the big yellow figure */if(tourRace)$('tourChip').classList.toggle('ok',pl<=TOUR[tourRace.round].need);}$('time').textContent=fmt(raceT);
-  const m=$('mode'),air=a>.5;if(m.classList.contains('air')!==air){m.setAttribute('class',air?'air':'road');$('modeTxt').textContent=air?'AIR':'ROAD';if(state==='race'){toast(air?'TAKEOFF':'TOUCHDOWN',air?keyName(BINDS.gas)+' climb\u2003'+keyName(BINDS.brake)+' dive':keyName(BINDS.gas)+' gas\u2003'+keyName(BINDS.brake)+' brake\u2003'+keyName(BINDS.drift)+' drift',1.1);sfxAir(air);}}
+  $('lap').textContent=Math.min(LAPS,p.lap+1)+'/'+LAPS;{const pl=1+rivals.filter(r=>r.lap*L+r.s>p.lap*L+p.s).length,ps=pl+'/'+(rivals.length+1);if(D.ps!==ps){D.ps=ps;$('pos').innerHTML='<b class="p'+pl+'">'+pl+'</b>/'+(rivals.length+1);}      /* gold, silver or bronze on the podium (classes p1 to p3), white otherwise */if(tourRace)$('tourChip').classList.toggle('ok',pl<=TOUR[tourRace.round].need);}$('time').textContent=fmt(raceT);
+  const m=$('mode'),air=a>.5;if(m.classList.contains('air')!==air){m.className=air?'air':'road';m.textContent=air?'AIR':'ROAD';if(state==='race'){toast(air?'TAKEOFF':'TOUCHDOWN',air?keyName(BINDS.gas)+' climb\u2003'+keyName(BINDS.brake)+' dive':keyName(BINDS.gas)+' gas\u2003'+keyName(BINDS.brake)+' brake\u2003'+keyName(BINDS.drift)+' drift',1.1);sfxAir(air);}}
   {const q=p.padT,vis=!!q&&(q.on||q.show>0)&&(state==='race'||state==='pause');if(D.pv!==vis){D.pv=vis;$('padBar').hidden=!vis;}      /* the pad timing bar (15-sim.js) */
     if(vis){const x=(q.pos*100).toFixed(1)+'%';if(D.px!==x){D.px=x;$('padMark').style.left=x;}const c=q.on?'':q.acc<0?'miss':q.perfect?'perfect':'hit';if(D.pc!==c){D.pc=c;$('padBar').className=c;}}}
   drawPane();}
