@@ -508,10 +508,17 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 #ghostChip b{font-size:1rem;letter-spacing:.02em;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right;color:var(--ink)}#ghostChip b.ahead{color:var(--aqua)}#ghostChip b.behind{color:#ff8fbf}#ghostChip b:empty{display:none}
 /* settings */
 #opts{z-index:41;background:rgba(11,6,22,.6);pointer-events:auto}
-#opts>div{max-width:34rem;max-height:94vh;overflow:auto;gap:1rem}
+#opts>div{max-width:40rem;max-height:94vh;overflow:auto;gap:1rem}
 .optRow{display:grid;grid-template-columns:7.5rem minmax(0,1fr);align-items:center;gap:.35rem 1rem}
 .optRow small{grid-column:2;color:var(--soft);font-size:.8rem;line-height:1.4}
 .optRow .seg{flex-wrap:wrap}
+/* key bindings: one tile per action, its key on a chip; the one waiting for a key is lit */
+.keysRow{align-items:start}.keysRow>.label{padding-top:.7rem}
+#optKeys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem}
+.bindBtn{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.45rem .55rem .45rem .7rem;font-size:.78rem;border-color:rgba(255,255,255,.14);background:rgba(255,255,255,.05);white-space:nowrap}
+.bindBtn kbd{margin:0;flex:none;min-width:1.5em;text-align:center}.bindBtn span{overflow:hidden;text-overflow:ellipsis}
+.bindBtn.wait{border-color:var(--aqua);background:rgba(111,243,255,.14)}.bindBtn.wait kbd{background:var(--aqua);color:#06202a}
+#bindReset{letter-spacing:.04em;font-size:.8rem;text-transform:none}
 /* the 2D layer: a tilted pane of glass holding the flat version of the same world */
 #paneWrap{position:absolute;left:max(16px,env(safe-area-inset-left,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));perspective:700px}
 #pane{display:block;width:clamp(120px,19vw,230px);height:auto;transform:rotateY(22deg) rotateX(6deg);transform-origin:left bottom;border:1px solid var(--edge);background:var(--glass)}
@@ -674,7 +681,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
     </svg>
     <div id="speed" data-v="0">0</div><div class="label" id="speedUnit">km/h</div>
   </div>
-  <div id="padBar" hidden><kbd>Space</kbd><div class="ptTrack"><i class="ptDot"></i><u id="padMark"></u></div></div>
+  <div id="padBar" hidden><kbd>O</kbd><div class="ptTrack"><i class="ptDot"></i><u id="padMark"></u></div></div>
   <div id="dmgRow" aria-live="polite"></div>
   <div id="toast"></div>
   <div id="touch">
@@ -743,6 +750,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
     <div class="optRow"><span class="label">Ghost car</span><div class="seg" data-opt="ghost"><button data-v="lap">Best lap</button><button data-v="race">Best race</button><button data-v="off">Off</button></div><small id="optGhostNote"></small></div>
     <div class="optRow"><span class="label">Camera</span><div class="seg" data-opt="cam"><button data-v="0">Chase</button><button data-v="1">Far chase</button><button data-v="2">Steering wheel</button></div></div>
     <div class="optRow"><span class="label">Sound</span><div class="seg" data-opt="sound"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
+    <div class="optRow keysRow"><span class="label">Keys</span><div id="optKeys"></div><small>Click one, then press the key you want. If that key is in use, the two swap. <button type="button" class="link" id="bindReset">Back to the standard keys</button></small></div>
     <div class="btns"><button class="go" id="optClose">Done</button></div>
   </div>
 </section>
@@ -770,7 +778,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 8:35 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 8:40 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -6460,12 +6468,37 @@ const ghostSay=m=>m==='lap'?(GH?'your fastest lap here, '+fmt(GH.t)+' · restart
 function ghostSet(m){save.ghostMode=m;save.ghost=m!=='off';ghI=0;store();}
 function ghostToggle(){const m=GHOST_MODES[(GHOST_MODES.indexOf(ghostMode())+1)%3];ghostSet(m);if(state==='race'||state==='count')toast('GHOST · '+GHOST_NAME[m].toUpperCase(),ghostSay(m),1.6);}
 /* ---- settings sheet (2026-12-06): speed unit, which ghost, camera, sound. Opened with O or the Settings button in the locker room, and from the pause sheet. ---- */
+/* ---- key bindings (2026-12-06, the player: "make a keybind thing in settings") ----
+   The driving keys can be changed in Settings. The game itself goes on listening for its own nine keys (keys.w, keys[' '], keys.o ...): what changes is which
+   physical key stands for each. BINDS = action -> the key the player presses; keyCanon(pressed) = the game's own key for it, during a race only (menus keep
+   their fixed keys). A key that used to drive something and has been given away does nothing. Arrow keys stay spare steering keys unless they are bound to
+   something. Kept in save.binds. Escape, Enter, P (pause), M (mute) and R (restart) cannot be bound. */
+const BIND_DEF={gas:'w',brake:'s',left:'a',right:'d',boost:' ',drift:'shift',pad:'o',cam:'c',ghost:'g'},
+  BIND_NAME={gas:'Gas · climb',brake:'Brake · dive',left:'Steer left',right:'Steer right',boost:'Boost',drift:'Drift',pad:'Pad timing',cam:'Camera',ghost:'Ghost'},
+  BIND_NO=['escape','enter','tab','meta','control','alt','capslock','p','m','r','dead','unidentified','process'],ARROWS={arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'};
+let BINDS={},BIND_REV={},bindWait=null;
+const keyName=k=>k===' '?'Space':({arrowup:'↑',arrowdown:'↓',arrowleft:'←',arrowright:'→',shift:'Shift',backspace:'Bksp'})[k]||(k.length===1?k.toUpperCase():k[0].toUpperCase()+k.slice(1));
+function bindsLoad(){BINDS=Object.assign({},BIND_DEF);const b=save.binds,used={};if(b&&typeof b==='object')for(const a in BIND_DEF)if(typeof b[a]==='string'&&b[a]&&!BIND_NO.includes(b[a]))BINDS[a]=b[a];
+  for(const a in BINDS){if(used[BINDS[a]]){BINDS=Object.assign({},BIND_DEF);break;}used[BINDS[a]]=1;}      /* two actions on one key (a damaged save): back to the standard keys */
+  BIND_REV={};for(const a in BINDS)BIND_REV[BINDS[a]]=BIND_DEF[a];bindsPaint();}
+const BIND_KEYS=Object.values(BIND_DEF);
+function keyCanon(k){if(k in BIND_REV)return BIND_REV[k];if(ARROWS[k])return ARROWS[k];return BIND_KEYS.includes(k)?null:k;}
+/* give an action a key. If another action has that key, the two swap */
+function bindSet(act,k){if(!BIND_DEF[act]||!k||BIND_NO.includes(k))return false;const other=Object.keys(BINDS).find(a=>a!==act&&BINDS[a]===k),nb=Object.assign({},BINDS);if(other)nb[other]=BINDS[act];nb[act]=k;save.binds=nb;store();bindsLoad();return true;}
+function bindsReset(){delete save.binds;store();bindsLoad();}
+/* everything on screen that names a key */
+function bindsPaint(){const K=a=>'<kbd>'+keyName(BINDS[a])+'</kbd>',h=$('help');
+  if(h)h.innerHTML=K('gas')+K('brake')+' gas, brake &nbsp; '+K('left')+K('right')+' steer &nbsp; '+K('drift')+' drift &nbsp; '+K('boost')+' boost &nbsp; '+K('pad')+' pad timing &nbsp; '+K('cam')+' camera &nbsp; '+K('ghost')+' ghost &nbsp; <kbd>Esc</kbd> pause';
+  const pk=document.querySelector('#padBar kbd');if(pk)pk.textContent=keyName(BINDS.pad);
+  const box=$('optKeys');if(box){box.innerHTML=Object.keys(BIND_DEF).map(a=>'<button type="button" class="plain bindBtn'+(bindWait===a?' wait':'')+'" data-bind="'+a+'"><span>'+BIND_NAME[a]+'</span><kbd>'+(bindWait===a?'press a key':keyName(BINDS[a]))+'</kbd></button>').join('');}}
+/* the settings sheet is waiting for a key for bindWait: this is that key (lower case). Escape leaves it as it was */
+function bindKey(k){const a=bindWait;if(!a)return;if(k==='escape'){bindWait=null;bindsPaint();return;}if(BIND_NO.includes(k)){blip(140,.15,'sawtooth',.08);return;}bindWait=null;bindSet(a,k);blip(660,.08,'triangle',.08);bindsPaint();}
 const optsOpen=()=>{const e=$('opts');return !!e&&!e.hidden;};
 function optsPaint(){const cur={unit:isMph()?'mph':'kmh',ghost:ghostMode(),cam:String(camMode),sound:muted?'off':'on'};
   document.querySelectorAll('#opts .seg').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===cur[sg.dataset.opt])));
   $('optGhostNote').textContent={lap:'A see-through copy of your car drives your fastest single lap on the track you are racing. It starts again from the line each time you cross it.',race:'A see-through copy of your car drives your fastest whole race on the track you are racing, from the start lights to the flag.',off:'No ghost car. Your laps and races are still recorded, so it has something to show when you switch it back on.'}[cur.ghost]+' '+(cur.ghost==='off'?'':'On '+MAP.name+': '+ghostSay(cur.ghost).split(' · ')[0]+'.');}
-function optsShow(){$('opts').hidden=false;optsPaint();}
-function optsClose(){$('opts').hidden=true;if(state==='garage')refreshGarage();}
+function optsShow(){$('opts').hidden=false;bindWait=null;optsPaint();bindsPaint();}
+function optsClose(){$('opts').hidden=true;bindWait=null;if(state==='garage')refreshGarage();}
 function optsPick(opt,v){if(opt==='unit'){save.unit=v==='mph'?'mph':'kmh';store();applyUnit();}else if(opt==='ghost')ghostSet(v);else if(opt==='cam'){camMode=clamp(+v|0,0,CAMS.length-1);roadCam2D=false;save.cam=camMode;store();}else if(opt==='sound'){muted=v==='off';if(!muted)audioOn();}
   blip(520,.05,'square',.04);optsPaint();}
 function nextCam(){roadCam2D=false;camMode=(camMode+1)%CAMS.length;save.cam=camMode;store();if(state==='race'||state==='count'){const c=CAMS[camMode];toast(c[0],c[1],.9);}}
@@ -6541,13 +6574,14 @@ function refreshMaps(){const N=MAP_IDS.length,cur=MAPS[MAP_IDS[mapSel]],cbest=sa
     b.querySelector('.state').textContent=mapWait&&i===mapSel?(m.id===MAP_ID?'Building the city… '+Math.round(Core.Loader.progress*100)+'%':'Loading…'):(i!==mapSel?'':own?'Enter to race ▸':save.credits<m.cost?'Needs '+cost+' · you have '+save.credits.toLocaleString():mapArm===m.id?'Press again to pay '+cost+' ▸':'Unlock for '+cost+' ▸');});}
 function toMaps(){state='maps';mapWait=false;mapArm=null;show('maps');Post.view(garage,gcam);refreshMaps();engineSound(0,0,false);}
 function moveMap(d){if(mapWait)return;mapArm=null;mapSel=(mapSel+d+MAP_IDS.length)%MAP_IDS.length;blip(440,.06,'square',.05);refreshMaps();}
-/* 2026-12-06, the player: "moving my mouse to each side auto scrolls". With the pointer in the outer fifth of the screen on either side, level with the cards, the
-   fan turns that way by itself, a card at a time: slowly near the inner edge of that strip, quicker towards the edge of the screen. It waits a moment before the
-   first step, so crossing the strip on the way to a button does nothing. */
-let mapEdge=0,mapEdgeT=0;
-function mapEdgeStep(){mapEdgeT=0;if(state!=='maps'||!mapEdge||mapWait)return;moveMap(mapEdge>0?1:-1);mapEdgeT=setTimeout(mapEdgeStep,lerp(640,230,Math.abs(mapEdge)));}
-window.addEventListener('mousemove',e=>{if(state!=='maps'){mapEdge=0;return;}const r=$('mapCards').getBoundingClientRect(),u=e.clientX/window.innerWidth,Z=.2;
-  mapEdge=e.clientY>r.top&&e.clientY<r.bottom?(u<Z?-(1-u/Z):u>1-Z?(u-(1-Z))/Z:0):0;if(mapEdge&&!mapEdgeT)mapEdgeT=setTimeout(mapEdgeStep,380);});
+/* 2026-12-06, the player: "moving my mouse to each side auto scrolls", then of the first version: "its only activating really far to the right and more to the
+   right the faster it scrolls, but dont make too senstiive". The fan turns towards the pointer once it is a quarter of the screen out from the middle (just
+   past the front card), level with the cards. How fast depends on how far out: a card every 1.05 s at the start of that range, rising to one every .27 s at the
+   edge of the screen, on a curve that keeps it slow until well out. It waits half a second before the first step, so passing through does nothing. */
+let mapEdge=0,mapEdgeT=0;const MAP_EDGE={from:.25,wait:520,slow:1050,fast:270,curve:1.5};
+function mapEdgeStep(){mapEdgeT=0;if(state!=='maps'||!mapEdge||mapWait)return;moveMap(mapEdge>0?1:-1);mapEdgeT=setTimeout(mapEdgeStep,lerp(MAP_EDGE.slow,MAP_EDGE.fast,Math.pow(Math.abs(mapEdge),MAP_EDGE.curve)));}
+window.addEventListener('mousemove',e=>{if(state!=='maps'){mapEdge=0;return;}const r=$('mapCards').getBoundingClientRect(),u=e.clientX/window.innerWidth-.5,d=Math.abs(u);
+  mapEdge=e.clientY>r.top&&e.clientY<r.bottom&&d>MAP_EDGE.from?Math.sign(u)*Math.min(1,(d-MAP_EDGE.from)/(.5-MAP_EDGE.from)):0;if(mapEdge&&!mapEdgeT)mapEdgeT=setTimeout(mapEdgeStep,MAP_EDGE.wait);});
 document.addEventListener('mouseleave',()=>{mapEdge=0;});
 function pickMap(){if(mapWait)return;const id=MAP_IDS[mapSel],m=MAPS[id];
   if(!mapOwned(id)){if(save.credits<m.cost)blip(140,.2,'sawtooth',.1);else if(mapArm!==id){mapArm=id;blip(520,.08,'square',.06);}else{save.credits-=m.cost;save.maps.push(id);mapArm=null;store();blip(660,.12,'triangle',.1);blip(990,.3,'triangle',.1);}refreshMaps();return;}
@@ -6562,7 +6596,7 @@ function startRace(){
   RACE_PAY=carPay(CARS[ci]);RACE_HARD=carHard(CARS[ci]);
   {const T=tourLive();tourRace=null;if(T&&T.car===CARS[ci].id&&MAP_ID===T.maps[T.round]){tourRace=T;T.racing=true;if(!Array.isArray(T.field)||T.field.length!==TOUR[T.round].left-1)T.field=RIVAL_POOL.map((r,k)=>k).sort((a,b)=>RIVAL_POOL[b].skill-RIVAL_POOL[a].skill).slice(0,TOUR[T.round].left-1);store();RACE_HARD+=TOUR_HARD[T.round];}
     const ch=$('tourChip');if(ch){ch.hidden=!tourRace;if(tourRace){const R=TOUR[T.round];ch.textContent='Cup · '+R.name+' · '+(T.round<3?'top '+R.need+' of '+R.left+' go through':'win it');}}}
-  Object.assign(player,{s:8,x:-5.2,y:0,v:0,psi:0,th:0,lap:0,boost:.3,rings:0,hitT:0,done:false,yaw:0,beta:0,drift:0,driftT:0,chain:0,hold:0,sPrev:false,draft:0,towT:0,near:0,bumps:0,kick:0,slide:0,stv:0,hitW:0,pads:0,crash:0});ghostBuild(player.g);ghRec=[];ghNext=0;ghrRec=[];ghrNext=0;ghI=0;dmgReset();player.padT=null;player.padHits=0;player.bPrev=false;player.padTap=false;
+  Object.assign(player,{s:8,x:-5.2,y:0,v:0,psi:0,th:0,lap:0,boost:.3,rings:0,hitT:0,done:false,yaw:0,beta:0,drift:0,driftT:0,chain:0,hold:0,sPrev:false,draft:0,towT:0,near:0,bumps:0,kick:0,slide:0,stv:0,hitW:0,pads:0,crash:0});ghostBuild(player.g);ghRec=[];ghNext=0;ghrRec=[];ghrNext=0;ghI=0;dmgReset();player.padT=null;player.padHits=0;player.oPrev=false;player.padTap=false;
   /* the field: the nine regulars, or in a cup round everyone still in it. Nine line up one behind the other as they always have; a bigger field forms rows of five
      over the same 90 m, the quickest at the front, so the player starts at the back of all of them */
   {const want=tourRace?tourRace.field:[0,1,2,3,4,5,6,7,8];if(want.length!==rivals.length||want.some((q,k)=>RIVAL_POOL[q]!==rivals[k])){setField(want);dressRivals();}
@@ -6723,10 +6757,11 @@ function stepPlayer(dt){
     B=p.boost>.6*cap;}
   /* The pad timing bar (2026-12-06, the player, third and settled version of "timing boost": "every time you hit a pad its like a timing thing ... on a bar it moves
      and you have to hit it on the dot, the closer the more boost you get, just the pads, get rid of the o thing"). Driving over a boost pad pays PADT.base into the
-     bar at once and puts a bar on the screen (#padBar): a marker runs along it and back, PADT.sweep s each way, and there is a dot in the middle. Press boost (a
-     fresh press: a key already held does not count; or tap the bar) and the marker stops: the nearer the dot, the more comes on top, up to PADT.bonus dead on it.
+     bar at once and puts a bar on the screen (#padBar): a marker runs along it and back, PADT.sweep s each way, and there is a dot in the middle. Press the pad key (O unless
+     the player has changed it in Settings: it was the boost key for a few minutes, and the player asked for "like o"; a fresh press: a key already held does not
+     count; or tap the bar) and the marker stops: the nearer the dot, the more comes on top, up to PADT.bonus dead on it.
      Let it run out and the pad was worth its base only. Nothing else in the game opens the bar. The autopilot gets the old flat 40% and no bar. */
-  {const fresh=(B&&!p.bPrev)||p.padTap;p.bPrev=B;p.padTap=false;const q=p.padT;
+  {const O=!!keys.o&&!(p.spin>0),fresh=(O&&!p.oPrev)||p.padTap;p.oPrev=O;p.padTap=false;const q=p.padT;      /* keys.o = the pad-timing key, whatever key the player has given it (BINDS.pad, 14-state.js) */
     if(q&&q.on){q.t+=dt;const ph=q.t/PADT.sweep;q.pos=clamp(ph<=1?ph:2-ph,0,1);
       if(fresh&&state==='race'){const off=Math.abs(q.pos-.5)*2,acc=Math.pow(1-off,1.5),add=PADT.bonus*acc;p.boost=Math.min(cap,p.boost+add);q.on=false;q.acc=acc;q.perfect=off<=PADT.dot;q.show=.6;p.padHits=(p.padHits||0)+1;
         toast('+'+Math.round((PADT.base+add)*100)+'% BOOST',q.perfect?'on the dot':'ブースト',.7);if(q.perfect){sfxPerfect();flash=Math.max(flash,.18);}else blip(440+440*acc,.12,'triangle',.09);}
@@ -7069,7 +7104,7 @@ function drawHud(a){const p=player,D=drawHud;{const n=spdN(p.v);if(D.n!==n){D.n=
       m.setAttribute('x1',190-c*149);m.setAttribute('y1',190-s*149);m.setAttribute('x2',190-c*(on?159:149));m.setAttribute('y2',190-s*(on?159:149));}}
   
   $('lap').textContent=Math.min(LAPS,p.lap+1)+'/'+LAPS;{const pl=1+rivals.filter(r=>r.lap*L+r.s>p.lap*L+p.s).length;$('pos').textContent=pl+'/'+(rivals.length+1);if(tourRace)$('tourChip').classList.toggle('ok',pl<=TOUR[tourRace.round].need);}$('time').textContent=fmt(raceT);
-  const m=$('mode'),air=a>.5;if(m.classList.contains('air')!==air){m.className='glass '+(air?'air':'road');m.textContent=air?'AIR · 空':'ROAD · 道路';if(state==='race'){toast(air?'TAKEOFF':'TOUCHDOWN',air?'W climb · S dive':'W gas · S brake · Shift drift',1.1);sfxAir(air);}}
+  const m=$('mode'),air=a>.5;if(m.classList.contains('air')!==air){m.className='glass '+(air?'air':'road');m.textContent=air?'AIR · 空':'ROAD · 道路';if(state==='race'){toast(air?'TAKEOFF':'TOUCHDOWN',air?keyName(BINDS.gas)+' climb · '+keyName(BINDS.brake)+' dive':keyName(BINDS.gas)+' gas · '+keyName(BINDS.brake)+' brake · '+keyName(BINDS.drift)+' drift',1.1);sfxAir(air);}}
   {const q=p.padT,vis=!!q&&(q.on||q.show>0)&&(state==='race'||state==='pause');if(D.pv!==vis){D.pv=vis;$('padBar').hidden=!vis;}      /* the pad timing bar (15-sim.js) */
     if(vis){const x=(q.pos*100).toFixed(1)+'%';if(D.px!==x){D.px=x;$('padMark').style.left=x;}const c=q.on?'':q.acc<0?'miss':q.perfect?'perfect':'hit';if(D.pc!==c){D.pc=c;$('padBar').className=c;}}}
   drawPane();}
@@ -7113,31 +7148,34 @@ window.addEventListener('keydown',e=>{if(acctIsOpen()){if(e.key==='Escape')acctC
   if(!$('sellSheet').hidden){if(e.key==='Escape'){e.preventDefault();sellAskClose(false);}return;}
   if(!$('tourSheet').hidden){if(e.key==='Escape'){e.preventDefault();tourClose();}else if(e.key==='Enter'&&!e.repeat&&!$('tourGo').hidden&&!$('tourGo').disabled){e.preventDefault();tourMain();}return;}
   if(!$('creditsSheet').hidden){if(e.key==='Escape'||e.key==='Enter'){e.preventDefault();$('creditsSheet').hidden=true;}return;}
-  if(optsOpen()){if(e.key==='Escape'||e.key==='Enter'||e.key.toLowerCase()==='o'){e.preventDefault();optsClose();}return;}      // the settings sheet is open: the keys only close it
-  const k=e.key.length===1?e.key.toLowerCase():e.key.toLowerCase();if(e.repeat&&k!=='w'&&k!=='a'&&k!=='s'&&k!=='d')return;
-  if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();
-  keys[{arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'}[k]||k]=true;audioOn();
-  if(rv){if(k==='enter'||k===' '||k==='escape'){e.preventDefault();if(!e.repeat)revealSkip();}return;}      // a crate is opening: the keys only skip or close it
-  if(k==='enter')confirmKey();
+  if(optsOpen()){e.preventDefault();if(bindWait){if(!e.repeat)bindKey(e.key.toLowerCase());return;}      // the settings sheet is waiting for a key to bind
+    if(e.key==='Escape'||e.key==='Enter'||e.key.toLowerCase()==='o')optsClose();return;}      // otherwise, with the sheet open, the keys only close it
+  /* raw = the key as pressed (menus and the fixed keys: Enter, Escape, P, M, R). k = during a race, the game's own key for it (keyCanon: the player's bindings);
+     anywhere else, the key itself. A key bound to nothing is ignored while racing. */
+  const raw=e.key.toLowerCase(),driving=state==='race'||state==='count',kc=driving?keyCanon(raw):(ARROWS[raw]||raw),k=driving?(kc||'none'):raw;if(e.repeat&&k!=='w'&&k!=='a'&&k!=='s'&&k!=='d')return;
+  if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(raw))e.preventDefault();
+  if(kc)keys[kc]=true;audioOn();
+  if(rv){if(raw==='enter'||raw===' '||raw==='escape'){e.preventDefault();if(!e.repeat)revealSkip();}return;}      // a crate is opening: the keys only skip or close it
+  if(raw==='enter')confirmKey();
   if(state==='garage'&&!e.repeat){if(k==='a'||k==='arrowleft')pick(-1);if(k==='d'||k==='arrowright')pick(1);if(k==='w'||k===' ')garageMain();}
   if(state==='maps'&&!e.repeat){if(k==='a'||k==='arrowleft')moveMap(-1);if(k==='d'||k==='arrowright')moveMap(1);if(k===' ')pickMap();if(k==='escape'){if(!mapWait)toGarage();return;}}
   if(state==='shop'&&!e.repeat){if(k==='escape'){leaveShop();toGarage();return;}if(k==='a'||k==='arrowleft')shopCar(-1);if(k==='d'||k==='arrowright')shopCar(1);if(k>='1'&&k<=String(SHOP_TABS.length))setShopTab(SHOP_TABS[+k-1][0]);}
   if(state==='album'&&!e.repeat&&k==='escape'){leaveAlbum();return;}
   if(state==='garage'&&!e.repeat&&k==='t'){tourShow();return;}
   if(state==='garage'&&!e.repeat&&k==='x')toShop();else if((state==='garage'||state==='shop')&&!e.repeat&&k==='v'){const from=state;if(from==='shop')leaveShop();toAlbum(from);}
-  if(k==='escape'||k==='p'){if(state==='pause')resume();else pause();}
-  if(k===' '&&!e.repeat)introSkip();
+  if(raw==='escape'||raw==='p'){if(state==='pause')resume();else pause();}
+  if(raw===' '&&!e.repeat)introSkip();
   if(k==='c'&&!e.repeat)nextCam();
   if(k==='g'&&!e.repeat&&(state==='race'||state==='count'))ghostToggle();
-  if(k==='m'){muted=!muted;if(!muted)audioOn();}
-  if(k==='o'&&!e.repeat&&(state==='garage'||state==='pause')){optsShow();return;}
-  if(k==='r'&&state==='pause'&&!tourRace)startRace();});
-window.addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys[{arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'}[k]||k]=false;});
+  if(raw==='m'){muted=!muted;if(!muted)audioOn();}
+  if(raw==='o'&&!e.repeat&&(state==='garage'||state==='pause')){optsShow();return;}
+  if(raw==='r'&&state==='pause'&&!tourRace)startRace();});
+window.addEventListener('keyup',e=>{const k=e.key.toLowerCase(),c=keyCanon(k);keys[ARROWS[k]||k]=false;if(c)keys[c]=false;});      /* both the key itself and what it stands for in a race: the screen may have changed while it was held */
 window.addEventListener('pointerdown',()=>{introSkip();});      // a click or a tap during the race intro goes straight to the countdown
 window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;pause();});
 $('btnEnter').onclick=()=>{audioOn();toGarage();};$('btnPrev').onclick=()=>pick(-1);$('btnNext').onclick=()=>pick(1);$('btnMain').onclick=()=>{audioOn();garageMain();};
 $('btnMapBack').onclick=()=>{if(!mapWait)toGarage();};$('btnTracks').onclick=toMaps;$('btnShop').onclick=()=>{audioOn();toShop();};$('carKit').onclick=e=>{const b=e.target.closest('button');if(!b)return;audioOn();toShop();setShopTab(b.dataset.tab);};$('btnAlbum').onclick=()=>{audioOn();toAlbum('garage');};
-$('btnOpts').onclick=()=>{audioOn();optsShow();};$('btnPauseOpts').onclick=optsShow;$('optClose').onclick=optsClose;$('opts').addEventListener('click',e=>{const b=e.target.closest('.seg button');if(b)optsPick(b.parentNode.dataset.opt,b.dataset.v);else if(e.target===$('opts'))optsClose();});
+$('btnOpts').onclick=()=>{audioOn();optsShow();};$('btnPauseOpts').onclick=optsShow;$('optClose').onclick=optsClose;$('opts').addEventListener('click',e=>{const kb=e.target.closest('.bindBtn');if(kb){bindWait=bindWait===kb.dataset.bind?null:kb.dataset.bind;blip(520,.05,'square',.04);bindsPaint();return;}if(e.target.closest('#bindReset')){bindWait=null;bindsReset();blip(440,.08,'triangle',.06);return;}const b=e.target.closest('.seg button');if(b)optsPick(b.parentNode.dataset.opt,b.dataset.v);else if(e.target===$('opts'))optsClose();});
 $('sellNo').onclick=()=>sellAskClose(false);$('sellYes').onclick=()=>sellAskClose(true);$('btnCredits').onclick=()=>{$('creditsSheet').hidden=false;};$('creditsClose').onclick=()=>{$('creditsSheet').hidden=true;};
 $('btnResume').onclick=resume;$('btnRestart').onclick=()=>{if(!tourRace)startRace();};$('btnQuit').onclick=quitRace;$('btnAgain').onclick=againMain;$('btnTour').onclick=()=>{audioOn();tourShow();};$('tourGo').onclick=tourMain;$('tourAlt').onclick=tourAlt;$('tourBack').onclick=tourClose;$('btnBack').onclick=toGarage;
 /* look round the car: the picture itself is the handle (the panels and buttons sit over it and keep their own clicks) */
@@ -7329,7 +7367,9 @@ const DBG=(function(){
     spin(dir){return spinOut(dir||1);},
     /** the pad timing bar: padT() = its state; padT(true) opens one as if a pad had just been driven over; mapEdge(k) = pretend the pointer is at the side of the track picker (-1..1) */
     padT(open){if(open)player.padT={on:true,t:0,pos:0,acc:0,perfect:false,show:0};const q=player.padT;return {bar:q?{on:q.on,pos:+q.pos.toFixed(2),acc:+q.acc.toFixed(2),perfect:q.perfect}:null,hits:player.padHits||0,boost:+player.boost.toFixed(2),v:+player.v.toFixed(1)};},
-    mapEdge(k){mapEdge=k;if(k&&!mapEdgeT)mapEdgeT=setTimeout(mapEdgeStep,380);return MAP_IDS[mapSel];},mapSel(){return MAP_IDS[mapSel];},
+    mapEdge(k){mapEdge=k;if(k&&!mapEdgeT)mapEdgeT=setTimeout(mapEdgeStep,MAP_EDGE.wait);return MAP_IDS[mapSel];},
+    /** key bindings: binds() = the table; bind(action,key) sets one (swaps on a clash); bindsReset(); canon(key) = what a key stands for in a race */
+    binds(){return Object.assign({},BINDS);},bind(a,k){return bindSet(a,k);},bindsReset(){bindsReset();return Object.assign({},BINDS);},canon(k){return keyCanon(k);},mapSel(){return MAP_IDS[mapSel];},
 get DMG(){return DMG;},
     tour(){return save.tour?JSON.parse(JSON.stringify(save.tour)):null;},tourEnter(maps){return tourEnter(maps);},tourGo(){tourGo();return state;},
     tourForce(place){rivals.forEach((r,i)=>{r.lap=i<place-1?LAPS+1:0;r.s=10;});player.lap=LAPS;player.s=20;finish();return {info:finishInfo,tour:save.tour&&JSON.parse(JSON.stringify(save.tour)),credits:save.credits};},
@@ -7463,7 +7503,7 @@ get DMG(){return DMG;},
 })();
 /* ---------- boot: the title and locker room appear at once; the city loads behind them ---------- */
 Core.Loader.add('Signs',1,()=>{flushGlow();buildSigns();});
-async function boot(){STARTED=true;applyUnit();acctPaint();Post.setup();resize();show('title');renderer.info.autoReset=false;requestAnimationFrame(tick);setTimeout(()=>document.body.classList.add('in'),350);      /* the page opens black (#blackout) and fades up on the room, then the logo, then the button */
+async function boot(){STARTED=true;applyUnit();bindsLoad();acctPaint();Post.setup();resize();show('title');renderer.info.autoReset=false;requestAnimationFrame(tick);setTimeout(()=>document.body.classList.add('in'),350);      /* the page opens black (#blackout) and fades up on the room, then the logo, then the button */
   const line=$('loadLine');
   if($('logoImg'))$('logoImg').src=LOGO.src;
   {const e=$('buildTag'),e2=$('buildTag2');if(e)e.textContent='Updated '+BUILD;}      // which build this tab is running (BUILD is written in by build.mjs)
