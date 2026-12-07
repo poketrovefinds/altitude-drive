@@ -920,7 +920,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.46),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 11:47 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 11:50 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -6606,7 +6606,10 @@ function sndTone(t,f0,f1,dur,type,vol,dest,att){{const r=SND.rate||1;if(r<.98){f
 /* Effects volume (Settings, save.sfxVol 0 to 200 per cent, 100 = as it was): scales the whole game sound (engine and effects) after the compressor; the lobby music is
    not part of it. sfxSet() is called every frame so it also holds in the menus, where engineSound does not run. Menu clicks are 1.6 times what they were: with a
    song playing in the lobby they could not be heard. */
-const sfxK=()=>{const v=typeof save==='object'&&save?save.sfxVol:null;return (typeof v==='number'&&v>=0&&v<=200?v:100)/100;};
+/* 2026-12-07, the player, an hour after the slider went in: "the sound effects in game are a little loud, at half volume its kind of loud". Two things were wrong.
+   The slider was a plain multiplier, and half of a plain multiplier is only a little quieter to the ear: it is on a curve now (x^1.7), so 50% is under a third and
+   sounds like half. And the race itself (engine and effects) was simply too loud next to the menus: its own level is RACE_LVL .3 where it was .5; the menus keep .5. */
+const RACE_LVL=.3,sfxK=()=>{const v=typeof save==='object'&&save?save.sfxVol:null;return Math.min(2.4,Math.pow((typeof v==='number'&&v>=0&&v<=200?v:100)/100,1.7));};
 function sfxSet(){if(ac&&SND.master&&!(state==='race'||state==='count'||state==='pause'))SND.master.gain.setTargetAtTime(muted?0:.5*sfxK(),ac.currentTime,.05);}
 function blip(freq,dur,type,vol){if(!ac||muted)return;const t=sndT(),v=(vol||.12)*.75*(state==='race'||state==='count'?1:1.6);sndTone(t,freq,freq,dur,type||'sine',v);sndTone(t,freq*1.006,freq*1.006,dur*.9,type==='sine'||!type?'triangle':type,v*.45);}
 /** hard = 0..1: a thump you feel, the crunch of the hit, and a ring of bent metal */
@@ -6672,7 +6675,7 @@ function engUpdate(t,dt,I){const G=eng,P=E.prof,K=E.kit;if(!G||!P)return;const o
   G.gRoll.gain.setTargetAtTime(on*(1-air)*clamp(I.v/70,0,1.3)*.05,t,.08);G.gHiss.gain.setTargetAtTime(on*(1-air)*E.bst*.03,t,.05);
   G.sg.gain.setTargetAtTime((I.skid||0)*.055,t,.06);G.sf.frequency.setTargetAtTime(780+I.v*7+(I.beta||0)*300,t,.08);G.sf2.frequency.setTargetAtTime(1180+I.v*9+(I.beta||0)*420,t,.08);
   if(on&&I.bst&&!E.wasBst){sndNoise(t,.55,'bandpass',260,2600,.7,.16,SND.bus,.12);sndTone(t,90,240,.4,'sawtooth',.05,SND.bus,.1);}E.wasBst=!!(on&&I.bst);}
-function engineSound(v,a,on){if(!eng)return;const t=ac.currentTime,p=player,sp=p.spec;SND.master.gain.setTargetAtTime(muted?0:.5*sfxK(),t,.03);if(E.car!==sp.id||(on&&E.tier!==intakeTier(sp)))setEngine(sp);
+function engineSound(v,a,on){if(!eng)return;const t=ac.currentTime,p=player,sp=p.spec;SND.master.gain.setTargetAtTime(muted?0:RACE_LVL*sfxK(),t,.03);if(E.car!==sp.id||(on&&E.tier!==intakeTier(sp)))setEngine(sp);
   /* inside a megastructure (road tunnel, tower base, arcology) the sound comes back off the walls; the replay's slow motion closes the top of the whole mix */
   {const inT=on&&megas.some(m=>(m.kind==='tunnel'||m.kind==='tower'||m.kind==='arcology')&&Math.abs(wdiff(p.s,m.s))<m.len/2+6);SND.inT=inT;SND.gTun.gain.setTargetAtTime(inT?.6:.03,t,inT?.12:.35);SND.slowLP.frequency.setTargetAtTime(TS<.9?1700:20000,t,TS<.9?.05:.12);
     /* 2026-12-06, the player: "when the slow mo happens the audio also slows ... for the near miss". The whole sound drops in pitch with the picture, like a tape
