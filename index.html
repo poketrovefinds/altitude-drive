@@ -469,7 +469,7 @@ button.cell.locked:hover .pic{filter:none}
 #hud .tr{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:max(16px,env(safe-area-inset-top,0px));text-align:right}
 .big{font-weight:700;font-style:italic;font-size:clamp(1.5rem,3.4vw,2.4rem);line-height:1;font-variant-numeric:tabular-nums}
 /* the place: larger than the lap beside it, and its own figure larger again (the player: "keep the position 1st etc larger like it was in the image") */
-#hud .tl{align-items:flex-end}#pos{font-size:calc(clamp(1.5rem,3.4vw,2.4rem)*1.3)}#pos{line-height:1;margin-top:.15rem}#pos b{font-weight:inherit;font-size:1.55em;line-height:.9;margin-right:.07em;-webkit-text-stroke:.055em currentColor}      /* the figure stands clear below its PLACE label (it used to run up over it) and is thickened with an edge in its own colour: the text face has one weight only */#pos b.p1{color:#ffd21f}#pos b.p2{color:#cfd6e2}#pos b.p3{color:#e39a5c}
+#hud .tl{align-items:flex-end}#pos{font-size:calc(clamp(1.5rem,3.4vw,2.4rem)*1.3)}#pos{line-height:1;margin-top:.15rem}#pos b{font-weight:inherit;font-size:1.55em;line-height:.9;margin-right:.07em;-webkit-text-stroke:.1em currentColor;letter-spacing:.05em}      /* the figure stands clear below its PLACE label (it used to run up over it) and is thickened with an edge in its own colour: the text face has one weight only */#pos b.p1{color:#ffd21f}#pos b.p2{color:#cfd6e2}#pos b.p3{color:#e39a5c}
 #hud .tl .label{position:relative;z-index:1}
 #mode{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top,0px));transform:translateX(-50%);min-width:9.5rem;box-sizing:border-box;text-align:center;padding:.85em 2.2em .8em;border:0;background:var(--plate);backdrop-filter:none;-webkit-backdrop-filter:none;clip-path:polygon(.9rem 0,100% 0,calc(100% - .9rem) 100%,0 100%);font-weight:700;font-style:italic;letter-spacing:.2em;white-space:nowrap;font-size:clamp(.8rem,1.6vw,1.05rem);color:var(--ink)}
 #mode.air{color:var(--aqua)}
@@ -491,14 +491,18 @@ button.cell.locked:hover .pic{filter:none}
    screen, under the ROAD plate. It is that band now: a strip bent like the arc the player keeps drawing (radius about two and a half screen widths), with the
    key on a chip at its left end, the track along its middle brightening towards the dot at the centre, and the marker running along the curve. One drawing,
    31 rem wide, 20 units to the rem. Stopped on the dot it turns gold; stopped elsewhere the marker stays where it was caught; run out, it dims. */
-#padBar{position:absolute;left:50%;top:8.2rem;width:31rem;height:3.6rem;transform:translateX(-50%);overflow:visible;pointer-events:auto;touch-action:none;animation:padIn .14s ease-out}
+#padBar{position:absolute;left:50%;top:8.2rem;width:31rem;height:3.5rem;transform:translateX(-50%);overflow:visible;pointer-events:auto;touch-action:none;animation:padIn .14s ease-out}
+/* second drawing (2026-12-06 late, the player: "make this more symmetrical and balanced and refined"). Everything is mirrored about the middle now: the band's two
+   ends slant the same way inwards, the track has the same margin at both ends, the dot is at the exact middle of the band, and the key sits on a small tab
+   hanging under the middle (it used to sit at the left end, which pushed the track and the dot off centre). The track is a fine line, the dot a small disc in a
+   thin ring, and the marker stays inside the band. */
 #padBar .pbPlate{fill:rgba(22,14,34,.9)}
-#padBar .pbTrack{fill:none;stroke:url(#pbGrad);stroke-width:11;stroke-linecap:butt}
-#padBar .pbDot{fill:#fff;filter:drop-shadow(0 0 5px var(--aqua))}
-#padMark line{stroke:var(--pink);stroke-width:5;stroke-linecap:round;filter:drop-shadow(0 0 4px var(--pink))}
-#padBar .pbKeyBox{fill:rgba(255,255,255,.14)}#padKey{fill:var(--ink);font-family:var(--body);font-weight:700;font-size:15px;letter-spacing:.06em;text-transform:uppercase}
-#padBar.hit #padMark line{stroke:#fff;filter:drop-shadow(0 0 5px #fff)}
-#padBar.perfect #padMark line{stroke:#ffe14a;filter:drop-shadow(0 0 7px #ffe14a)}#padBar.perfect .pbDot{fill:#ffe14a}#padBar.perfect .pbTrack{stroke:#ffe14a}
+#padBar .pbTrack{fill:none;stroke:url(#pbGrad);stroke-width:5;stroke-linecap:round}
+#padBar .pbDot{fill:#fff}#padBar .pbRing{fill:none;stroke:rgba(111,243,255,.75);stroke-width:1.6}
+#padMark line{stroke:var(--pink);stroke-width:3.6;stroke-linecap:round;filter:drop-shadow(0 0 3px var(--pink))}
+#padKey{fill:var(--ink);font-family:var(--body);font-weight:700;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+#padBar.hit #padMark line{stroke:#fff;filter:drop-shadow(0 0 4px #fff)}
+#padBar.perfect #padMark line{stroke:#ffe14a;filter:drop-shadow(0 0 6px #ffe14a)}#padBar.perfect .pbDot{fill:#ffe14a}#padBar.perfect .pbRing{stroke:#ffe14a}#padBar.perfect .pbTrack{stroke:#ffe14a}
 #padBar.miss{opacity:.45}
 @keyframes padIn{from{opacity:0;transform:translateX(-50%) translateY(-.6rem)}}
 /* the needle (2026-12-06, the player: "no arrow instead a speedometer look", "get rid of the pink outline"): a tapered pointer in instrument orange, wide at the pivot and
@@ -691,13 +695,14 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
     </svg>
     <div id="speed" data-v="0">0</div><div class="label" id="speedUnit">km/h</div>
   </div>
-  <svg id="padBar" viewBox="0 0 620 72" hidden aria-hidden="true">
-    <defs><linearGradient id="pbGrad" gradientUnits="userSpaceOnUse" x1="78" y1="0" x2="598" y2="0"><stop offset="0" stop-color="rgba(255,255,255,.1)"/><stop offset=".32" stop-color="rgba(111,243,255,.35)"/><stop offset=".5" stop-color="rgba(111,243,255,.95)"/><stop offset=".68" stop-color="rgba(111,243,255,.35)"/><stop offset="1" stop-color="rgba(255,255,255,.1)"/></linearGradient></defs>
-    <path class="pbPlate" d="M0 15.1A4320 4320 0 0 1 620 15.1L620 63.1A4320 4320 0 0 0 0 63.1Z"/>
-    <rect class="pbKeyBox" x="18" y="25.5" width="44" height="26" transform="rotate(-3.6 40 38.5)"/><text id="padKey" x="40" y="43.8" text-anchor="middle" transform="rotate(-3.6 40 38.5)">O</text>
-    <path class="pbTrack" d="M78 34.2A4320 4320 0 0 1 598 34.2"/>
-    <circle class="pbDot" cx="338" cy="26.3" r="10.5"/>
-    <g id="padMark"><line x1="0" y1="-17" x2="0" y2="17"/></g>
+  <svg id="padBar" viewBox="0 0 620 70" hidden aria-hidden="true">
+    <defs><linearGradient id="pbGrad" gradientUnits="userSpaceOnUse" x1="44" y1="0" x2="576" y2="0"><stop offset="0" stop-color="rgba(255,255,255,.12)"/><stop offset=".3" stop-color="rgba(111,243,255,.3)"/><stop offset=".5" stop-color="rgba(111,243,255,.95)"/><stop offset=".7" stop-color="rgba(111,243,255,.3)"/><stop offset="1" stop-color="rgba(255,255,255,.12)"/></linearGradient></defs>
+    <path class="pbPlate" id="padTab" d="M286 41L334 41L328 64L292 64Z"/>
+    <path class="pbPlate" d="M0 17.1 A4320 4320 0 0 1 620 17.1 L606 52.2 A4320 4320 0 0 0 14 52.2 Z"/>
+    <path class="pbTrack" d="M44 32.2 A4320 4320 0 0 1 576 32.2"/>
+    <circle class="pbRing" cx="310" cy="24.0" r="11.5"/><circle class="pbDot" cx="310" cy="24.0" r="6.5"/>
+    <g id="padMark"><line x1="0" y1="-12.5" x2="0" y2="12.5"/></g>
+    <text id="padKey" x="310" y="58.6" text-anchor="middle">O</text>
   </svg>
   <div id="dmgRow" aria-live="polite"></div>
   <div id="toast"></div>
@@ -795,7 +800,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 11:03 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 11:30 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -6506,7 +6511,7 @@ function bindsReset(){delete save.binds;store();bindsLoad();}
 /* everything on screen that names a key */
 function bindsPaint(){const K=a=>'<kbd>'+keyName(BINDS[a])+'</kbd>',h=$('help');
   if(h)h.innerHTML=K('gas')+K('brake')+' gas, brake &nbsp; '+K('left')+K('right')+' steer &nbsp; '+K('drift')+' drift &nbsp; '+K('boost')+' boost &nbsp; '+K('pad')+' pad timing &nbsp; '+K('cam')+' camera &nbsp; '+K('ghost')+' ghost &nbsp; <kbd>Esc</kbd> pause';
-  const pk=$('padKey');if(pk)pk.textContent=keyName(BINDS.pad);
+  const pk=$('padKey');if(pk){const nm=keyName(BINDS.pad),w=Math.max(24,nm.length*10.5+13);pk.textContent=nm;$('padTab').setAttribute('d','M'+(310-w)+' 41L'+(310+w)+' 41L'+(304+w)+' 64L'+(316-w)+' 64Z');}      /* the tab under the pad bar is as wide as the key's name */
   const box=$('optKeys');if(box){box.innerHTML=Object.keys(BIND_DEF).map(a=>'<button type="button" class="plain bindBtn'+(bindWait===a?' wait':'')+'" data-bind="'+a+'"><span>'+BIND_NAME[a]+'</span><kbd>'+(bindWait===a?'press a key':keyName(BINDS[a]))+'</kbd></button>').join('');}}
 /* the settings sheet is waiting for a key for bindWait: this is that key (lower case). Escape leaves it as it was */
 function bindKey(k){const a=bindWait;if(!a)return;if(k==='escape'){bindWait=null;bindsPaint();return;}if(BIND_NO.includes(k)){blip(140,.15,'sawtooth',.08);return;}bindWait=null;bindSet(a,k);blip(660,.08,'triangle',.08);bindsPaint();}
@@ -6666,7 +6671,8 @@ function finish(){player.done=true;const place=1+rivals.filter(r=>r.lap*L+r.s>pl
    11-raceobjects.js). need = where you must finish, which is simply how many go on. The rivals that finish inside the cut are the ones on the next grid
    (save.tour.field), so the field thins to the quickest drivers in the dearest cars. On top of that each round the whole field is quicker (TOUR_HARD, in steps of
    2.7% pace) and is dealt better parts (TOUR_PARTS shifts the draw: by the final every slot is filled and most of it is Prototype grade or better). */
-const TOUR=[{name:'Round of 50',left:50,need:30,units:1},{name:'Round of 30',left:30,need:20,units:2},{name:'Semi-final',left:20,need:10,units:4},{name:'Final',left:10,need:1,units:15}],TOUR_HARD=[.3,1,1.8,2.8],TOUR_PARTS=[0,.12,.26,.45],TOUR_PODIUM={2:5,3:2};
+const TOUR=[{name:'Round of 50',left:50,need:30,units:1},{name:'Round of 30',left:30,need:20,units:2},{name:'Semi-final',left:20,need:10,units:4},{name:'Final',left:10,need:1,units:15}],TOUR_HARD=[.15,.7,1.35,2.15],TOUR_PARTS=[0,.08,.18,.33]      /* 2026-12-06 late, "make the cup a little easier": were [.3,1,1.8,2.8] and [0,.12,.26,.45] */
+  ,TOUR_PODIUM={2:5,3:2};
 const tourLive=()=>save.tour&&save.tour.live?save.tour:null,tourUnit=c=>Math.round(PRIZES[0]*carPay(c)*venueK()/10)*10,tourFee=c=>2*PRIZES[0]*carPay(c);
 let tourRace=null,tourWait=false,tourArm=false;
 if(save.tour&&save.tour.live&&save.tour.racing)Object.assign(save.tour,{live:false,racing:false,out:save.tour.round,left:true});      /* the page was closed in the middle of a round */
@@ -6714,8 +6720,11 @@ function againMain(){if(tourLive())tourGo();else if(save.tour)toGarage();else st
    SPIN (now a kick, see DMG.spin). Hit the WALL while the car is in a slide and it spins (walls only: the same evening the player asked for no spin from other cars; vans went with them): one turn, or two at speed, with no steering, throttle or boost until it has come round, losing
    speed all the way. The slide's boost pay-out is lost. */
 const DMG={
-  odds:{rub:.02,rival:.06,wall:.09,van:.28,freight:.42},
-  wear:{rub:.008,rival:.015,wall:.025,van:.07,freight:.1},
+  /* 2026-12-06 late, the player: "damage from other players needs to be lowered compared to damage from pedestrian drivers, especially from the beginning of a
+     race". Contact with another race car was 2% (a rub) / 6% (nose to tail); it is a third of that now, and adds a third as much to later odds. And for the first
+     DMG.grace seconds of a race, while the grid is still a pack, contact with other race cars counts for nothing at all. Vans, freighters and walls are unchanged. */
+  odds:{rub:.006,rival:.02,wall:.09,van:.28,freight:.42},
+  wear:{rub:.002,rival:.005,wall:.025,van:.07,freight:.1},grace:20,
   max:.8,step:.06,levels:3,
   sys:{road:['Gearbox','road speed'],top:['Turbine','air speed'],acc:['Thruster','thrust'],hand:['Gyro','handling'],grip:['Tyres','road grip'],intake:['Intake','boost power'],tank:['Fuel tank','boost held']},
   pick:{rub:['hand','grip','road'],rival:['road','acc','hand','grip','intake'],wall:['hand','grip','road','tank'],van:['road','acc','hand','grip','intake','tank','top'],freight:['top','acc','intake','tank','hand']},
@@ -6729,6 +6738,7 @@ function dmgApply(){const p=player;let n=0;for(const st in DMG.sys){const k=p.dm
 function dmgHud(){const e=$('dmgRow');if(!e)return;const p=player;let h='';for(const st in DMG.sys){const k=p.dmg&&p.dmg[st];if(k)h+='<div class="dmgChip l'+k+'" title="'+DMG.sys[st][0]+'"><img alt="" src="'+partIcon(st,0)+'"><b>−'+Math.round(DMG.step*k*100)+'%</b></div>';}e.innerHTML=h;}
 /* a knock of this kind has just happened: count it, roll for a fault. force = a stat to break whatever the dice say (test hook). Returns the stat that broke, or null */
 function dmgHit(kind,force){const p=player;if(!force&&(state!=='race'||p.done||p.dmgCd>0||(auto&&!DMG.test)))return null;if(!p.dmg)dmgReset();
+  if(!force&&(kind==='rub'||kind==='rival')&&raceT<DMG.grace)return null;      /* the start: the pack is still bunched, bumps between race cars are free */
   const odds=Math.min(DMG.max,DMG.odds[kind]+p.wear);p.wear+=DMG.wear[kind];p.dmgCd=.5;
   if(!force&&Math.random()>=odds)return null;
   const pool=(force?[force]:DMG.pick[kind]).filter(st=>(p.dmg[st]||0)<DMG.levels);if(!pool.length)return null;
@@ -6798,7 +6808,11 @@ function stepPlayer(dt){
   /* Landing grace (2026-12-04): a car comes off a sky lane at up to 190 m/s and takes a second or two to settle to road speed. The speed above what the road allows
      no longer counts against the tyres or swings the nose off the road: it did, and any bend near a landing threw the car into the wall. vg = the speed the grip sees. */
   const vg=Math.min(p.v,V_ROAD*(sp.road||1)*(surge?BST:1)*(1+.07*(p.draft||0)));
-  if(road){const G=ROAD_G*sp.hand*(sp.grip||1),v=Math.max(vg,6),lim=Math.min(1.5,G/v);      // lim = the fastest the car can turn at this speed before the tyres let go
+  /* 2026-12-06 late, the player: "when boosting make sure i can steer left and right". Nothing switched the steering off under boost, but the boost's extra speed
+     counted against the tyres: the faster the car, the less it could turn and the sooner a bend pushed it wide, so a boosting car felt locked. Now the boost's
+     own share of the speed is free: vs (the speed the STEERING and the grip see) stops at the car's ordinary road top speed, boosting or not. */
+  const vs=Math.min(vg,V_ROAD*(sp.road||1)*(1+.07*(p.draft||0)));
+  if(road){const G=ROAD_G*sp.hand*(sp.grip||1),v=Math.max(vs,6),lim=Math.min(1.5,G/v);      // lim = the fastest the car can turn at this speed before the tyres let go
     const tapS=S&&!p.sPrev&&W;p.sPrev=S;
     if(!p.drift&&st&&p.v>DRIFT_MIN_V&&state==='race'&&(H||(tapS&&p.v>34))){p.drift=st;p.driftT=0;p.chain=0;p.hold=H?0:.9;}
     p.hold=Math.max(0,(p.hold||0)-dt);
@@ -6813,16 +6827,16 @@ function stepPlayer(dt){
          What it cannot do is hold more speed than the slide's grip allows (the wash-out below), so the entry speed and the angle are the skill. */
       p.psi+=(p.drift*(.08+.2*into-.26*counter)-p.psi)*Math.min(1,dt*2.6);p.yaw=0;}
     else{p.yaw+=(want-p.yaw)*Math.min(1,dt*lerp(9,6.5,clamp(p.v/V_ROAD,0,1)));      // the steering is quicker at low speed, calmer flat out
-      p.psi+=(p.yaw-kap*vg*(1-STEER_ASSIST))*dt;}
+      p.psi+=(p.yaw-kap*vs*(1-STEER_ASSIST))*dt;}
     p.beta+=(bt-p.beta)*Math.min(1,dt*(p.drift?2.8:5));
     if(!st&&!p.drift)p.psi-=p.psi*Math.min(1,dt*1.4);      // hands off the wheel: the car straightens along the road
     p.psi=clamp(p.psi,-.7,.7);
-    const need=vg*vg*kap,ex=Math.abs(need)-G*(p.drift?1.1+.5*Math.abs(p.beta):1.1);      // a deep slide holds a tighter line than the tyres would on their own      // more sideways pull than the tyres have: the car washes out towards the outside of the bend
+    const need=vs*vs*kap,ex=Math.abs(need)-G*(p.drift?1.1+.5*Math.abs(p.beta):1.1);      // a deep slide holds a tighter line than the tyres would on their own      // more sideways pull than the tyres have: the car washes out towards the outside of the bend
     if(ex>0){p.x-=Math.sign(need)*Math.min(ex*(p.drift?1.6:.35),p.drift?60:12)*dt;      /* a slide that is far too fast goes straight to the outside wall: the steering cannot hold it */p.v=Math.max(0,p.v-ex*.22*dt);p.slide=.2;}
     p.x+=p.v*Math.sin(p.psi)*dt;
     p.stv+=(clamp(st*.3-p.beta*.8,-.42,.42)-p.stv)*Math.min(1,dt*9);
   }else{p.yaw=0;p.drift=0;p.beta-=p.beta*Math.min(1,dt*5);p.stv=p.psi;
-    p.psi+=(st*lerp(.36,.2,a)*sp.hand-p.psi)*Math.min(1,dt*lerp(9,6,a));
+    p.psi+=(st*lerp(.36,.2,a)*sp.hand*(boosting?1.18:1)-p.psi)*Math.min(1,dt*lerp(9,6,a)*(boosting?1.25:1));      /* in a sky lane the wheel bites a little harder and quicker under boost */
     const drift=clamp(kap*p.v*p.v*AIR_DRIFT,-AIR_DRIFT_MAX,AIR_DRIFT_MAX);
     p.x+=(p.v*Math.sin(p.psi)-drift)*dt;}
   spinStep(dt);
@@ -7125,7 +7139,7 @@ function drawHud(a){const p=player,D=drawHud;{const n=spdN(p.v);if(D.n!==n){D.n=
   $('lap').textContent=Math.min(LAPS,p.lap+1)+'/'+LAPS;{const pl=1+rivals.filter(r=>r.lap*L+r.s>p.lap*L+p.s).length,ps=pl+'/'+(rivals.length+1);if(D.ps!==ps){D.ps=ps;$('pos').innerHTML='<b class="p'+pl+'">'+pl+'</b>/'+(rivals.length+1);}      /* gold, silver or bronze on the podium (classes p1 to p3), white otherwise */if(tourRace)$('tourChip').classList.toggle('ok',pl<=TOUR[tourRace.round].need);}$('time').textContent=fmt(raceT);
   const m=$('mode'),air=a>.5;if(m.classList.contains('air')!==air){m.className=air?'air':'road';m.textContent=air?'AIR':'ROAD';if(state==='race'){toast(air?'TAKEOFF':'TOUCHDOWN',air?keyName(BINDS.gas)+' climb\u2003'+keyName(BINDS.brake)+' dive':keyName(BINDS.gas)+' gas\u2003'+keyName(BINDS.brake)+' brake\u2003'+keyName(BINDS.drift)+' drift',1.1);sfxAir(air);}}
   {const q=p.padT,vis=!!q&&(q.on||q.show>0)&&(state==='race'||state==='pause');if(D.pv!==vis){D.pv=vis;$('padBar').toggleAttribute('hidden',!vis);}      /* the pad timing bar (15-sim.js) */
-    if(vis){const x=78+q.pos*520,dx=x-310,y=4344.2-Math.sqrt(4320*4320-dx*dx)+10,tr='translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+(Math.asin(dx/4320)*57.2958).toFixed(2)+')';if(D.px!==tr){D.px=tr;$('padMark').setAttribute('transform',tr);}      /* the marker runs along the curve of the band (shell.html #padBar: a circle of radius 4320 units, the track from x 78 to 598) */
+    if(vis){const x=44+q.pos*532,dx=x-310,y=4326-Math.sqrt(4320*4320-dx*dx)+18,tr='translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+(Math.asin(dx/4320)*57.2958).toFixed(2)+')';if(D.px!==tr){D.px=tr;$('padMark').setAttribute('transform',tr);}      /* the marker runs along the curve of the band (shell.html #padBar: a circle of radius 4320 units, the track from x 44 to 576, its middle at 310) */
       const c=q.on?'':q.acc<0?'miss':q.perfect?'perfect':'hit';if(D.pc!==c){D.pc=c;$('padBar').setAttribute('class',c);}}}
   drawPane();}
 
@@ -7385,6 +7399,11 @@ const DBG=(function(){
     dmg(st){if(st)dmgHit('van',st);const p=player;return {dmg:Object.assign({},p.dmg),n:p.dmgN,wear:+(p.wear||0).toFixed(3),spin:+(p.spin||0).toFixed(2),spins:p.spins||0,beta:+p.beta.toFixed(2),v:+p.v.toFixed(1),spec:{road:p.spec.road,top:p.spec.top,acc:p.spec.acc,hand:p.spec.hand,grip:p.spec.grip,intake:p.spec.intake,tank:p.spec.tank}};},
     dmgRoll(kind,n){const was=DMG.test,st=state;DMG.test=true;state='race';const out=[];for(let i=0;i<(n||1);i++){player.dmgCd=0;out.push(+dmgOdds(kind).toFixed(2)+':'+(dmgHit(kind)||'-'));}DMG.test=was;state=st;return out;},
     spin(dir){return spinOut(dir||1);},
+    /** drive over every boost pad on this map in turn and say which ones did not register (and what the road is like there) */
+    padCheck(){const p=player,was=auto,st=state,out={map:MAP_ID,n:pads.length,miss:[]};auto=false;state='race';for(const q of ['w','a','s','d',' ','shift','o'])keys[q]=false;traffic.forEach(t=>{t.on=false;});
+      pads.forEach((b,i)=>{Object.assign(p,{s:wrap(b.s-4),x:b.x,y:0,v:60,psi:0,beta:0,drift:0,hitT:0,spin:0,th:0});const n0=p.pads||0;let k=0;for(;k<14&&(p.pads||0)===n0;k++){traffic.forEach(t=>{t.on=false;});stepPlayer(1/60);}
+        if((p.pads||0)===n0){frame(b.s,F);out.miss.push({i,s:Math.round(b.s),x:b.x,air:+F.air.toFixed(2),ps:+p.s.toFixed(1),px:+p.x.toFixed(1),py:+p.y.toFixed(1)});}});
+      auto=was;state=st;p.padT=null;return out;},
     /** the pad timing bar: padT() = its state; padT(true) opens one as if a pad had just been driven over; mapEdge(k) = pretend the pointer is at the side of the track picker (-1..1) */
     padT(open){if(open)player.padT={on:true,t:0,pos:0,acc:0,perfect:false,show:0};const q=player.padT;return {bar:q?{on:q.on,pos:+q.pos.toFixed(2),acc:+q.acc.toFixed(2),perfect:q.perfect}:null,hits:player.padHits||0,boost:+player.boost.toFixed(2),v:+player.v.toFixed(1)};},
     mapEdge(k){mapEdge=k;if(k&&!mapEdgeT)mapEdgeT=setTimeout(mapEdgeStep,MAP_EDGE.wait);return MAP_IDS[mapSel];},
