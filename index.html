@@ -393,7 +393,7 @@ button.cell.locked:hover .pic{filter:none}
 #rvIcon{display:block;width:6.4rem;height:6.4rem}#rvIcon.decal{width:100%;height:auto}
 #rvRar{font-size:.78rem;letter-spacing:.2em;text-transform:uppercase;font-weight:700;color:var(--rc)}#rvName{font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack);font-weight:400;font-size:1.7rem;line-height:1.1}#rvNote{color:var(--soft);font-size:.85rem;line-height:1.35}
 #hud .tl{flex-wrap:wrap;max-width:24rem}
-#trackName{flex-basis:100%;margin-top:.15rem;font-size:.8rem;letter-spacing:.14em;color:var(--ink)}#trackName span{margin-left:1.1em;color:var(--soft)}
+#trackName{flex-basis:100%;margin-top:.15rem;font-size:.8rem;letter-spacing:.14em;color:var(--ink)}#trackName span{margin-left:1.1em;color:var(--soft)}#wxName{color:var(--aqua)!important}#trackName{white-space:nowrap}
 #rvCredits{position:relative;z-index:3;opacity:0;margin-bottom:.5rem;font-size:.85rem;letter-spacing:.12em;color:var(--peach)}#reveal.p3 #rvCredits{opacity:1;transition:opacity .3s}
 .rv-btns{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:center;opacity:0;pointer-events:none;position:relative;z-index:3}.rv-btns button{font-size:.85rem}
 .rv-hint{position:absolute;bottom:.4rem;left:0;right:0;text-align:center;pointer-events:none}
@@ -957,6 +957,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.46),rgba(9,3,20,
     <div class="optRow"><span class="label">Sound</span><div class="seg" data-opt="sound"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
     <div class="optRow"><span class="label">Effects volume</span><div class="vol"><input type="range" id="sfxVol" data-vol="sfx" min="0" max="200" step="5" aria-label="Sound effects volume"><b id="sfxVolN"></b></div></div>
     <div class="optRow"><span class="label">Music</span><div class="vol"><input type="range" id="musicVol" data-vol="music" min="0" max="100" step="5" aria-label="Music volume"><b id="musicVolN"></b></div><small><span id="lobbyNote"></span> <button type="button" class="link" id="lobbyPick">Choose a song</button> <button type="button" class="link" id="lobbyDrop" hidden>Remove it</button></small><input type="file" id="lobbyFile" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.aac" hidden></div>
+    <div class="optRow"><span class="label">Weather</span><div class="seg wrap" data-opt="wx"><button data-v="random">Random</button><button data-v="dusk">Golden hour</button><button data-v="day">Clear day</button><button data-v="overcast">Overcast</button><button data-v="rain">Rain</button><button data-v="sunshower">Sun shower</button><button data-v="rainbow">After the rain</button><button data-v="rays">Sun through cloud</button><button data-v="night">Night</button><button data-v="nightrain">Night rain</button><button data-v="storm">Thunderstorm</button></div><small>The sky, light and weather of the race. Random draws a different one each race. Changed while paused, it shows at once.</small></div>
     <div class="optRow"><span class="label">Graphics</span><div class="seg" data-opt="gfx"><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high">High</button></div><small id="optGfxNote"></small></div>
     <div class="optRow"><span class="label">Controller</span><small id="optPad" style="grid-column:2"></small></div>
     <div class="optRow keysRow"><span class="label">Keys</span><div id="optKeys"></div><small>Click one, then press the key you want. If that key is in use, the two swap. <button type="button" class="link" id="bindReset">Back to the standard keys</button></small></div>
@@ -987,7 +988,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.46),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 2:49 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 3:04 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -1275,40 +1276,66 @@ scene.fog=new THREE.FogExp2(new THREE.Color(.265,.185,.215),0.00021);       // d
    Colour depends on height AND on the bearing from the sun: orange-gold at the sun, rose around it, the pink "belt of Venus" over a
    blue-grey earth shadow opposite, deep blue overhead. Two cloud layers lit from the sun side. */
 const SUN=new V3(-0.55,0.085,-0.83).normalize();
-function skyMesh(r){
+/* 2026-12-07 (weather and time of day, 13c-weather.js): every colour and amount in the sky is a uniform. SKY0 is the sunset the game has always had, value for
+   value; a weather preset is this list with some of it changed. On top of what the sunset had: an overcast deck (ovc, k.w), stars (fx.x), a rainbow round the point
+   opposite the sun (fx.y), shafts of light fanning out from the sun (fx.z), a lightning flash (fx.w, from flashDir), and time, which drifts the clouds.
+   skyMesh(r) = a dome with its own copy of the sunset. skyMesh(r,true) = the race world's dome, whose `sun` IS the game's SUN vector, so moving SUN moves it. */
+const SKY0={zen:[.030,.052,.150],mid:[.135,.165,.380],hor0:[.40,.27,.42],hor1:[.74,.33,.30],hor2:[1.30,.56,.17],band0:[.47,.25,.42],band1:[.92,.40,.36],esh:[.185,.195,.31],
+  g0:[.30,.126,.039],g1:[.55,.3025,.132],g2:[1.4,1.036,.588],disc:[9,7.74,5.58],ci0:[.50,.30,.44],ci1:[1.30,.62,.36],cb0:[.17,.15,.25],cb1:[.36,.22,.30],cl0:[.62,.36,.44],cl1:[1.55,.70,.34],
+  ovc:[.40,.40,.45],below:[.085,.075,.115],flashDir:[.3,.4,-.86],
+  k:[.75,.55,.86,0],              /* earth shadow, thin high cloud, cumulus, overcast deck: how much of each */
+  k2:[.52,.72,.99962,.99985],     /* cumulus: the noise level where cloud starts and where it is solid; the sun's disc: the same two for its edge */
+  fx:[0,0,0,0]};                  /* stars, rainbow, shafts, lightning */
+function skyUniforms(live){const u={sun:{value:live?SUN:SUN.clone()},time:{value:0}};for(const n in SKY0){const v=SKY0[n];u[n]={value:v.length===4?new THREE.Vector4(v[0],v[1],v[2],v[3]):new V3(v[0],v[1],v[2])};}return u;}
+function skyMesh(r,live){
   return new THREE.Mesh(new THREE.SphereGeometry(r,48,24),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
-    uniforms:{sun:{value:SUN}},
+    uniforms:skyUniforms(live),
     vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:`varying vec3 d;uniform vec3 sun;
+    fragmentShader:`varying vec3 d;uniform vec3 sun;uniform float time;
+    uniform vec3 zen,mid,hor0,hor1,hor2,band0,band1,esh,g0,g1,g2,disc,ci0,ci1,cb0,cb1,cl0,cl1,ovc,below,flashDir;uniform vec4 k,k2,fx;
     float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
     float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.07+vec2(17.3,9.1);a*=.5;}return s;}
+    vec3 hue(float x){return clamp(abs(mod(x*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);}
     void main(){vec3 v=normalize(d);float h=v.y,t=clamp(h,0.,1.);
-      vec2 sh=normalize(sun.xz),vh=normalize(v.xz+1e-5);float w=dot(vh,sh)*.5+.5;          // 1 = toward the sun, 0 = opposite
+      vec2 sh=normalize(sun.xz),vh=normalize(v.xz+1e-5);float w=clamp(dot(vh,sh)*.5+.5,0.,1.);          // 1 = toward the sun, 0 = opposite. Clamped: a hair under 0 (rounding, exactly opposite the sun) made pow() give no number at all, and one such pixel in a reflection map blacks out everything lit by it
       float sd=max(dot(v,sun),0.);
-      vec3 zen=vec3(.030,.052,.150),mid=vec3(.135,.165,.380);
-      vec3 hor=mix(vec3(.40,.27,.42),vec3(.74,.33,.30),smoothstep(0.,.6,w));hor=mix(hor,vec3(1.30,.56,.17),pow(smoothstep(.5,1.,w),1.6));
-      vec3 band=mix(vec3(.47,.25,.42),vec3(.92,.40,.36),smoothstep(.15,1.,w));          // the rose band above the horizon
+      vec3 hor=mix(hor0,hor1,smoothstep(0.,.6,w));hor=mix(hor,hor2,pow(smoothstep(.5,1.,w),1.6));
+      vec3 band=mix(band0,band1,smoothstep(.15,1.,w));          // the band above the horizon
       vec3 c=mix(hor,band,smoothstep(0.,.085,t));c=mix(c,mid,smoothstep(.05,.33,t));c=mix(c,zen,smoothstep(.27,.92,t));
-      c=mix(c,vec3(.185,.195,.31),(1.-smoothstep(0.,.05,t))*(1.-smoothstep(0.,.45,w))*.75);   // earth shadow under the pink belt
-      c+=vec3(1.,.42,.13)*pow(sd,5.)*.30+vec3(1.,.55,.24)*pow(sd,36.)*.55+vec3(1.,.74,.42)*pow(sd,380.)*1.4;
+      c=mix(c,esh,(1.-smoothstep(0.,.05,t))*(1.-smoothstep(0.,.45,w))*k.x);   // earth shadow under the pink belt
+      if(fx.x>0.){vec3 sp=v*150.,ip=floor(sp),fp=fract(sp)-.5;float hs=h21(ip.xy+ip.z*37.3);          // stars: one to a cell of a grid in space, where the sky's sphere cuts it
+        c+=vec3(.85,.9,1.)*fx.x*step(.72,hs)*smoothstep(.2,.03,length(fp))*(.35+1.5*fract(hs*71.))*(.75+.25*sin(time*2.3+hs*90.))*smoothstep(.02,.3,h);}
+      c+=g0*pow(sd,5.)+g1*pow(sd,36.)+g2*pow(sd,380.);
       // clouds: a high thin streaky layer and lower broken cumulus, lit by the low sun (bright warm rims on the sun side, slate bodies)
       vec2 sdir=sh;
       {vec2 q=v.xz/max(h+.10,.06);float fade=smoothstep(.015,.10,h)*smoothstep(.95,.35,h);
-        vec2 p1=q*vec2(.55,.55)+vec2(3.1,-1.7);p1=vec2(dot(p1,sdir),dot(p1,vec2(-sdir.y,sdir.x))*2.6);          // streaks stretched along the sun bearing
-        float ci=smoothstep(.50,.80,fbm(p1*1.3))*fade*.55;
-        vec3 cc=mix(vec3(.50,.30,.44),vec3(1.30,.62,.36),pow(w,1.5))*(.55+.75*pow(sd,2.));
+        vec2 p1=q*vec2(.55,.55)+vec2(3.1,-1.7)+sdir*time*.0016;p1=vec2(dot(p1,sdir),dot(p1,vec2(-sdir.y,sdir.x))*2.6);          // streaks stretched along the sun bearing
+        float ci=smoothstep(.50,.80,fbm(p1*1.3))*fade*k.y;
+        vec3 cc=mix(ci0,ci1,pow(w,1.5))*(.55+.75*pow(sd,2.));
         c=mix(c,cc,ci);
-        vec2 p2=q*1.05+vec2(-7.3,4.2);float dn=fbm(p2),dl=fbm(p2+sdir*.22);
-        float cu=smoothstep(.52,.72,dn)*smoothstep(.02,.09,h)*smoothstep(.62,.22,h);
+        vec2 p2=q*1.05+vec2(-7.3,4.2)+vec2(time*.0034,time*.0011);float dn=fbm(p2),dl=fbm(p2+sdir*.22);
+        float cu=smoothstep(k2.x,k2.y,dn)*smoothstep(.02,.09,h)*smoothstep(.62,.22,h);
         float rim=clamp((dn-dl)*5.+.45,0.,1.);                                                               // side facing the sun
-        vec3 body=mix(vec3(.17,.15,.25),vec3(.36,.22,.30),w),lit=mix(vec3(.62,.36,.44),vec3(1.55,.70,.34),pow(w,1.3));
-        c=mix(c,mix(body,lit,rim*(.35+.65*w)),cu*.86);}
-      c+=vec3(1.,.86,.62)*smoothstep(.99962,.99985,sd)*9.;                                                    // the disc
-      c=mix(c,vec3(.085,.075,.115),smoothstep(0.,-.16,h));                                                     // below the horizon
+        vec3 body=mix(cb0,cb1,w),lit=mix(cl0,cl1,pow(w,1.3));
+        c=mix(c,mix(body,lit,rim*(.35+.65*w)),cu*k.z);
+        if(k.w>0.){float n=fbm(q*.42+vec2(time*.004,1.3)),n2=fbm(q*1.6+vec2(4.,-time*.006));          // an overcast deck: one grey sheet, lumpy, a little lighter round the hidden sun and at the horizon
+          vec3 oc=ovc*(.6+.56*n+.24*n2)+g1*pow(sd,4.)*(.4+.6*n);oc=mix(oc*1.16,oc,smoothstep(0.,.35,t));
+          c=mix(c,oc,k.w*smoothstep(-.012,.045,h));}}
+      if(fx.z>0.){vec3 sx=normalize(cross(sun,vec3(0.,1.,0.))),sy=cross(sx,sun);vec2 pr=vec2(dot(v,sx),dot(v,sy));float rd=length(pr)+1e-4;vec2 pn=pr/rd;          // shafts of light fanning out from the sun
+        float ry=pow(vn(pn*3.1+vec2(time*.02,1.7)),2.2)*(.5+.95*vn(pn*8.3+vec2(7.1,-time*.016)));
+        c+=g1*ry*fx.z*3.2*smoothstep(.015,.14,rd)*smoothstep(1.02,.2,rd)*smoothstep(-.3,.1,dot(v,sun))*smoothstep(-.02,.06,h);}
+      if(fx.y>0.){float ang=acos(clamp(dot(v,-sun),-1.,1.)),up=smoothstep(0.,.08,h);          // a rainbow: red outermost at 42 degrees from the point opposite the sun, a faint second bow outside it the other way round
+        float t1=(ang-.69)/.052;if(t1>0.&&t1<1.)c+=hue(.80*(1.-t1))*fx.y*.36*smoothstep(0.,.3,t1)*smoothstep(1.,.7,t1)*up;
+        float t2=(ang-.865)/.07;if(t2>0.&&t2<1.)c+=hue(.80*t2)*fx.y*.09*smoothstep(0.,.3,t2)*smoothstep(1.,.7,t2)*up;
+        c*=1.+.08*fx.y*smoothstep(.69,.6,ang)*up;}
+      c+=vec3(.7,.78,1.)*fx.w*(.16+1.25*pow(max(dot(v,normalize(flashDir)),0.),4.))*smoothstep(-.05,.12,h);          // lightning inside the cloud
+      c+=disc*smoothstep(k2.z,k2.w,sd)*(1.-k.w);                                                              // the disc
+      c=mix(c,below,smoothstep(0.,-.16,h));                                                                    // below the horizon
+      if(!(c.r>=0.&&c.g>=0.&&c.b>=0.))c=below;c=min(c,vec3(60.));          // never hand on a pixel that is not a number
       gl_FragColor=vec4(c,1.);}`}));
 }
-const skyDome=skyMesh(15000);scene.add(skyDome);          // a sky module may remove skyDome/hemiLight/sunLight and set scene.environment + scene.fog itself
+const skyDome=skyMesh(15000,true);scene.add(skyDome);          // a sky module may remove skyDome/hemiLight/sunLight and set scene.environment + scene.fog itself
 {const es=new THREE.Scene();es.add(skyMesh(100));const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(es,0.02).texture;pm.dispose();}
 const hemiLight=new THREE.HemisphereLight(new THREE.Color(.52,.55,.80),new THREE.Color(.30,.21,.17),.42);scene.add(hemiLight);    // cool sky light, warm bounce from the ground
 // a high fill light whose only job is to put real shadows under the cars (sky-coloured: it stands in for the open sky above the road)
@@ -2663,7 +2690,7 @@ let Reflect=(function(){let face=0,full=true,tick=0;
     renderer.setRenderTarget(cubeRT,k);renderer.render(scene,cubeCam.children[k]);
     renderer.setRenderTarget(prevRT);renderer.toneMapping=tm;renderer.shadowMap.autoUpdate=au;}
   Hooks.on('raceStart',()=>{full=true;});
-  return {name:'legacy-1face',cube:cubeRT,every:2,
+  return {name:'legacy-1face',cube:cubeRT,every:2,refresh(){full=true;},      /* the light has changed (the weather, 13c-weather.js): take all six faces again on the next frame */
     update(dt,pos,hide){if(!full&&(++tick%this.every))return;      /* every = frames between faces (1 = a face every frame) */
       const vis=hide.map(o=>o.visible);hide.forEach(o=>{o.visible=false;});
       if(full){cubeCam.position.copy(pos);cubeCam.updateMatrixWorld();for(let k=0;k<6;k++)shoot(k);face=0;full=false;cubeRT.texture.needsPMREMUpdate=true;}
@@ -2825,7 +2852,7 @@ const gates=[],PIERS={n:0,moved:0,dropped:0,was:[]};      // PIERS: how many sup
   /* roughness: even and matt, a touch smoother in the wheel tracks and on the paint. No patches: those were what looked like leopard skin in the sun */
   const wet=canvasTex(512,8,(g,w,h)=>{g.fillStyle='#e2e2e2';g.fillRect(0,0,w,h);for(const m of [-10.4,-5.2,0,5.2,10.4]){const c=w/2+m*w/27.2;for(const d of [-17,17]){const gr=g.createLinearGradient(c+d-11,0,c+d+11,0);gr.addColorStop(0,'rgba(196,196,196,0)');gr.addColorStop(.5,'rgba(196,196,196,1)');gr.addColorStop(1,'rgba(196,196,196,0)');g.fillStyle=gr;g.fillRect(c+d-11,0,22,h);}}});
   wet.encoding=THREE.LinearEncoding;wet.wrapS=wet.wrapT=THREE.RepeatWrapping;wet.anisotropy=16;
-  const mat=new THREE.MeshStandardMaterial({map:asphalt,normalMap:grain,normalScale:new THREE.Vector2(.04,.04),roughness:1,roughnessMap:wet,metalness:0,envMap:cubeRT.texture,envMapIntensity:.45,emissive:0xffffff,emissiveMap:lane,emissiveIntensity:.22,side:THREE.DoubleSide});
+  const mat=new THREE.MeshStandardMaterial({map:asphalt,normalMap:grain,normalScale:new THREE.Vector2(.04,.04),roughness:1,roughnessMap:wet,metalness:0,envMap:cubeRT.texture,envMapIntensity:.45,emissive:0xffffff,emissiveMap:lane,emissiveIntensity:.22,side:THREE.DoubleSide});world.userData.roadMat=mat;      /* the weather (13c-weather.js) makes it wet */
   /* barrier: cast concrete in 6.5 m sections with weep holes, rain streaks and scrapes; one sponsor board and one reflector strip per 26 m (the
      wall used to be the logo, repeated every 13 m) */
   const wallTex=canvasTex(2048,128,(g,w,h)=>{g.fillStyle='#8b8780';g.fillRect(0,0,w,h);for(let i=0;i<9000;i++){const v=104+Math.floor(rnd()*62);g.fillStyle='rgba('+v+','+v+','+(v-3)+',.5)';g.fillRect(rnd()*w,rnd()*h,2,2);}
@@ -6525,11 +6552,21 @@ $('album').addEventListener('click',e=>{const j=e.target.closest('[data-jump]');
    Post.resize(w,h)         CSS pixel size changed
    Post.fx                  per-frame inputs set by the game: flash 0..1 (collision flash), time (s), air 0..1 (how airborne, 0 in top-down view), speed (fraction of top air speed), garage (bool) */
 let Post=(function(){
-  let composer,bloom,grade,rpass;
+  let composer,bloom,grade,rpass,shafts;
   const P={name:'legacy',fx:{flash:0,time:0,air:0,speed:0,garage:true},
     setup(){
       const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:(typeof GFX_NOW==='object'&&GFX_NOW?GFX_NOW.msaa:4)});      /* edge smoothing by the Graphics setting: none / 2 / 4 samples (fixed when the game starts) */
       composer=new THREE.EffectComposer(renderer,rt);rpass=new THREE.RenderPass(garage,gcam);composer.addPass(rpass);
+      /* shafts of light (2026-12-07, weather "Sun through cloud"): whatever on the screen is brighter than th (the sky in the gaps round the sun) is smeared along
+         the line from the sun's place on the screen out to each pixel, N samples, started at a random point so the steps do not show. Off unless the weather asks. */
+      shafts=new THREE.ShaderPass({uniforms:{tDiffuse:{value:null},sunUV:{value:new THREE.Vector2(.5,.5)},amt:{value:0},asp:{value:1.6},time:{value:0},th:{value:1.3},tint:{value:new THREE.Vector3(1,.8,.52)}},
+        vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+        fragmentShader:`#define N ${(typeof GFX_NOW==='object'&&GFX_NOW&&GFX_NOW.msaa>=4)?26:16}
+        uniform sampler2D tDiffuse;uniform vec2 sunUV;uniform float amt,asp,time,th;uniform vec3 tint;varying vec2 u;
+        void main(){vec3 c=texture2D(tDiffuse,u).rgb;vec2 dv=sunUV-u;float j=fract(sin(dot(u*vec2(431.,277.)+time*3.,vec2(12.9898,78.233)))*43758.5453);
+          vec2 st=dv*(.94/float(N)),p=u+st*j;float w=1.,acc=0.,ws=0.;
+          for(int i=0;i<N;i++){vec3 s=texture2D(tDiffuse,clamp(p,0.,1.)).rgb;float l=max(s.r,max(s.g,s.b));if(!(l>=0.))l=0.;acc+=smoothstep(th,th*2.4,l)*w;ws+=w;w*=.95;p+=st;}
+          c+=tint*(acc/ws)*amt*smoothstep(1.6,.1,length(dv*vec2(asp,1.)));gl_FragColor=vec4(c,1.);}`});shafts.enabled=false;composer.addPass(shafts);
       bloom=new THREE.UnrealBloomPass(new THREE.Vector2(256,256),.42,.6,1.0);composer.addPass(bloom);
       /* the speed warp (2026-12-07): the picture smeared outwards from ctr (the point the car is heading for), nothing in the middle and more towards the edges,
          TAPS samples along each smear, started at a random point per pixel so the steps do not show. The far end of the smear is weighted to red and the near end to
@@ -6557,7 +6594,8 @@ let Post=(function(){
       composer.addPass(grade);},
     view(sc,cam){rpass.scene=sc;rpass.camera=cam;},
     resize(w,h){if(composer)composer.setSize(w,h);},
-    render(){const f=P.fx;grade.uniforms.flash.value=f.flash;grade.uniforms.time.value=f.time%10;
+    render(){const f=P.fx;{const k=f.garage||!bloom.enabled?0:(f.rays||0)*(f.raysVis||0);shafts.enabled=k>.01;if(k>.01){const u=shafts.uniforms;u.amt.value=k*.55;u.sunUV.value.set(f.sunX,f.sunY);u.asp.value=camera.aspect||1.6;u.time.value=f.time%10;}}
+      grade.uniforms.flash.value=f.flash;grade.uniforms.time.value=f.time%10;
       grade.uniforms.ca.value=f.garage?.0003:.0002+f.air*f.speed*.004;grade.uniforms.warp.value=f.garage?0:(f.warp||0);grade.uniforms.ctr.value.set(f.cx==null?.5:f.cx,f.cy==null?.5:f.cy);grade.uniforms.asp.value=camera.aspect||1.6;bloom.strength=f.garage?.42:.42+f.air*f.speed*.25;composer.render();},
     bloomOn(b){if(bloom)bloom.enabled=!!b;},
     get composer(){return composer;}};
@@ -6948,7 +6986,12 @@ const LOBBY=(function(){
     {id:2195617079,page:'https://soundcloud.com/yaego/ketamina-slowed-1',name:'Ketamina (slowed)',by:'yaego',dur:303483,art:'kSJVIFisW2L6-0-t200x200.jpg'},
     {id:2065205308,page:'https://soundcloud.com/atura/like-this-3',name:'Like This',by:'Atura',dur:203703,art:'5HSW9G23gGppYIGg-Njxcig-t200x200.png'},
     {id:1020810358,page:'https://soundcloud.com/buntmusic/hurricane-feat-hon-smbdy',name:'Hurricane',by:'BUNT. ft. HON & SMBDY',dur:232307,art:'30yP7AX294ek-0-t200x200.jpg'},
-    {id:655709465,page:'https://soundcloud.com/annayvette/anna-yvette-red-line-ncs-release',name:'Red Line',by:'Anna Yvette',dur:265871,art:'000571893407-sd2j4i-t200x200.jpg'}];
+    {id:655709465,page:'https://soundcloud.com/annayvette/anna-yvette-red-line-ncs-release',name:'Red Line',by:'Anna Yvette',dur:265871,art:'000571893407-sd2j4i-t200x200.jpg'},
+    {id:2222812730,page:'https://soundcloud.com/camouflybeats/believe',name:'Believe',by:'camoufly',dur:222772,art:'CCXbDr458K8qndK0-yRdX0A-t200x200.jpg'},
+    {id:2314958840,page:'https://soundcloud.com/camouflybeats/himalaya',name:'Himalaya',by:'camoufly',dur:195188,art:'95HjD0AvQphu-0-t200x200.png'},
+    {id:2341646756,page:'https://soundcloud.com/camouflybeats/ultramoon1',name:'Ultramoon',by:'camoufly',dur:256526,art:'bAE1TV7X17uJ-0-t200x200.png'},
+    {id:2430894189,page:'https://soundcloud.com/camouflybeats/espera1',name:'Espera',by:'camoufly',dur:222222,art:'F5x3OsUEVTBj-0-t200x200.png'},
+    {id:1875812307,page:'https://soundcloud.com/shift-key/on-my-mind',name:'On My Mind',by:'Shift K3Y',dur:137038,art:'NM5LsdFaTy5yGqPn-MRhYsw-t200x200.jpg'}];
   /* The music bar (2026-12-07, the player, with a screenshot of SoundCloud's white one-line player sitting against the pink plate: "polish and make the interface of
      the audio look better, sometimes when I click pause it does not pause"). The bar is now the game's own: a pause / play button, the song and the artist, a skip
      button, a thin line that fills as the song goes, and a "SoundCloud" link to the track (the credit SoundCloud asks for). SoundCloud's player is still what plays the
@@ -7053,6 +7096,118 @@ const LOBBY=(function(){
       if(want>0)quiet=0;else if((quiet+=REAL_DT||.016)>1.5){off=(now-at)%buf.duration;stop();}}};      /* turned right down or muted for a while: stop, and remember the place */
   return L;})();
 LOBBY.boot();
+/* ---------- weather and time of day (2026-12-07) ----------
+   The player: "let's start by improving the architecture and atmosphere, we can start with weather and time ... rain, sunny rain and overcast, nighttime, nighttime
+   raining, thunder, rainbows, and really cloudy godrays, many different types".
+   The game had one look, a sunset. It now has ten, each a WX.LIST entry: the sky's colours and clouds (the uniforms of the sky shader, 02-renderer.js, SKY0), where
+   the sun or moon stands, the colour and strength of the three lights, the haze, and what falls or flashes:
+     dusk       Golden hour: the sunset the game has always had, untouched
+     day        Clear day: a high white sun, blue sky, white clouds
+     overcast   Overcast: one grey deck, flat soft light
+     rain       Rain: a dark deck, rain, a wet road, thick haze
+     sunshower  Sun shower: sun and broken cloud with rain falling through the light, and a rainbow opposite the sun
+     rainbow    After the rain: the cloud breaking up late in the day, the road still wet, a strong rainbow
+     rays       Sun through cloud: heavy broken cloud with the sun behind it, shafts of light fanning out (drawn in the sky and smeared out of the bright
+                gaps on the screen: Post, 12-post.js)
+     night      Night: a moon, stars, the city's own lamps and neon, stronger headlights
+     nightrain  Night rain: no moon, rain in the dark, wet road
+     storm      Thunderstorm: nearly dark at midday, heavy slanting rain, lightning inside the cloud and thunder a moment after
+   WX.start() is called as a race starts: it takes the weather chosen in Settings (save.wx), or with "Random" draws one (never the one just raced).
+   WX.set(id) puts one into effect at once (Settings does that from the pause sheet, so the looks can be tried mid-race). WX.tick(dt) runs each frame.
+   Only the race world changes; the locker room keeps its own light. Nothing here changes how the car drives. */
+const WX=(function(){
+  const B=Object.assign({},SKY0,{name:'Golden hour',sun:[-.55,.085,-.83],sunC:[1,.60,.33],sunI:2.7,skyC:[.52,.55,.80],gndC:[.30,.21,.17],hemiI:.42,shC:[.62,.68,1],shI:.55,
+    fogC:[.265,.185,.215],fogD:.00021,rain:0,rainA:.3,wet:0,storm:0,shafts:0,head:2.6,wind:[4,1],odds:3});
+  const P=o=>Object.assign({},B,o),grey=(v,b)=>[v,v*1.04,v*(b||1.16)];
+  const NIGHT={sun:[.42,.52,-.74],zen:[.003,.005,.016],mid:[.007,.011,.032],hor0:[.030,.026,.055],hor1:[.045,.032,.06],hor2:[.06,.04,.065],band0:[.02,.02,.045],band1:[.03,.025,.05],
+    g0:[.012,.016,.03],g1:[.03,.04,.07],g2:[.2,.24,.34],disc:[2.6,2.8,3.2],k:[0,.4,.6,0],k2:[.52,.72,.99955,.99966],ci0:[.02,.024,.045],ci1:[.07,.08,.13],cb0:[.008,.01,.022],cb1:[.014,.016,.03],
+    cl0:[.04,.05,.09],cl1:[.11,.13,.2],below:[.008,.008,.016],fx:[1,0,0,0],sunC:[.45,.55,.95],sunI:.5,skyC:[.10,.13,.26],gndC:[.07,.055,.06],hemiI:.55,shC:[.4,.5,.9],shI:.3,
+    fogC:[.018,.02,.042],fogD:.00026,head:5};
+  const LIST={
+    dusk:B,
+    day:P({name:'Clear day',odds:2,sun:[-.50,.62,-.60],zen:[.045,.12,.40],mid:[.13,.28,.62],hor0:[.46,.58,.78],hor1:[.52,.63,.80],hor2:[.70,.74,.80],band0:[.36,.50,.76],band1:[.44,.56,.78],
+      k:[0,.4,.7,0],k2:[.57,.76,.99962,.99985],g0:[.10,.09,.07],g1:[.25,.23,.2],g2:[1.2,1.15,1.05],disc:[14,13.5,12.5],ci0:[.80,.84,.92],ci1:[1,1,1],cb0:[.50,.56,.70],cb1:[.58,.62,.72],cl0:[1,1,1.02],cl1:[1.2,1.17,1.1],
+      below:[.20,.22,.26],sunC:[1,.95,.84],sunI:3,skyC:[.50,.66,1],gndC:[.36,.33,.29],hemiI:.8,shC:[.7,.8,1],shI:.5,fogC:[.40,.50,.66],fogD:.00015}),
+    overcast:P({name:'Overcast',odds:1,sun:[-.4,.7,-.59],k:[0,0,0,1],ovc:[.42,.44,.49],hor0:grey(.45),hor1:grey(.45),hor2:grey(.47),band0:grey(.44),band1:grey(.44),mid:grey(.42),zen:grey(.40),
+      g0:[0,0,0],g1:[.1,.1,.1],g2:[0,0,0],below:[.15,.15,.17],sunC:[.85,.88,.95],sunI:.5,skyC:[.62,.66,.74],gndC:[.30,.29,.28],hemiI:1.05,shC:[.8,.85,1],shI:.5,fogC:[.37,.39,.43],fogD:.00034}),
+    rain:P({name:'Rain',odds:1.5,sun:[-.4,.7,-.59],k:[0,0,0,1],ovc:[.25,.27,.32],hor0:grey(.27),hor1:grey(.27),hor2:grey(.28),band0:grey(.26),band1:grey(.26),mid:grey(.25),zen:grey(.24),
+      g0:[0,0,0],g1:[.05,.05,.055],g2:[0,0,0],below:[.10,.10,.12],sunC:[.8,.85,.95],sunI:.25,skyC:[.5,.55,.66],gndC:[.26,.25,.25],hemiI:.85,shC:[.7,.78,1],shI:.4,fogC:[.23,.25,.30],fogD:.00062,
+      rain:1,rainA:.34,wet:1,wind:[6,2]}),
+    sunshower:P({name:'Sun shower',odds:1,sun:[-.62,.36,-.70],zen:[.05,.12,.38],mid:[.15,.28,.58],hor0:[.46,.54,.70],hor1:[.60,.60,.66],hor2:[.95,.82,.62],band0:[.38,.48,.70],band1:[.56,.56,.66],
+      k:[0,.3,.9,0],k2:[.44,.66,.99962,.99985],g0:[.16,.13,.08],g1:[.36,.3,.2],g2:[1.3,1.2,1],disc:[13,12,10],ci0:[.7,.72,.8],ci1:[1.05,1,.92],cb0:[.30,.33,.42],cb1:[.40,.40,.46],cl0:[.95,.93,.9],cl1:[1.4,1.25,1],
+      below:[.18,.19,.22],fx:[0,1,0,0],sunC:[1,.88,.68],sunI:2.6,skyC:[.5,.62,.92],gndC:[.34,.31,.27],hemiI:.65,shC:[.7,.8,1],shI:.5,fogC:[.42,.46,.55],fogD:.00024,rain:.7,rainA:.5,wet:.9}),
+    rainbow:P({name:'After the rain',odds:1,sun:[-.6,.22,-.77],zen:[.04,.09,.30],mid:[.14,.24,.52],hor0:[.42,.46,.62],hor1:[.70,.55,.50],hor2:[1.1,.75,.42],band0:[.38,.42,.62],band1:[.72,.56,.52],
+      k:[.2,.5,.8,0],g0:[.2,.13,.06],g1:[.45,.32,.18],g2:[1.3,1.1,.8],disc:[11,10,8],cb0:[.22,.22,.32],cb1:[.4,.32,.36],cl0:[.8,.7,.7],cl1:[1.5,1,.6],below:[.13,.12,.15],fx:[0,1.3,0,0],
+      sunC:[1,.78,.5],sunI:2.8,skyC:[.5,.58,.85],gndC:[.32,.26,.22],hemiI:.55,fogC:[.33,.30,.36],fogD:.0002,wet:1}),
+    rays:P({name:'Sun through cloud',odds:1.5,sun:[-.58,.30,-.76],zen:[.06,.10,.26],mid:[.20,.26,.46],hor0:[.36,.36,.46],hor1:[.62,.50,.42],hor2:[1.2,.85,.45],band0:[.34,.36,.48],band1:[.7,.55,.42],
+      k:[0,.2,.97,0],k2:[.36,.56,.99962,.99985],g0:[.3,.2,.08],g1:[.6,.42,.2],g2:[1.6,1.3,.8],disc:[12,10,7],cb0:[.09,.09,.13],cb1:[.14,.12,.14],cl0:[.5,.45,.45],cl1:[1.8,1.3,.7],below:[.11,.10,.11],fx:[0,0,1,0],
+      sunC:[1,.78,.48],sunI:2.3,skyC:[.45,.48,.62],gndC:[.30,.24,.2],hemiI:.45,fogC:[.30,.27,.27],fogD:.00032,shafts:1}),
+    night:P(Object.assign({name:'Night',odds:2},NIGHT)),
+    nightrain:P(Object.assign({},NIGHT,{name:'Night rain',odds:1,k:[0,0,0,1],ovc:[.036,.032,.05],fx:[0,0,0,0],disc:[0,0,0],g0:[0,0,0],g1:[.02,.02,.03],g2:[0,0,0],sunI:.2,fogC:[.022,.022,.04],fogD:.0006,
+      rain:1,rainA:.22,wet:1,wind:[6,2]})),
+    storm:P({name:'Thunderstorm',odds:1,sun:[-.4,.7,-.59],k:[0,0,0,1],ovc:[.10,.11,.15],hor0:grey(.12),hor1:grey(.12),hor2:grey(.13),band0:grey(.115),band1:grey(.115),mid:grey(.11),zen:grey(.10),
+      g0:[0,0,0],g1:[.02,.02,.025],g2:[0,0,0],below:[.05,.05,.065],sunC:[.6,.66,.8],sunI:.15,skyC:[.36,.40,.52],gndC:[.2,.2,.21],hemiI:.62,shC:[.6,.7,1],shI:.3,fogC:[.11,.12,.16],fogD:.0008,
+      rain:1.6,rainA:.36,wet:1,storm:1,wind:[15,6],head:4})};
+  const IDS=Object.keys(LIST);
+  let cur=B,id='dusk',last='',time=0,rainMesh=null,rainK=0,pm=null,envMesh=null,envScene=null;const env={dusk:scene.environment};
+  const camWas=new V3(),camVel=new V3(),tmp=new V3(),fwd=new V3(),flashDir=new V3(.3,.4,-.86);let camOK=false;
+  const L={next:2,t:9,boom:[]};      /* lightning: seconds to the next strike, seconds since the last, thunder still to sound */
+  let aud=null;
+  function skySet(u,p){for(const n in SKY0)u[n].value.fromArray(p[n]);}
+  function envFor(k){if(env[k])return env[k];if(!pm){pm=new THREE.PMREMGenerator(renderer);envScene=new THREE.Scene();envMesh=skyMesh(100);envScene.add(envMesh);}
+    const p=LIST[k],u=envMesh.material.uniforms;skySet(u,p);u.sun.value.fromArray(p.sun).normalize();return env[k]=pm.fromScene(envScene,.02).texture;}
+  function rainBuild(){const N=GFX_NOW.msaa>=4?9000:GFX_NOW.msaa?6000:3500,seed=new Float32Array(N*6),end=new Float32Array(N*2);
+    for(let i=0;i<N;i++){const a=Math.random(),b=Math.random(),c=Math.random();seed.set([a,b,c,a,b,c],i*6);end[i*2+1]=1;}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*6),3));g.setAttribute('seed',new THREE.BufferAttribute(seed,3));g.setAttribute('end',new THREE.BufferAttribute(end,1));
+    /* each drop is a short line. Its place is fixed in the world and wrapped into a box that travels with the camera, so there is rain wherever the camera goes;
+       its line runs along the drop's speed as the camera sees it (the fall, the wind, and the car's own speed), which is what makes rain streak past at 200. */
+    const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,uniforms:{cam:{value:new V3()},vel:{value:new V3(4,-24,1)},streak:{value:new V3(0,-.7,0)},box:{value:new V3(46,30,46)},time:{value:0},col:{value:new THREE.Vector4(.75,.82,.95,.3)}},
+      vertexShader:`attribute vec3 seed;attribute float end;uniform vec3 cam,vel,streak,box;uniform float time;varying float a;
+        void main(){vec3 p=seed*box+vel*time*(.8+.4*fract(seed.x*7.31));p=mod(p-cam,box)-box*.5;
+          a=(1.-smoothstep(.72,1.,length(p.xz)/(box.x*.5)))*smoothstep(1.2,4.,length(p))*(.55+.45*fract(seed.z*13.7))*(1.-.5*end);
+          gl_Position=projectionMatrix*viewMatrix*vec4(cam+p+streak*end,1.);}`,
+      fragmentShader:'uniform vec4 col;varying float a;void main(){gl_FragColor=vec4(col.rgb,col.a*a);}'});
+    rainMesh=new THREE.LineSegments(g,m);rainMesh.frustumCulled=false;rainMesh.renderOrder=60;rainMesh.visible=false;scene.add(rainMesh);}
+  function set(k){if(!LIST[k])k='dusk';id=k;cur=LIST[k];const p=cur;
+    SUN.fromArray(p.sun).normalize();sunLight.position.copy(SUN).multiplyScalar(1000);sunLight.color.fromArray(p.sunC);sunLight.intensity=p.sunI;
+    hemiLight.color.fromArray(p.skyC);hemiLight.groundColor.fromArray(p.gndC);hemiLight.intensity=p.hemiI;shadowLight.color.fromArray(p.shC);shadowLight.intensity=p.shI;
+    scene.fog.color.fromArray(p.fogC);scene.fog.density=p.fogD;skySet(skyDome.material.uniforms,p);
+    try{scene.environment=envFor(k);}catch(e){console.error('weather env: '+e);}
+    if(typeof headLight==='object')headLight.intensity=p.head;
+    {const m=world.userData.roadMat;if(m){if(m.userData.dry===undefined)m.userData.dry=[m.roughness,m.envMapIntensity];m.roughness=m.userData.dry[0]*(1-.66*p.wet);m.envMapIntensity=m.userData.dry[1]+1.1*p.wet;m.color.setScalar(1-.3*p.wet);}}
+    if(p.rain>0&&!rainMesh)rainBuild();
+    if(typeof Reflect==='object'&&Reflect.refresh)Reflect.refresh();
+    Post.fx.rays=p.shafts;L.next=2.5+Math.random()*4;L.t=9;L.boom.length=0;return k;}
+  const pick=()=>{const pool=IDS.filter(k=>k!==last);let tot=0;for(const k of pool)tot+=LIST[k].odds;let r=Math.random()*tot;for(const k of pool){r-=LIST[k].odds;if(r<=0)return k;}return pool[0];};
+  /* the thunder: a crack, then the long rumble rolling down */
+  function thunder(far){if(!ac||muted||typeof sndNoise!=='function')return;const t=sndT(),v=.55-.3*far;try{sndNoise(t,.3,'bandpass',1900,420,.7,v*.5);sndNoise(t+.05,2.6+far*1.5,'lowpass',380,55,.6,v);sndNoise(t+.5,3.2,'lowpass',170,40,.8,v*.8);}catch(e){}}
+  function audio(lvl,inT){if(!ac||!SND.bus||!SND.nb)return;
+    if(!aud){if(lvl<=0)return;const n=ac.createBufferSource(),hp=ac.createBiquadFilter(),lp=ac.createBiquadFilter(),g=ac.createGain();n.buffer=SND.nb;n.loop=true;n.playbackRate.value=1.31;hp.type='highpass';hp.frequency.value=700;lp.type='lowpass';lp.frequency.value=6500;g.gain.value=0;
+      n.connect(hp);hp.connect(lp);lp.connect(g);g.connect(SND.bus);n.start();aud={g,lp};}
+    aud.g.gain.setTargetAtTime(lvl,ac.currentTime,.25);aud.lp.frequency.setTargetAtTime(inT?1400:6500,ac.currentTime,.2);}
+  const W={LIST,IDS,get id(){return id;},get name(){return cur.name;},get cur(){return cur;},next:null,
+    choice(){return save.wx&&(save.wx==='random'||LIST[save.wx])?save.wx:'random';},
+    start(){const c=W.next||W.choice();W.next=null;const k=c==='random'?pick():c;last=k;camOK=false;return set(k);},
+    set,
+    tick(dt){time+=dt;const p=cur,driving=state==='race'||state==='count'||state==='pause'||state==='results';skyDome.material.uniforms.time.value=time;
+      /* how fast the camera is moving (a cut to another camera is not movement) */
+      if(dt>0){tmp.copy(camera.position).sub(camWas);const sp=tmp.length()/dt;if(camOK&&sp<700)camVel.lerp(tmp.multiplyScalar(1/dt),.35);else camVel.set(0,0,0);camWas.copy(camera.position);camOK=true;}
+      const inT=driving&&megas.some(m=>(m.kind==='tunnel'||m.kind==='tower'||m.kind==='arcology')&&Math.abs(wdiff(player.s,m.s))<m.len/2+4);
+      rainK+=((p.rain>0&&driving&&!inT?1:0)-rainK)*Math.min(1,dt*4+(dt?0:1));
+      if(rainMesh){const on=p.rain>0&&driving&&rainK>.01;rainMesh.visible=on;if(on){const u=rainMesh.material.uniforms,fall=24+6*p.rain;u.time.value=time;u.cam.value.copy(camera.position);u.vel.value.set(p.wind[0],-fall,p.wind[1]);
+          /* the car's own speed is only let in by half and the line is kept short: at full strength every drop became a long ray out of the middle of the screen, more hyperspace than rain */
+          tmp.set(p.wind[0],-fall,p.wind[1]).addScaledVector(camVel,-.5).multiplyScalar(.022);const len=tmp.length();if(len>2.6)tmp.multiplyScalar(2.6/len);u.streak.value.copy(tmp);u.col.value.w=p.rainA*rainK*Math.min(1.25,.75+.35*p.rain);}}
+      audio(p.rain>0&&(state==='race'||state==='count')?(.05+.035*p.rain)*(inT?.4:1):0,inT);
+      /* lightning: two or three flickers, lighting the cloud from inside at one bearing, the whole scene for an instant, and the haze with it */
+      let f=0;if(p.storm>0&&driving){if(dt>0&&state!=='pause'){L.t+=dt;L.next-=dt;if(L.next<=0){L.next=5+Math.random()*9;L.t=0;const a=Math.random()*6.283;flashDir.set(Math.cos(a),.25+.4*Math.random(),Math.sin(a)).normalize();L.far=Math.random();L.boom.push(.35+L.far*2);}
+          for(let i=L.boom.length-1;i>=0;i--){L.boom[i]-=dt;if(L.boom[i]<=0){L.boom.splice(i,1);thunder(L.far);}}}
+        const t=L.t;f=Math.max(Math.exp(-t*16),t>.13?.65*Math.exp(-(t-.13)*20):0,t>.3?.95*Math.exp(-(t-.3)*8):0);if(f<.01)f=0;}
+      const u=skyDome.material.uniforms;u.fx.value.w=f*1.4;u.flashDir.value.copy(flashDir);
+      hemiLight.intensity=p.hemiI+f*2.4;scene.fog.color.setRGB(p.fogC[0]+f*.3,p.fogC[1]+f*.33,p.fogC[2]+f*.42);
+      /* where the sun is on the screen, for the shafts of light (Post) */
+      if(p.shafts>0){camera.getWorldDirection(fwd);const d=fwd.dot(SUN);tmp.copy(SUN).multiplyScalar(5000).add(camera.position).project(camera);
+        Post.fx.raysVis=clamp((d-.15)/.35,0,1);Post.fx.sunX=tmp.x*.5+.5;Post.fx.sunY=tmp.y*.5+.5;}else Post.fx.raysVis=0;}};
+  return W;})();
 /* ---------- state ---------- */
 let state='title',sel=Math.max(0,CARS.findIndex(c=>c.id===save.car)),roadCam2D=false,auto=false;
 /* Looking round the car in the locker room and the workshop (2026-12-03): drag on the picture to turn the car (ang) and to raise or lower the camera
@@ -7181,13 +7336,14 @@ const optsOpen=()=>{const e=$('opts');return !!e&&!e.hidden;};
 function optsPaint(){if($('lobbyNote')){$('lobbyNote').textContent=LOBBY.error()||(LOBBY.has()?'Playing: '+LOBBY.name()+' (your own file). It plays on through races until you turn it down to 0.':LOBBY.sc().ready?'Playing: '+LOBBY.sc().song+', one of '+LOBBY.sc().n+' songs streamed from SoundCloud in turn, through menus, races and pauses. Pause, skip and volume are on the music bar (top of the menus, bottom of the race screen); the - and = keys also turn it down and up, B pauses or plays it and N skips to the next song. Or use a song file of your own.':'Songs play from SoundCloud where the page is allowed to load them. Or use a song file of your own.');$('lobbyPick').textContent=LOBBY.has()?'Choose another':'Choose a song';$('lobbyDrop').hidden=!LOBBY.has();}
   {const mv=Math.round(LOBBY.vol()*100),sv=Math.round(sfxK()*100);if($('musicVol')){if(+$('musicVol').value!==mv)$('musicVol').value=mv;$('musicVolN').textContent=mv?mv+'%':'Off';}if($('sfxVol')){if(+$('sfxVol').value!==sv)$('sfxVol').value=sv;$('sfxVolN').textContent=sv+'%';}}
   if($('optPad'))$('optPad').textContent=PAD.id?'Connected'+(PAD.ps?' (PlayStation layout)':'')+'. '+padSay()+'. In the menus: D-pad to move, '+padBtnName(0)+' to choose, '+padBtnName(1)+' to go back.':PAD.blocked?'This page is not allowed to read controllers here. Open the game at its own address instead.':'Plug in an Xbox or PlayStation controller (USB or Bluetooth) and press any button on it.';
-  const cur={unit:isMph()?'mph':'kmh',ghost:ghostMode(),cam:String(camMode),sound:muted?'off':'on',gfx:save.gfx&&GFX[save.gfx]?save.gfx:gfxTier()};
+  const cur={unit:isMph()?'mph':'kmh',ghost:ghostMode(),cam:String(camMode),sound:muted?'off':'on',wx:WX.choice(),gfx:save.gfx&&GFX[save.gfx]?save.gfx:gfxTier()};
   if($('optGfxNote'))$('optGfxNote').textContent={low:'Fastest. No glow, no sun shadow, softer picture, simpler city and cars.',medium:'In between: a slightly softer picture and lighter shadows and reflections.',high:'Everything on, sharpest picture.'}[cur.gfx]+(cur.gfx!==gfxTier()?' The rest of this change comes in when the game next loads.':'');
   document.querySelectorAll('#opts .seg').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===cur[sg.dataset.opt])));
   $('optGhostNote').textContent={lap:'A see-through copy of your car drives your fastest single lap on the track you are racing. It starts again from the line each time you cross it.',race:'A see-through copy of your car drives your fastest whole race on the track you are racing, from the start lights to the flag.',off:'No ghost car. Your laps and races are still recorded, so it has something to show when you switch it back on.'}[cur.ghost]+' '+(cur.ghost==='off'?'':'On '+MAP.name+': '+ghostSay(cur.ghost).split(' · ')[0]+'.');}
 function optsShow(){$('opts').hidden=false;bindWait=null;optsPaint();bindsPaint();}
 function optsClose(){$('opts').hidden=true;bindWait=null;if(state==='garage')refreshGarage();}
-function optsPick(opt,v){if(opt==='unit'){save.unit=v==='mph'?'mph':'kmh';store();applyUnit();}else if(opt==='ghost')ghostSet(v);else if(opt==='cam'){camMode=clamp(+v|0,0,CAMS.length-1);roadCam2D=false;save.cam=camMode;store();}else if(opt==='sound'){muted=v==='off';if(!muted)audioOn();}else if(opt==='musicVol'){save.musicVol=clamp(Math.round(+v),0,100);store();audioOn();optsPaint();return;}else if(opt==='sfxVol'){save.sfxVol=clamp(Math.round(+v),0,200);store();audioOn();optsPaint();return;}
+function optsPick(opt,v){if(opt==='wx'){save.wx=v==='random'||WX.LIST[v]?v:'random';store();if(state==='pause'||state==='race'||state==='count'){if(v!=='random')WX.set(v);if($('wxName'))$('wxName').textContent=WX.name;}optsPaint();return;}      /* the weather: from the pause sheet it changes at once, so the looks can be tried */
+  if(opt==='unit'){save.unit=v==='mph'?'mph':'kmh';store();applyUnit();}else if(opt==='ghost')ghostSet(v);else if(opt==='cam'){camMode=clamp(+v|0,0,CAMS.length-1);roadCam2D=false;save.cam=camMode;store();}else if(opt==='sound'){muted=v==='off';if(!muted)audioOn();}else if(opt==='musicVol'){save.musicVol=clamp(Math.round(+v),0,100);store();audioOn();optsPaint();return;}else if(opt==='sfxVol'){save.sfxVol=clamp(Math.round(+v),0,200);store();audioOn();optsPaint();return;}
   else if(opt==='gfx'&&GFX[v]){if(v===(save.gfx||gfxTier())){optsPaint();return;}save.gfx=v;store();gfxApply(v);      /* glow, shadow, sharpness and reflections change at once ... */
     if(state==='garage'||state==='title'){optsPaint();document.body.classList.remove('in');setTimeout(()=>location.reload(),450);return;}}      /* ... and from the locker room the game reloads, so the city and the cars are rebuilt for the level too. In a race that waits for the next load. */
   blip(520,.05,'square',.04);optsPaint();}
@@ -7313,7 +7469,8 @@ function startRace(){
   tuneRivals();
   resetRings();resetTraffic();raceT=0;lapT=0;lapBest=0;countT=COUNT_LEN+INTRO_LEN;introShot=-1;SFX.reset();camBlend=0;finishInfo=null;slowT=0;slowCd=0;TS=1;cineK=0;
   {$('hud').classList.remove('hudIn');$('hud').classList.add('intro');introOn=true;}
-  if($('trackName')){const e=$('trackName');e.textContent=MAP.name;const sp=document.createElement('span');sp.textContent=LAPS+(LAPS>1?' laps':' lap');e.appendChild(sp);}state='count';show('hud');Post.view(scene,camera);Hooks.run('raceStart');$('lapBest').textContent=save[BEST_KEY]?'Best lap '+fmt(save[BEST_KEY]):'';}
+  WX.start();
+  if($('trackName')){const e=$('trackName');e.textContent=MAP.name;const sp=document.createElement('span');sp.textContent=LAPS+(LAPS>1?' laps':' lap');e.appendChild(sp);const wx=document.createElement('span');wx.id='wxName';wx.textContent=WX.name;e.appendChild(wx);}state='count';show('hud');Post.view(scene,camera);Hooks.run('raceStart');$('lapBest').textContent=save[BEST_KEY]?'Best lap '+fmt(save[BEST_KEY]):'';}
 /* Every race deals the rivals new upgrade parts (so the field is never the same twice): each of the six slots is empty or holds a part of a random
    tier, rarer the better. A rival's turbine and thruster count for 60% of what the same part gives the player, so a lucky draw is quick, not out of
    reach. The same race number on the same map always deals the same field. */
@@ -8032,7 +8189,7 @@ function tuneDpr(ms){if(DBG.frozen||document.hidden||state!=='race'||ms>250){dpr
   if(dprAvg>19.5)dprSlow+=ms/1000;else dprSlow=Math.max(0,dprSlow-ms/500);
   if(dprSlow>1.5&&dprNow>1){dprNow=Math.max(1,dprNow-.25);dprSlow=0;dprAvg=16;renderer.setPixelRatio(dprNow);resize();}}
 function tick(now){requestAnimationFrame(tick);const raw=now-last,dt=Math.max(0,Math.min(.05,raw/1000));last=now;tuneDpr(raw);step(dt);}
-function step(dt){padPoll();sfxSet();MUSIC.tick();LOBBY.tick();if(DBG.frozen)dt=0;DBG.frameStart();tAll+=dt;
+function step(dt){padPoll();sfxSet();MUSIC.tick();LOBBY.tick();if(DBG.frozen)dt=0;DBG.frameStart();tAll+=dt;WX.tick(state==='pause'?0:dt*(state==='race'&&typeof TS==='number'?TS:1));
   /* the near-miss replay runs the race slow; menus, messages and the camera move itself stay on real time */
   REAL_DT=dt;if(state==='race'){
     if(slowT>0){slowT=Math.max(0,slowT-dt);slowAge+=dt;const r=slowRef,ds=r&&r.on?wdiff(r.s,player.s):-99;
@@ -8250,7 +8407,8 @@ const DBG=(function(){
       for(const b of [undefined,'#e9e6e0','#b0101c','#0c0c0e']){const im=new Image();im.src=decalThumb(id,220,b);im.style.cssText='width:min(100%,330px);background:#141019';col.appendChild(im);}
       const sm=new Image();sm.src=decalThumb(id,128);sm.style.cssText='width:128px;background:#141019';col.appendChild(sm);e.appendChild(col);document.body.appendChild(e);return true;},
     /** start a race right now (no countdown). {s,x,y,v,auto,car,topdown}; auto (autopilot) defaults to true */
-    race(o){o=o||{};if(o.car)save.car=o.car;toGarage();startRace();countT=0;state='race';auto=o.auto===undefined?true:!!o.auto;roadCam2D=!!o.topdown;
+    race(o){o=o||{};if(o.car)save.car=o.car;WX.next=o.wx||'dusk';      /* test races are at the sunset unless a weather is asked for (wx:'rain', wx:'random') */
+      toGarage();startRace();countT=0;state='race';auto=o.auto===undefined?true:!!o.auto;roadCam2D=!!o.topdown;
       Object.assign(player,{s:o.s===undefined?8:wrap(o.s),x:o.x===undefined?-5.2:o.x,y:o.y||0,v:o.v||0});
       rivals.forEach((r,i)=>{r.s=wrap(player.s+30+i*35);r.v=player.v;});return true;},
     /** test helper: give credits/items and fit a look on car i, then show the shop (nothing is written to the save) */
@@ -8402,6 +8560,8 @@ const DBG=(function(){
 get DMG(){return DMG;},
     /** the cup's scoreboard: climb(round,t,place) = a still of second t after that round (0 to 3) with a made-up field and the player in that place; climb(round) plays it; climb() ends it */
     climb(round,t,place){if(round===undefined){climbEnd();return false;}climbShow(round,t,null,place);return {on:CLIMB.on,end:CLIMB.end,cut:CLIMB.cut};},tourMaps(){return tourMaps();},
+    /** the weather: wx() = which is on and the list; wx(id) puts one on now; wx(id,{flash:1}) also fires a lightning strike */
+    wx(id,o){if(id)WX.set(id);return {id:WX.id,name:WX.name,choice:WX.choice(),ids:WX.IDS};},
     tour(){return save.tour?JSON.parse(JSON.stringify(save.tour)):null;},tourEnter(maps){return tourEnter(maps);},tourGo(){tourGo();return state;},
     tourForce(place){rivals.forEach((r,i)=>{r.lap=i<place-1?LAPS+1:0;r.s=10;});player.lap=LAPS;player.s=20;finish();return {info:finishInfo,tour:save.tour&&JSON.parse(JSON.stringify(save.tour)),credits:save.credits};},
     /** show intake tier t (0-5, -1 = none) on locker-room car i without touching the save */
