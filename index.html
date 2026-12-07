@@ -682,6 +682,7 @@ html.goload #titleBg{opacity:0;visibility:hidden;transition:none}      /* under 
 @media (max-width:820px){.tab .jp{font-size:1.5rem!important}}
 /* the lobby song, played by SoundCloud's own one-line player (13b-music.js, LOBBY): top of the menu screens, between the screen's name and the credits */
 #scBox{position:fixed;top:.75rem;left:27%;display:flex;align-items:center;height:20px;z-index:25;background:rgba(10,4,20,.82);border:1px solid var(--edge);overflow:hidden}
+#scBox.tuck{opacity:0;pointer-events:none}
 #scBox iframe{display:block;flex:none;width:min(15rem,19vw);height:20px;border:0}
 #scBox a{padding:0 .7rem;font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);text-decoration:none;white-space:nowrap}#scBox a:hover{color:var(--pink)}
 @media (max-width:820px){#scBox{left:auto;right:.5rem;top:3.6rem}#scBox iframe{width:9rem}}
@@ -889,7 +890,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.46),rgba(9,3,20,
     <div class="optRow"><span class="label">Camera</span><div class="seg" data-opt="cam"><button data-v="0">Chase</button><button data-v="1">Far chase</button><button data-v="2">Steering wheel</button></div></div>
     <div class="optRow"><span class="label">Sound</span><div class="seg" data-opt="sound"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
     <div class="optRow"><span class="label">Effects volume</span><div class="vol"><input type="range" id="sfxVol" data-vol="sfx" min="0" max="200" step="5" aria-label="Sound effects volume"><b id="sfxVolN"></b></div></div>
-    <div class="optRow"><span class="label">Lobby music</span><div class="vol"><input type="range" id="musicVol" data-vol="music" min="0" max="100" step="5" aria-label="Lobby music volume"><b id="musicVolN"></b></div><small><span id="lobbyNote"></span> <button type="button" class="link" id="lobbyPick">Choose a song</button> <button type="button" class="link" id="lobbyDrop" hidden>Remove it</button></small><input type="file" id="lobbyFile" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.aac" hidden></div>
+    <div class="optRow"><span class="label">Music</span><div class="vol"><input type="range" id="musicVol" data-vol="music" min="0" max="100" step="5" aria-label="Music volume"><b id="musicVolN"></b></div><small><span id="lobbyNote"></span> <button type="button" class="link" id="lobbyPick">Choose a song</button> <button type="button" class="link" id="lobbyDrop" hidden>Remove it</button></small><input type="file" id="lobbyFile" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.aac" hidden></div>
     <div class="optRow"><span class="label">Graphics</span><div class="seg" data-opt="gfx"><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high">High</button></div><small id="optGfxNote"></small></div>
     <div class="optRow"><span class="label">Controller</span><small id="optPad" style="grid-column:2"></small></div>
     <div class="optRow keysRow"><span class="label">Keys</span><div id="optKeys"></div><small>Click one, then press the key you want. If that key is in use, the two swap. <button type="button" class="link" id="bindReset">Back to the standard keys</button></small></div>
@@ -920,7 +921,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.46),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 11:50 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 12:05 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -6515,7 +6516,7 @@ const ENGINES={
   r34:{cyl:6,red:8200,idle:950,rough:.07,bright:1.1,turbo:.85,pops:.7,f1:300,f2:1300,vol:1},
   f40:{cyl:8,red:7800,idle:1000,rough:.06,bright:1,turbo:.95,pops:.9,f1:330,f2:1700,vol:1},
   concept:{ev:1,cyl:1,red:1,idle:0,rough:0,bright:1.7,turbo:0,pops:0,f1:500,f2:2400,vol:.8},
-  urus:{cyl:8,red:6800,idle:800,rough:.1,burble:.55,bright:1.25,turbo:.5,pops:.5,f1:240,f2:1000,vol:1.05},
+  urus:{cyl:8,red:6800,idle:800,rough:.1,burble:.4,bright:1.25,turbo:.5,pops:.5,f1:240,f2:1000,vol:1.05},
   gtr:{cyl:6,red:7100,idle:900,rough:.09,bright:1.15,turbo:.9,pops:.6,f1:280,f2:1200,vol:1},
   gt3r:{cyl:6,red:9200,idle:1100,rough:.05,bright:1,turbo:0,pops:.8,f1:420,f2:1900,vol:1},
   countach:{cyl:12,red:8000,idle:1000,rough:.035,bright:1.15,turbo:0,pops:.3,f1:380,f2:1700,vol:.95},
@@ -6523,7 +6524,7 @@ const ENGINES={
   p911:{cyl:6,red:7500,idle:900,rough:.06,bright:1,turbo:.5,pops:.5,f1:380,f2:1600,vol:1},
   f458:{cyl:8,red:9000,idle:1000,rough:.04,bright:1,turbo:0,pops:.7,f1:440,f2:2100,vol:1},
   lexus:{ev:1,cyl:1,red:1,idle:0,rough:0,bright:1.55,turbo:0,pops:0,f1:560,f2:2700,vol:.8},
-  destrier:{cyl:16,red:6700,idle:750,rough:.05,burble:.3,bright:1.3,turbo:.95,pops:.4,f1:210,f2:900,vol:1.08},
+  destrier:{cyl:16,red:6700,idle:750,rough:.05,burble:.24,bright:1.3,turbo:.95,pops:.4,f1:210,f2:900,vol:1.08},
   lm55:{cyl:4,red:9400,idle:1400,rough:.1,bright:.95,turbo:.7,pops:.9,f1:460,f2:2100,vol:1,rasp:1.3},
   huayra:{cyl:12,red:6800,idle:900,rough:.04,bright:1.2,turbo:.85,pops:.5,f1:300,f2:1350,vol:1},
   f512:{cyl:12,red:7700,idle:1100,rough:.06,bright:1.05,turbo:0,pops:.6,f1:400,f2:1800,vol:1,rasp:1.2},
@@ -6531,15 +6532,15 @@ const ENGINES={
   fordgt:{cyl:6,red:7000,idle:950,rough:.08,bright:1.15,turbo:.95,pops:.7,f1:300,f2:1300,vol:1},
   nsx:{cyl:6,red:8000,idle:950,rough:.05,bright:1.05,turbo:0,pops:.5,f1:400,f2:1800,vol:1},
   taycan:{ev:1,cyl:1,red:1,idle:0,rough:0,bright:1.6,turbo:0,pops:0,f1:540,f2:2600,vol:.8},
-  daytona:{cyl:8,red:6000,idle:750,rough:.16,burble:.7,bright:1.2,turbo:0,pops:.5,f1:220,f2:950,vol:1.08},
-  transam:{cyl:8,red:5800,idle:750,rough:.15,burble:.65,bright:1.15,turbo:0,pops:.4,f1:230,f2:1000,vol:1.05},
+  daytona:{cyl:8,red:6000,idle:750,rough:.16,burble:.46,bright:1.2,turbo:0,pops:.5,f1:220,f2:950,vol:1.08},
+  transam:{cyl:8,red:5800,idle:750,rough:.15,burble:.44,bright:1.15,turbo:0,pops:.4,f1:230,f2:1000,vol:1.05},
   tuatara:{cyl:8,red:8800,idle:1000,rough:.05,bright:1.05,turbo:.9,pops:.8,f1:420,f2:2000,vol:1.05},
-  venomf5:{cyl:8,red:8500,idle:900,rough:.08,burble:.3,bright:1.15,turbo:1,pops:.8,f1:300,f2:1400,vol:1.08},
+  venomf5:{cyl:8,red:8500,idle:900,rough:.08,burble:.24,bright:1.15,turbo:1,pops:.8,f1:300,f2:1400,vol:1.08},
   koenigsegg:{cyl:8,red:8250,idle:950,rough:.06,bright:1.1,turbo:.95,pops:.7,f1:360,f2:1700,vol:1.05},
   rb22:{cyl:6,red:11500,idle:1800,rough:.04,bright:.92,turbo:.6,pops:.5,f1:520,f2:2500,vol:1},
   u9:{ev:1,cyl:1,red:1,idle:0,rough:0,bright:1.65,turbo:0,pops:0,f1:520,f2:2500,vol:.8},
   countach25:{cyl:12,red:7500,idle:1000,rough:.04,bright:1.18,turbo:0,pops:.35,f1:370,f2:1650,vol:.98},
-  viper:{cyl:10,red:6400,idle:800,rough:.1,burble:.4,bright:1.2,turbo:0,pops:.6,f1:260,f2:1150,vol:1.08},
+  viper:{cyl:10,red:6400,idle:800,rough:.1,burble:.3,bright:1.2,turbo:0,pops:.6,f1:260,f2:1150,vol:1.08},
   hover:{cyl:3,red:6000,idle:1500,rough:.3,bright:1.3,turbo:0,pops:0,f1:300,f2:1200,vol:.5}};
 /* what each tier of Intake does to the sound: gain and pitch of the induction roar, its sharpness (q), ram = air rush with speed, turbo = whistle and blow-off (flutter: the
    stuttering kind), sc = supercharger whine, howl = turbine howl on the road, jet = louder thrusters in the air */
@@ -6647,13 +6648,13 @@ function setEngine(sp){const f=typeof save!=='undefined'&&save.fit&&save.fit[sp.
 function engUpdate(t,dt,I){const G=eng,P=E.prof,K=E.kit;if(!G||!P)return;const on=I.on?1:0,air=on*ss(.15,.6,I.a),k=clamp(I.v/V_AIR,0,1.7);
   const thrT=on?I.thr:0;E.thr+=(thrT-E.thr)*(1-Math.exp(-dt/(thrT>E.thr?.05:.09)));E.bst+=((on&&I.bst?1:0)-E.bst)*(1-Math.exp(-dt/.12));
   const load=clamp(lerp(Math.max(E.thr,E.bst),.5+.2*E.thr+.3*E.bst,air),0,1);let frac;
-  if(P.ev){const f=110+I.v*9+E.thr*30;G.oscE.frequency.setTargetAtTime(f,t,.04);G.oscP.frequency.setTargetAtTime(f*6,t,.04);frac=clamp(I.v/90,0,1);E.rpm=f;}
+  if(P.ev){const f=110+Math.min(I.v,95)*9+Math.max(0,I.v-95)*3.2+E.thr*30;      /* an electric car's whine: steep on the road, still rising in the air but not out of hearing */G.oscE.frequency.setTargetAtTime(f,t,.04);G.oscP.frequency.setTargetAtTime(f*6,t,.04);frac=clamp(I.v/90,0,1);E.rpm=f;}
   else{const R=[.19,.33,.48,.64,.81,1.02],vt=I.vtop;
     if(E.gear<5&&I.v>.965*vt*R[E.gear]){E.gear++;E.shift=.1;}else if(E.gear>0&&I.v<.76*vt*R[E.gear-1])E.gear--;
-    const road=Math.min(P.red*1.02,Math.max(P.idle+E.thr*(I.v<6?P.red*.5:0),P.red*I.v/(vt*R[E.gear]))),fly=P.red*(.52+.24*clamp(k,0,1.3)+.1*E.thr+.08*E.bst);
+    const road=Math.min(P.red*1.02,Math.max(P.idle+E.thr*(I.v<6?P.red*.5:0),P.red*I.v/(vt*R[E.gear]))),fly=Math.min(P.red*1.03,P.red*(.6+.34*clamp(k,0,1.3)+.05*E.thr+.06*E.bst));      /* flying flat out (k = 1) the engine is at 94% of its red line and still climbing; it used to sit at 76% whatever the speed, which is the lazy cruise the players heard */
     const rpmT=lerp(road,fly,air);E.rpm+=(rpmT-E.rpm)*(1-Math.exp(-dt/(rpmT>E.rpm?.06:.1)));frac=clamp((E.rpm-P.idle)/(P.red-P.idle),0,1.05);
     const fc=E.rpm/120;G.oscE.frequency.setTargetAtTime(fc,t,.02);G.oscP.frequency.setTargetAtTime(fc*P.cyl,t,.02);}
-  E.shift=Math.max(0,E.shift-dt);const eg=on*lerp(1,.42,air)*P.vol*(E.shift>0?.35:1);
+  E.shift=Math.max(0,E.shift-dt);const eg=on*lerp(1,.5,air)*P.vol*(E.shift>0?.35:1);
   G.drive.gain.setTargetAtTime(.5+1.7*load,t,.03);G.lpE.frequency.setTargetAtTime(220+1700*load*(.35+.65*frac)+700*frac,t,.03);
   G.gE.gain.setTargetAtTime(eg*(.2+.5*load)*(.55+.45*frac)*.42,t,.03);
   G.bpI.frequency.setTargetAtTime((P.f2*.55+P.f2*.75*frac)*K.f,t,.03);G.gI.gain.setTargetAtTime(eg*load*load*(.3+.7*frac)*.7*K.gain*(P.rasp||1),t,.03);
@@ -6665,15 +6666,18 @@ function engUpdate(t,dt,I){const G=eng,P=E.prof,K=E.kit;if(!G||!P)return;const o
   if(E.pops>0){E.pops-=dt;if(on&&((t*977)%1)<dt*13)sfxPop(t,.05+.07*P.pops*((t*331)%1));}
   G.oscS.frequency.setTargetAtTime(E.rpm/60*13,t,.03);G.bpS.frequency.setTargetAtTime(700+1600*frac,t,.05);G.gS.gain.setTargetAtTime(K.sc?eg*(.3+.7*load)*(.25+.75*frac)*.22:0,t,.04);
   /* thrusters and the air */
-  const jet=K.jet||1;G.lpJ.frequency.setTargetAtTime(420+2400*k+1500*E.bst,t,.05);G.gJ.gain.setTargetAtTime(air*(.022+.045*k+.045*E.bst)*jet,t,.06);
+  const jet=K.jet||1;G.lpJ.frequency.setTargetAtTime(420+2400*k+1500*E.bst,t,.05);G.gJ.gain.setTargetAtTime(air*(.026+.085*k+.05*E.bst)*jet,t,.06);
   G.bpR.frequency.setTargetAtTime(160+260*k,t,.06);G.gR.gain.setTargetAtTime(air*(.038+.038*k+.07*E.bst)*jet+on*(1-air)*E.bst*.05,t,.06);
   const wf=(780+1700*k)*(1+.18*E.bst)*(K.howl&&air<.5?.5+.6*frac:1);G.oscW.frequency.setTargetAtTime(wf,t,.06);G.oscW2.frequency.setTargetAtTime(wf*2.01,t,.06);G.bpW.frequency.setTargetAtTime(wf*1.5,t,.06);
-  G.gW.gain.setTargetAtTime(air*(.007+.011*k)+(K.howl?on*(1-air)*(.2+.8*load)*(.3+.7*frac)*.045:0),t,.06);
+  G.gW.gain.setTargetAtTime(air*(.008+.024*k)+(K.howl?on*(1-air)*(.2+.8*load)*(.3+.7*frac)*.045:0),t,.06);
   G.oscSub.frequency.setTargetAtTime(48+18*k,t,.08);G.gSub.gain.setTargetAtTime(air*.05+on*E.bst*.04,t,.08);
-  G.bpWd.frequency.setTargetAtTime(500+1900*k,t,.08);G.gWd.gain.setTargetAtTime(on*Math.pow(k,1.4)*.055*(I.a>.5?1:.7)+on*clamp(I.v/80,0,1)*.01,t,.08);
+  G.bpWd.frequency.setTargetAtTime(500+1900*k,t,.08);G.gWd.gain.setTargetAtTime(on*Math.pow(k,1.4)*.09*(I.a>.5?1:.7)+on*Math.pow(clamp(I.v/80,0,1.3),1.5)*.03,t,.08);      /* the wind: three times as much on the road at speed, more in the air */
   G.gRam.gain.setTargetAtTime(K.ram?on*clamp(I.v/75,0,1.6)*.075*(.5+.5*load):0,t,.08);
-  G.gRoll.gain.setTargetAtTime(on*(1-air)*clamp(I.v/70,0,1.3)*.05,t,.08);G.gHiss.gain.setTargetAtTime(on*(1-air)*E.bst*.03,t,.05);
-  G.sg.gain.setTargetAtTime((I.skid||0)*.055,t,.06);G.sf.frequency.setTargetAtTime(780+I.v*7+(I.beta||0)*300,t,.08);G.sf2.frequency.setTargetAtTime(1180+I.v*9+(I.beta||0)*420,t,.08);
+  G.gRoll.gain.setTargetAtTime(on*(1-air)*clamp(I.v/70,0,1.3)*.065,t,.08);G.gHiss.gain.setTargetAtTime(on*(1-air)*E.bst*.03,t,.05);
+  /* 2026-12-07, the players: "no drifting sounds". There was one, at a level (.055) that nobody could hear under the engine. It is three and a half times that now,
+     comes in faster than it dies away, and wavers a little the way a tyre does, so a slide can be heard start to finish. */
+  {const sk=(I.skid||0),w=1+.12*Math.sin(t*23)+.07*Math.sin(t*37.3);G.sg.gain.setTargetAtTime(Math.min(.24,sk*.19*w),t,sk>.05?.03:.09);}
+  G.sf.frequency.setTargetAtTime(780+I.v*7+(I.beta||0)*300,t,.08);G.sf2.frequency.setTargetAtTime(1180+I.v*9+(I.beta||0)*420,t,.08);
   if(on&&I.bst&&!E.wasBst){sndNoise(t,.55,'bandpass',260,2600,.7,.16,SND.bus,.12);sndTone(t,90,240,.4,'sawtooth',.05,SND.bus,.1);}E.wasBst=!!(on&&I.bst);}
 function engineSound(v,a,on){if(!eng)return;const t=ac.currentTime,p=player,sp=p.spec;SND.master.gain.setTargetAtTime(muted?0:RACE_LVL*sfxK(),t,.03);if(E.car!==sp.id||(on&&E.tier!==intakeTier(sp)))setEngine(sp);
   /* inside a megastructure (road tunnel, tower base, arcology) the sound comes back off the walls; the replay's slow motion closes the top of the whole mix */
@@ -6843,12 +6847,15 @@ const LOBBY=(function(){
     f.addEventListener('load',()=>{for(const e of ['ready','play','pause','finish'])scSend('addEventListener',e);});box.appendChild(f);SC.fr=f;{const a=document.createElement('a');a.href='https://soundcloud.com/3xod1a/exodia-celestia';a.target='_blank';a.rel='noopener';a.textContent='Celestia by Exodia';box.appendChild(a);}      /* the one-line player shows no title: name the song and the artist beside it, linked to the track */
     window.addEventListener('message',e=>{if(e.origin!=='https://w.soundcloud.com'||!SC.fr||e.source!==SC.fr.contentWindow)return;let d=e.data;try{if(typeof d==='string')d=JSON.parse(d);}catch(x){return;}if(!d||!d.method)return;
       if(d.method==='ready'){SC.ready=true;for(const k of ['play','pause','finish'])scSend('addEventListener',k);if(optsOpen())optsPaint();}
-      else if(d.method==='play')SC.playing=true;
-      else if(d.method==='pause'){SC.playing=false;if(SC.was&&performance.now()-SC.sent>1500)SC.hold=true;}      /* paused on the player itself, not by the game: leave it paused until the next visit to the menus */
+      else if(d.method==='play'){SC.playing=true;SC.hold=false;}
+      else if(d.method==='pause'){SC.playing=false;if(SC.was&&performance.now()-SC.sent>1500)SC.hold=true;}      /* paused on the player itself, not by the game: it stays paused until it is started there again */
       else if(d.method==='finish'){SC.playing=false;scSend('seekTo',0);scSend('play');}});}
+  /* 2026-12-07, the players: "the music should be perpetual until turned off and adjustable". It no longer stops for a race: it plays on through the countdown, the
+     race, the pause and the results, until the Music slider is at 0, Sound is off, or it is paused on the player itself. The player's bar is only DRAWN in the menus
+     and on the pause sheet; during a race it is made invisible (not removed: a removed frame may stop playing). */
   function scTick(want,level){const box=$('scBox');if(want&&!SC.tried)scMake();if(!SC.fr)return;
-    const show=SC.ready&&want;if(box.hidden===show)box.hidden=!show;if(!SC.ready)return;const now=performance.now();
-    if(want&&!SC.was)SC.hold=false;SC.was=want;
+    const show=SC.ready&&want,seen=show&&(!!MENUS[state]||state==='pause');if(box.hidden===show)box.hidden=!show;if(box.classList.contains('tuck')===seen)box.classList.toggle('tuck',!seen);if(!SC.ready)return;const now=performance.now();
+    SC.was=want;
     const v=L.scVol();if(want&&v!==SC.vol){SC.vol=v;scSend('setVolume',v);}
     if(now-SC.ask<900)return;
     if(want&&!SC.playing&&!SC.hold){SC.ask=SC.sent=now;scSend('play');}else if(!want&&SC.playing){SC.ask=SC.sent=now;scSend('pause');}}
@@ -6865,12 +6872,12 @@ const LOBBY=(function(){
     async boot(){try{const r=await db('readonly',s=>s.get('lobby'));if(r&&r.data){enc=r.data;name=r.name||'your song';}}catch(e){}},
     async set(file){err='';try{const data=await file.arrayBuffer();stop();buf=null;off=0;enc=data;name=file.name.replace(/\.[a-z0-9]{2,5}$/i,'');try{await db('readwrite',s=>s.put({name,data},'lobby'));}catch(e){err='It will play now, but this browser would not keep it for next time.';}}catch(e){err='That file could not be read.';}},
     async clear(){stop();enc=null;buf=null;name='';off=0;err='';try{await db('readwrite',s=>s.delete('lobby'));}catch(e){}},
-    tick(){scTick(!enc&&!!ac&&!!MENUS[state]&&!muted&&L.level()>0,L.level());if(!enc||!ac)return;
+    tick(){scTick(!enc&&!!ac&&!muted&&L.level()>0,L.level());if(!enc||!ac)return;
       if(!buf){if(!busy){busy=true;ac.decodeAudioData(enc.slice(0)).then(b=>{buf=b;busy=false;if(optsOpen())optsPaint();},()=>{busy=false;enc=null;err='This browser cannot play that kind of file. Try an MP3, M4A, WAV or FLAC.';name='';if(optsOpen())optsPaint();});}return;}
-      const now=ac.currentTime,want=MENUS[state]&&!muted?L.level():0;
+      const now=ac.currentTime,want=!muted?L.level():0;
       if(want>0&&!src&&ac.state==='running'){src=ac.createBufferSource();src.buffer=buf;src.loop=true;gain=ac.createGain();gain.gain.value=0;src.connect(gain);gain.connect(ac.destination);src.start(0,off%buf.duration);at=now-off;quiet=0;}
       if(!src)return;gain.gain.setTargetAtTime(want,now,want>0?.5:.22);
-      if(want>0)quiet=0;else if((quiet+=REAL_DT||.016)>1.5){off=(now-at)%buf.duration;stop();}}};      /* silent for a while (a race is on): stop, and remember the place */
+      if(want>0)quiet=0;else if((quiet+=REAL_DT||.016)>1.5){off=(now-at)%buf.duration;stop();}}};      /* turned right down or muted for a while: stop, and remember the place */
   return L;})();
 LOBBY.boot();
 /* ---------- state ---------- */
@@ -6998,7 +7005,7 @@ function bindsPaint(){const K=a=>'<kbd>'+actName(a)+'</kbd>',h=$('help');
 /* the settings sheet is waiting for a key for bindWait: this is that key (lower case). Escape leaves it as it was */
 function bindKey(k){const a=bindWait;if(!a)return;if(k==='escape'){bindWait=null;bindsPaint();return;}if(BIND_NO.includes(k)){blip(140,.15,'sawtooth',.08);return;}bindWait=null;bindSet(a,k);blip(660,.08,'triangle',.08);bindsPaint();}
 const optsOpen=()=>{const e=$('opts');return !!e&&!e.hidden;};
-function optsPaint(){if($('lobbyNote')){$('lobbyNote').textContent=LOBBY.error()||(LOBBY.has()?'Playing in the menus: '+LOBBY.name()+' (your own file).':LOBBY.sc().ready?'Playing in the menus: Celestia by Exodia, streamed from SoundCloud. Or use a song file of your own.':'Celestia by Exodia plays in the menus from SoundCloud where the page is allowed to load it. Or use a song file of your own.');$('lobbyPick').textContent=LOBBY.has()?'Choose another':'Choose a song';$('lobbyDrop').hidden=!LOBBY.has();}
+function optsPaint(){if($('lobbyNote')){$('lobbyNote').textContent=LOBBY.error()||(LOBBY.has()?'Playing: '+LOBBY.name()+' (your own file). It plays on through races until you turn it down to 0.':LOBBY.sc().ready?'Playing: Celestia by Exodia, streamed from SoundCloud, through menus and races until you turn it down to 0. Or use a song file of your own.':'Celestia by Exodia plays from SoundCloud where the page is allowed to load it. Or use a song file of your own.');$('lobbyPick').textContent=LOBBY.has()?'Choose another':'Choose a song';$('lobbyDrop').hidden=!LOBBY.has();}
   {const mv=Math.round(LOBBY.vol()*100),sv=Math.round(sfxK()*100);if($('musicVol')){if(+$('musicVol').value!==mv)$('musicVol').value=mv;$('musicVolN').textContent=mv?mv+'%':'Off';}if($('sfxVol')){if(+$('sfxVol').value!==sv)$('sfxVol').value=sv;$('sfxVolN').textContent=sv+'%';}}
   if($('optPad'))$('optPad').textContent=PAD.id?'Connected'+(PAD.ps?' (PlayStation layout)':'')+'. '+padSay()+'. In the menus: D-pad to move, '+padBtnName(0)+' to choose, '+padBtnName(1)+' to go back.':PAD.blocked?'This page is not allowed to read controllers here. Open the game at its own address instead.':'Plug in an Xbox or PlayStation controller (USB or Bluetooth) and press any button on it.';
   const cur={unit:isMph()?'mph':'kmh',ghost:ghostMode(),cam:String(camMode),sound:muted?'off':'on',gfx:save.gfx&&GFX[save.gfx]?save.gfx:gfxTier()};
