@@ -205,7 +205,7 @@ button.cell.locked:hover .pic{filter:none}
 .still *{animation:none!important}
 @keyframes cellIn{from{opacity:0;transform:translateY(9px)}}
 /* wheels (same sizes as parts) */
-.cells.wheel,.cells.wing,.cells.front,.cells.side,.cells.roof,.cells.glow,.cells.flame{grid-template-columns:repeat(auto-fill,minmax(7.4rem,1fr))}.cell .pic.addon{width:100%;max-width:7rem;height:auto}.kitGap{height:1.1rem}
+.cells.wheel,.cells.wing,.cells.front,.cells.side,.cells.roof,.cells.bump,.cells.rear,.cells.glow,.cells.flame,.cells.smoke{grid-template-columns:repeat(auto-fill,minmax(7.4rem,1fr))}.cell .pic.addon{width:100%;max-width:7rem;height:auto}.kitGap{height:1.1rem}
 #shopDetail .pic.addon{width:4.6rem;height:auto;flex:none}.lastDrop .pic.addon{width:4.4rem;height:auto;flex:none}#rvIcon.addon{width:10rem;height:auto}.rvMini img.addon{aspect-ratio:auto;width:92%}.cell .pic.wheel{width:4.6rem;height:4.6rem}
 #shopDetail .pic.wheel{width:3.3rem;height:3.3rem;flex:none}.kit .pic.wheel{width:1.9rem;height:1.9rem}.lastDrop .pic.wheel{width:3rem;height:3rem;flex:none}#rvIcon.wheel{width:7rem;height:7rem}
 /* workshop */
@@ -802,7 +802,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 11:36 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 11:40 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -3721,9 +3721,9 @@ for(let i=0;i<SMK;i++)smoke.push({life:0,vx:0,vy:0,vz:0});
 const smGeo=new THREE.BufferGeometry();smGeo.setAttribute('position',new THREE.BufferAttribute(smPos,3));smGeo.setAttribute('color',new THREE.BufferAttribute(smCol,4));
 const smTex=canvasTex(64,64,(g,w,h)=>{const gr=g.createRadialGradient(32,32,2,32,32,32);gr.addColorStop(0,'rgba(255,255,255,.9)');gr.addColorStop(.5,'rgba(255,255,255,.35)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);});
 const smokePts=new THREE.Points(smGeo,new THREE.PointsMaterial({map:smTex,size:6.5,sizeAttenuation:true,transparent:true,vertexColors:true,depthWrite:false}));smokePts.frustumCulled=false;scene.add(smokePts);
-function puff(pos,vx,vy,vz){const i=smI=(smI+1)%SMK,q=smoke[i];q.life=1;q.vx=vx;q.vy=vy;q.vz=vz;smPos[i*3]=pos.x;smPos[i*3+1]=pos.y;smPos[i*3+2]=pos.z;}
+function puff(pos,vx,vy,vz,col){const i=smI=(smI+1)%SMK,q=smoke[i];q.life=1;q.vx=vx;q.vy=vy;q.vz=vz;if(col){q.r=col[0];q.g=col[1];q.b=col[2];q.k=col[3];}else{q.r=.8;q.g=.78;q.b=.8;q.k=1;}      /* col = a smoke item's colour (Kit.smokeAt), else the plain grey */smPos[i*3]=pos.x;smPos[i*3+1]=pos.y;smPos[i*3+2]=pos.z;}
 function stepSmoke(dt){for(let i=0;i<SMK;i++){const q=smoke[i];if(q.life<=0){smCol[i*4+3]=0;continue;}q.life-=dt*.75;smPos[i*3]+=q.vx*dt;smPos[i*3+1]+=q.vy*dt;smPos[i*3+2]+=q.vz*dt;q.vx*=.96;q.vz*=.96;
-    smCol[i*4]=.8;smCol[i*4+1]=.78;smCol[i*4+2]=.8;smCol[i*4+3]=Math.max(0,q.life)*.24;}
+    smCol[i*4]=q.r;smCol[i*4+1]=q.g;smCol[i*4+2]=q.b;smCol[i*4+3]=Math.max(0,q.life)*.24*(q.k||1);}
   smGeo.attributes.position.needsUpdate=true;smGeo.attributes.color.needsUpdate=true;}
 
 /* ---------- decal kit (v2, 2026-12-02) ----------
@@ -5396,7 +5396,11 @@ function wheelAuto(sp){const hex=n=>'#'+(n|0).toString(16).padStart(6,'0'),tone=
    Nothing here changes how the car drives.
    The parts are built from boxes and aerofoils and bolted on where the MODEL says: Kit measures each car once (its box, and rays shot at the body to find the boot lid,
    the roof, the sill and the underside of the nose), so one wing fits seventeen cars. They hang on the body group, so they lean with it in a corner. */
-const KIT_TYPES=['wing','front','side','roof','glow','flame'];
+/* 2026-12-06 late, the player: "for cosmetics add bumpers, and add way more body parts and effects". Three more kinds: bump = something bolted over the FRONT
+   bumper (a cover standing proud of it, or a tube bar, with or without lamps), rear = the same for the back (an apron, a diffuser's fins, a cover, a bar),
+   smoke = the colour of the tyre smoke. And about twice as many of everything else. The car's own bumpers are part of each model and cannot be taken off or
+   swapped, so a "bumper" here is always something added over the one that is there. */
+const KIT_TYPES=['wing','front','side','roof','bump','rear','glow','flame','smoke'];
 const KIT_ITEMS=[
   ['w_lip','Lip Spoiler',0,'wing','A small lip on the edge of the boot, in the car\'s colour',{kind:'lip'}],
   ['w_duck','Ducktail',0,'wing','A kicked-up tail in the car\'s colour',{kind:'duck'}],
@@ -5456,12 +5460,84 @@ const KIT_ITEMS=[
   ['x_gold','Gold Rush',3,'flame','A wide gold flame with a bright core',{c:['#ffc531'],len:1.15,wid:1.3,core:1}],
   ['x_dragon','Dragon Breath',4,'flame','Long, wide and crimson, and it surges',{c:['#ff2a3c','#ffb03a'],len:1.6,wid:1.4,core:1,fx:'surge'}],
   ['x_prism','Prism Jet',5,'flame','A long flame that runs through every colour',{c:['#5dffd0'],len:1.5,wid:1.1,core:1,fx:'hue'}]
+  ,['w_ducc','Carbon Ducktail',1,'wing','A kicked-up tail in bare carbon',{kind:'duck',mat:'carbon'}],
+  ['w_low','Low Blade',0,'wing','A short carbon blade barely above the boot',{h:.06,chord:.16,span:.8}],
+  ['w_pgt','Painted GT Wing',2,'wing','A tall wing with end plates, in the car\'s colour',{h:.2,chord:.24,span:.95,plates:1,mat:'paint'}],
+  ['w_mono','Monoplane',2,'wing','One broad blade, no end plates',{h:.18,chord:.31,span:.9}],
+  ['w_tide','Tide Wing',3,'wing','A tall wing edged in aqua light',{h:.22,chord:.25,span:.97,plates:1,glow:'#3fe9ff'}],
+  ['w_gilt','Gilt Wing',3,'wing','A swan-neck wing edged in gold light',{h:.24,chord:.26,span:1,plates:1,swan:1,glow:'#ffc531'}],
+  ['w_time','Time Attack Wing',4,'wing','Two wide blades between deep end plates, as high as the roof allows',{h:.3,chord:.3,span:1,plates:2,dual:1}],
+  ['w_orchid','Orchid Wing',4,'wing','Swan necks and a violet edge',{h:.25,chord:.26,span:1,plates:1,swan:1,glow:'#a45bff'}],
+  ['f_deep','Deep Chin',0,'front','A deeper carbon lip under the bumper',{d:.05}],
+  ['f_pwide','Painted Splitter',1,'front','A splitter in the car\'s colour, on two rods',{d:.09,rods:1,mat:'paint'}],
+  ['f_duo','Splitter and Canards',2,'front','A splitter with one dive plane each side',{d:.07,rods:1,canards:1}],
+  ['f_gilt','Gilt Blade',3,'front','A splitter with a gold leading edge',{d:.085,rods:1,glow:'#ffc531'}],
+  ['f_orchid','Orchid Blade',4,'front','A deep splitter with a violet edge and two dive planes',{d:.1,rods:1,canards:2,glow:'#a45bff'}],
+  ['f_strato','Stratos Blade',5,'front','The deepest splitter, three dive planes, a mint edge',{d:.11,rods:1,canards:3,glow:'#5dffd0'}],
+  ['s_pwing','Painted Winged Skirts',1,'side','Skirts in the car\'s colour that kick up ahead of the rear wheel',{fin:1,mat:'paint'}],
+  ['s_pblade','Painted Blades',2,'side','Flat blades along the sills, in the car\'s colour',{blade:1,mat:'paint'}],
+  ['s_lime','Lime Sills',3,'side','Skirts with a line of lime light along them',{glow:'#9dff3a'}],
+  ['s_rose','Rose Blades',3,'side','Bladed skirts with a line of pink light',{blade:1,glow:'#ff4fa3'}],
+  ['s_ice','Ice Sills',4,'side','Winged skirts lit white from below',{fin:1,glow:'#dff4ff'}],
+  ['s_strato','Stratos Sills',5,'side','Bladed, winged and lit mint',{blade:1,fin:1,glow:'#5dffd0'}],
+  ['r_cshark','Carbon Shark Fin',0,'roof','One fin on the roof, in bare carbon',{kind:'shark',mat:'carbon'}],
+  ['r_aerial','Twin Aerials',0,'roof','Two whip aerials at the back of the roof',{kind:'aerial'}],
+  ['r_rack','Roof Rack',1,'roof','A flat steel rack on two bars',{kind:'rack'}],
+  ['r_pods','Lamp Pods',2,'roof','A pair of lamps at the front of the roof, lit',{kind:'pods'}],
+  ['r_bar7','Night Stage Bar',3,'roof','Seven lamps across the roof, lit',{kind:'bar',n:7}],
+  ['r_cwing','Tall Roof Wing',4,'roof','A carbon wing standing high over the rear window',{kind:'wing',tall:1}],
+  ['b_lip','Bumper Lip',0,'bump','A carbon band along the bottom of the front bumper',{kind:'cover',h:.07,t:.012}],
+  ['b_paint','Aero Bumper',1,'bump','A second skin over the lower bumper, in the car\'s colour',{kind:'cover',h:.17,t:.02,mat:'paint'}],
+  ['b_carbon','Carbon Bumper',1,'bump','A carbon skin over the lower bumper',{kind:'cover',h:.17,t:.02}],
+  ['b_bar','Nudge Bar',1,'bump','A steel tube across the nose',{kind:'bar',h:.16}],
+  ['b_vent','Vented Bumper',2,'bump','A carbon bumper skin with two dark intakes',{kind:'cover',h:.19,t:.024,slots:1}],
+  ['b_bull','Bull Bar',2,'bump','A tall steel bar with uprights',{kind:'bar',h:.25,posts:1}],
+  ['b_rally','Rally Bar',3,'bump','A bar across the nose carrying four lit lamps',{kind:'bar',h:.2,posts:1,lamps:4}],
+  ['b_ember','Ember Bumper',4,'bump','A vented bumper skin with a red-hot upper edge',{kind:'cover',h:.19,t:.024,slots:1,glow:'#ff4d5e'}],
+  ['b_strato','Stratos Bumper',5,'bump','A deep vented carbon bumper edged in mint light',{kind:'cover',h:.22,t:.028,slots:1,glow:'#5dffd0'}],
+  ['t_lip','Rear Lip',0,'rear','A thin carbon lip under the rear bumper',{kind:'apron',d:.03}],
+  ['t_paint','Painted Apron',0,'rear','A lip under the rear bumper, in the car\'s colour',{kind:'apron',d:.04,mat:'paint'}],
+  ['t_diff','Diffuser',1,'rear','Four carbon fins under the tail',{kind:'diff',fins:4}],
+  ['t_bar','Rear Bar',1,'rear','A steel tube across the tail',{kind:'bar',h:.16}],
+  ['t_cover','Carbon Rear Bumper',2,'rear','A carbon skin over the lower rear bumper',{kind:'cover',h:.16,t:.02}],
+  ['t_race','Race Diffuser',3,'rear','Seven deep fins and a floor plate',{kind:'diff',fins:7,deep:1}],
+  ['t_tide','Tide Diffuser',3,'rear','Five fins with an aqua light bar above them',{kind:'diff',fins:5,glow:'#3fe9ff'}],
+  ['t_ember','Ember Diffuser',4,'rear','Seven deep fins lit red',{kind:'diff',fins:7,deep:1,glow:'#ff4d5e'}],
+  ['t_strato','Stratos Diffuser',5,'rear','Nine deep fins lit mint',{kind:'diff',fins:9,deep:1,glow:'#5dffd0'}],
+  ['g_red','Red Underglow',0,'glow','Red light under the car',{c:['#ff2a3c']}],
+  ['g_blue','Blue Underglow',0,'glow','Blue light under the car',{c:['#3f6bff']}],
+  ['g_gold','Gold Underglow',1,'glow','Gold light under the car',{c:['#ffc531']}],
+  ['g_mint','Mint Underglow',1,'glow','Mint light under the car',{c:['#5dffd0']}],
+  ['g_breath','Slow Breath',2,'glow','White light that swells and fades',{c:['#dff4ff'],fx:'breathe'}],
+  ['g_sunset','Sunset Fade',2,'glow','Orange to pink to violet and back',{c:['#ff7a3c','#ff4fa3','#a45bff'],fx:'fade'}],
+  ['g_patrol','Patrol',3,'glow','Red, then blue, then red',{c:['#ff2a3c','#2a5bff'],fx:'swap'}],
+  ['g_ocean','Deep Sea',3,'glow','Blue, aqua and mint, drifting slowly',{c:['#1f6bff','#3fe9ff','#5dffd0'],fx:'drift'}],
+  ['g_storm','Storm',4,'glow','Cold light that flickers like far-off lightning',{c:['#6f8bff','#dff4ff'],fx:'flicker'}],
+  ['g_nova','Nova',5,'glow','Gold, pink, aqua and white, drifting',{c:['#ffe14a','#ff4fa3','#6ff3ff','#ffffff'],fx:'drift'}],
+  ['x_white','White Heat',0,'flame','A plain white flame',{c:['#eef4ff'],len:1,wid:1}],
+  ['x_red','Red Line',0,'flame','A red flame',{c:['#ff2a3c'],len:1,wid:1}],
+  ['x_aqua','Aqua Jet',1,'flame','An aqua flame',{c:['#3fe9ff'],len:1.1,wid:.95}],
+  ['x_stab','Short Stab',1,'flame','Short, fat and amber',{c:['#ffab2e'],len:.7,wid:1.45}],
+  ['x_ice','Ice Lance',2,'flame','Very long, very thin, pale blue with a white core',{c:['#9fd0ff'],len:1.75,wid:.7,core:1}],
+  ['x_sun','Solar Flare',3,'flame','Wide and orange, and it surges',{c:['#ffb03a','#ff5a1e'],len:1.25,wid:1.45,core:1,fx:'surge'}],
+  ['x_phantom','Phantom',4,'flame','Violet with a white core that beats fast',{c:['#a45bff'],len:1.5,wid:1.1,core:1,fx:'beat'}],
+  ['x_nova','Nova Jet',5,'flame','The longest and widest, through every colour',{c:['#ffe14a'],len:1.8,wid:1.35,core:1,fx:'hue'}],
+  ['k_pink','Pink Smoke',0,'smoke','Pink tyre smoke',{c:['#ff5fae']}],
+  ['k_blue','Blue Smoke',0,'smoke','Blue tyre smoke',{c:['#4f8dff']}],
+  ['k_black','Black Smoke',1,'smoke','Thick dark tyre smoke',{c:['#16161c'],dense:1}],
+  ['k_aqua','Aqua Smoke',1,'smoke','Aqua tyre smoke',{c:['#3fe9ff']}],
+  ['k_violet','Violet Smoke',2,'smoke','Violet tyre smoke',{c:['#a45bff']}],
+  ['k_lime','Lime Smoke',2,'smoke','Lime tyre smoke',{c:['#9dff3a']}],
+  ['k_gold','Gold Dust',3,'smoke','Gold tyre smoke',{c:['#ffc531']}],
+  ['k_crimson','Crimson Smoke',3,'smoke','Deep red tyre smoke',{c:['#ff2a3c'],dense:1}],
+  ['k_miami','Miami Smoke',4,'smoke','Pink from one rear tyre, aqua from the other',{c:['#ff5fae','#3fe9ff'],fx:'split'}],
+  ['k_prism','Prism Smoke',5,'smoke','Tyre smoke that runs through every colour',{c:['#ff3b3b'],fx:'hue'}]
 ].map(a=>{const r=a[2],k=a[5],T=a[3],p=(b,s)=>+(b+s*r).toFixed(3);
   /* 2026-12-06, the player: "since I start getting body parts ... I want them to have some impact on car speed, or car stats". What a body part does, by where it goes
      and how rare it is (fx = share added to that stat while the part is worn; tuned() in 11b-cosmetics.js adds it): a wing presses the tail down (road grip, handling),
      a splitter the nose (road speed, grip), skirts seal the floor (handling, road speed), and on the roof a scoop feeds the boost, fins steady the car in the air,
      lamps reach the rings and a box carries fuel. Underglow and flames stay for show. */
-  const fx=T==='wing'?{grip:p(.012,.008),hand:p(.008,.005)}:T==='front'?{road:p(.01,.006),grip:p(.006,.004)}:T==='side'?{hand:p(.008,.005),road:p(.004,.003)}:
+  const fx=T==='wing'?{grip:p(.012,.008),hand:p(.008,.005)}:T==='front'?{road:p(.01,.006),grip:p(.006,.004)}:T==='side'?{hand:p(.008,.005),road:p(.004,.003)}:T==='bump'?{hand:p(.006,.004),tank:p(.008,.005)}:T==='rear'?{top:p(.008,.005),road:p(.006,.004)}:
     T==='roof'?(k.kind==='scoop'?{intake:p(.015,.008)}:k.kind==='bar'?{mag:p(.02,.01)}:k.kind==='box'?{tank:p(.02,.01)}:k.kind==='wing'?{hand:p(.01,.005)}:{top:p(.008,.005)}):null;
   const W={grip:'road grip',hand:'handling',road:'road speed',top:'air speed',intake:'boost power',mag:'ring reach',tank:'fuel tank'};
   return {id:a[0],name:a[1],rar:r,type:T,blurb:a[4]+(fx?' · '+Object.keys(fx).map(q=>'+'+(fx[q]*100).toFixed(1).replace('.0','')+'% '+W[q]).join(', '):''),kit:k,fx};});
@@ -5576,6 +5652,13 @@ const Kit=(()=>{
     for(let x=-F.hw;x<=F.hw+.001;x+=.03){const z=at(x);if(z!=null&&z>lim)pts.push({x,z});}
     let a=0,b=pts.length-1;while(a<b&&Math.abs(pts[a].x+pts[b].x)>.02){if(-pts[a].x>pts[b].x)a++;else b--;}const P=pts.slice(a,b+1),zs=smooth(P.map(p=>p.z),2);P.forEach((p,i)=>p.z=zs[i]);
     return F.nose={pts:P,y0,zc};}
+  /* either end of the car low down, for the bumper pieces: dir +1 = the nose (the same outline the splitters use), -1 = the tail (its mirror: the rearmost point of
+     the body between the underside and a hand above it, from one rear corner to the other). pts run right to left, y0 = the underside there, zc = the middle. */
+  function end(F,dir){if(dir>0)return nose(F);if(F.tailLow)return F.tailLow;const S=F.S,zm=F.bb.min.z;let y0=1e9;for(let x=-.3;x<=.3;x+=.04)for(let z=zm;z<=zm+.4;z+=.04){const y=S.bot(x,z);if(y!=null&&y<y0)y0=y;}if(y0>1e8)y0=F.bb.min.y+.05;
+    const at=x=>{let z=null;for(let y=y0+.01;y<=y0+.17;y+=.02){const q=S.rear(x,y);if(q!=null&&(z==null||q<z))z=q;}return z;},zc=at(0)||zm,lim=Math.min(zc+.5,F.axR-F.wr*.75),pts=[];
+    for(let x=-F.hw;x<=F.hw+.001;x+=.03){const z=at(x);if(z!=null&&z<lim)pts.push({x,z});}
+    let a=0,b=pts.length-1;while(a<b&&Math.abs(pts[a].x+pts[b].x)>.02){if(-pts[a].x>pts[b].x)a++;else b--;}const P=pts.slice(a,b+1),zs=smooth(P.map(p=>p.z),2);P.forEach((p,i)=>p.z=zs[i]);
+    return F.tailLow={pts:P,y0,zc};}
   /* a smooth curve through noisy points: v as a quadratic in t, fitted twice, the second time without the points that stood off the first */
   function fit2(ts,vs){const solve=(T,Vv)=>{let s0=0,s1=0,s2=0,s3=0,s4=0,b0=0,b1=0,b2=0;for(let i=0;i<T.length;i++){const t=T[i],v=Vv[i],t2=t*t;s0++;s1+=t;s2+=t2;s3+=t2*t;s4+=t2*t2;b0+=v;b1+=v*t;b2+=v*t2;}
       const d=s0*(s2*s4-s3*s3)-s1*(s1*s4-s3*s2)+s2*(s1*s3-s2*s2);if(Math.abs(d)<1e-12)return [b0/Math.max(1,s0),0,0];
@@ -5619,6 +5702,26 @@ const Kit=(()=>{
         for(let q=0;q<(k.canards||0);q++){const yc=y0+.13+q*.115,ze=F.axF+F.wr+.05,Lc=.24-q*.04,secs=[];      /* each ends just ahead of the wheel arch */
           for(let i=0;i<=10;i++){const u=i/10,z=ze+Lc*(1-u),yk=yc+.07*Math.pow(u,1.3),x=S.side(z,yk);if(x==null||x<F.hw*.45)continue;const w=.01+.075*Math.pow(u,.75),dy=.02*u;secs.push([[x-.03,yk,z],[x+w,yk+dy,z],[x+w,yk+dy+.007,z],[x-.03,yk+.007,z]]);}
           if(secs.length>5)both(carbon,loft(secs));}}}
+    /* ---- bumpers, front (sel.bump, dir +1) and rear (sel.rear, dir -1). E = the outline of that end of the car low down, seen from above (end()), and how far
+       out the body stands at any height there. A cover is a skin standing t proud of the bumper from its bottom edge up to h; a bar is a tube across the end at
+       height h, a hand out from the body; an apron is the rear's chin lip; a diffuser is a row of fins under the tail. ---- */
+    for(const dir of [1,-1]){const it=dir>0?sel.bump:sel.rear;if(!it)continue;const k=it.kit,E=end(F,dir),P=E.pts,n=P.length,y0=E.y0;if(n<5)continue;const xe=P[n-1].x,wm=k.mat==='paint'?paint:carbon,
+        zAt=(x,y)=>{const q=dir>0?S.front(x,y):S.rear(x,y);return q==null?null:q;},out=(p,y,t)=>{const q=zAt(p.x,y),bk=q==null?1:dir*(p.z-q);return (bk>-.03&&bk<.13?q:p.z-dir*.06)+dir*t;};
+      if(k.kind==='cover'){/* a band from the bottom edge of the bumper up to h. Its top edge is where the body is at that height, but taken smoothly across the car
+           and never more than a hand behind the bottom edge: read point by point, grilles and lamp recesses made the first version a row of spikes. */
+        const h=k.h,t=k.t,zt=smooth(P.map(p=>{const q=zAt(p.x,y0+h),bk=q==null?1:dir*(p.z-q);return bk>-.03&&bk<.13?q:p.z-dir*.09;}),4),face=(i,u,tt)=>lerp(P[i].z,zt[i],u)+dir*tt;
+        put(wm,loft(P.map((p,i)=>{const tt=t*(.2+.8*ss(0,.1,xe-Math.abs(p.x)));return [[p.x,y0-.004,face(i,0,tt)],[p.x,y0+h*.5,face(i,.5,tt)],[p.x,y0+h,face(i,1,tt*.5)],[p.x,y0+h,face(i,1,0)-dir*.012],[p.x,y0-.004,p.z-dir*.03]];})));
+        if(k.slots)for(const sg of [-1,1]){const sl=[];P.forEach((p,i)=>{const ax=sg*p.x;if(ax>xe*.22&&ax<xe*.8){const tt=t+.004;sl.push([[p.x,y0+h*.3,face(i,.3,tt)],[p.x,y0+h*.68,face(i,.68,tt)],[p.x,y0+h*.68,face(i,.68,tt-.007)],[p.x,y0+h*.3,face(i,.3,tt-.007)]]);}});if(sl.length>2)put(dark,loft(sl));}
+        if(k.glow){const gl=[];P.forEach((p,i)=>{if(Math.abs(p.x)<xe-.07){const z=face(i,1,t*.5)+dir*.002;gl.push([[p.x,y0+h+.004,z],[p.x,y0+h+.004,z-dir*.01],[p.x,y0+h-.006,z-dir*.01],[p.x,y0+h-.006,z]]);}});if(gl.length>2)put(glowMat(k.glow),loft(gl));}}
+      else if(k.kind==='bar'){const yb=y0+k.h,st=.06,Q=P.filter(p=>Math.abs(p.x)<xe*.86).map(p=>[p.x,yb,out(p,yb,st)]),zs=smooth(Q.map(q=>q[2]),5);Q.forEach((q,i)=>q[2]=zs[i]);
+        for(let i=0;i<Q.length-1;i++)put(metal,rod(Q[i],Q[i+1],.016));
+        for(const sg of [-1,1]){const q=sg<0?Q[0]:Q[Q.length-1],pn=sg<0?P[0]:P[n-1];put(metal,rod(q,[q[0]+sg*.02,yb-.02,out({x:q[0],z:pn.z},yb,0)-dir*.01],.016));      /* each end turns in to the body */
+          if(k.posts){const x=sg*xe*.4,qi=Q.reduce((a,b)=>Math.abs(b[0]-x)<Math.abs(a[0]-x)?b:a,Q[0]);put(metal,rod(qi,[qi[0],y0+.02,qi[2]-dir*.03],.014));}}
+        for(let q=0;q<(k.lamps||0);q++){const u=(q+.5)/k.lamps*2-1,x=u*xe*.6,qi=Q.reduce((a,b)=>Math.abs(b[0]-x)<Math.abs(a[0]-x)?b:a,Q[0]);put(dark,fix(new THREE.CylinderGeometry(.05,.055,.06,16).rotateX(Math.PI/2).translate(qi[0],yb+.066,qi[2])));put(lamp,fix(new THREE.CircleGeometry(.045,16).translate(qi[0],yb+.066,qi[2]+.031)));}}
+      else if(k.kind==='apron'){const t=.014,secs=P.map(p=>{const f=.15+.85*ss(0,.1,xe-Math.abs(p.x)),zl=p.z+dir*k.d*f;return [[p.x,y0+t-.004,zl],[p.x,y0+t,zl-dir*.012],[p.x,y0+t,p.z-dir*.16],[p.x,y0,p.z-dir*.16],[p.x,y0,zl]];});put(wm,loft(secs));}
+      else if(k.kind==='diff'){const nf=k.fins,dp=k.deep?.11:.075,Lf=k.deep?.4:.3,w=xe*.74;put(carbon,box(w*2+.04,.008,Lf,0,y0+.004,E.zc-dir*(Lf/2-.02)));      /* the floor the fins hang from */
+        for(let q=0;q<nf;q++){const x=nf>1?(q/(nf-1)*2-1)*w:0,pn=P.reduce((a,b)=>Math.abs(b.x-x)<Math.abs(a.x-x)?b:a,P[0]),z0=pn.z+dir*.035;put(carbon,slab([[z0,y0+.006],[z0,y0-dp*.55],[z0-dir*Lf*.35,y0-dp],[z0-dir*Lf,y0-dp*.25],[z0-dir*Lf,y0+.006]],.008,x));}
+        if(k.glow)put(glowMat(k.glow),box(w*1.7,.012,.01,0,y0+.03,E.zc+dir*.012));}}
     if(sel.side){const k=sel.side.kit,P=sill(F).pts,n=P.length;
       if(n>5){const z0=P[0].z,z1=P[n-1].z,secs=P.map(p=>{const e=ss(0,.1,Math.min(p.z-z0,z1-p.z)),o=.004+.014*e,bl=k.blade?.045*e:.008*e,up=k.fin?.085*ss(.32,.06,p.z-z0)*ss(0,.05,p.z-z0):0;
           return [[p.x-.02,p.y+.05+up,p.z],[p.x+o,p.y+.046+up,p.z],[p.x+o+.006,p.y+.004,p.z],[p.x+o+.006+bl,p.y-.012,p.z],[p.x+o+.006+bl,p.y-.022,p.z],[p.x-.03,p.y-.022,p.z]];});both(k.mat==='paint'?paint:carbon,loft(secs));
@@ -5627,7 +5730,7 @@ const Kit=(()=>{
       if(kd==='fins'){const z=F.roofB+Math.min(.08,span*.2),w=F.roofW(z);for(let q=-3;q<=3;q++){const x=q*w*.26,y=ty(x,z)-.003;put(carbon,slab([[z+.04,y],[z+.012,y+.014],[z-.03,y+.034],[z-.04,y+.03],[z-.04,y]],.005,x));}}
       else if(kd==='shark'||kd==='twin'){const z0=F.roofB+Math.min(.1,span*.25),L=.19,H=kd==='twin'?.062:.075,xs=kd==='twin'?[-F.roofW(z0)*.42,F.roofW(z0)*.42]:[0];
         for(const x0 of xs){const secs=[];for(let i=0;i<=10;i++){const u=i/10,z=z0-L*.45+L*u,h=H*(1-u)*Math.min(1,u*9+.25),th=.004+.011*Math.sin(Math.PI*Math.min(1,u*1.15)),y=ty(x0,z)-.004,zt=z-h*.5;
-            secs.push([[x0-th,y,z],[x0-th*.3,y+h,zt],[x0+th*.3,y+h,zt],[x0+th,y,z]]);}put(paint,loft(secs));}}
+            secs.push([[x0-th,y,z],[x0-th*.3,y+h,zt],[x0+th*.3,y+h,zt],[x0+th,y,z]]);}put(sel.roof.kit.mat==='carbon'?carbon:paint,loft(secs));}}
       else if(kd==='box'){/* a cargo box: a long rounded pod on two cross bars */
         const L=Math.min(.95,span*.9),zc=(F.roofF+F.roofB)/2,Wd=Math.min(.3,F.roofW(zc)*.62),H=.13,yb=ty(0,zc)+.07,secs=[],N=12;
         for(let i=0;i<=10;i++){const u=i/10,z=zc-L/2+L*u,e=Math.pow(Math.sin(Math.PI*clamp(u,.02,.98)),.38),w=Wd*e,h=H*e,sec=[];for(let q=0;q<N;q++){const a=q/N*Math.PI*2,cx=Math.cos(a),sy=Math.sin(a);sec.push([Math.sign(cx)*Math.pow(Math.abs(cx),.55)*w,yb+h/2+Math.sign(sy)*Math.pow(Math.abs(sy),.55)*h/2,z]);}secs.push(sec);}
@@ -5637,8 +5740,15 @@ const Kit=(()=>{
         for(let i=0;i<=8;i++){const u=i/8,z=zc-L/2+L*u,w=W*(.55+.45*ss(0,.7,u)),h=H*(.04+.96*ss(0,.85,u));secs.push(arc(z,w,h));}
         put(sm,loft(secs,false));const zm=zc+L/2;put(sm,loft([arc(zm,W,H),arc(zm+.006,W*.985,H*.97),arc(zm,W*.9,H*.82)],false));put(dark,loft([arc(zm-.035,W*.9,H*.82),arc(zm-.035,W*.9,H*.82)],true));put(dark,loft([arc(zm,W*.9,H*.82),arc(zm-.035,W*.9,H*.82)],false));}
       else if(kd==='bar'){const z=F.roofF-Math.min(.1,span*.15),w=F.roofW(z)*.78,yb=ty(0,z)+.05;put(carbon,box(w*2,.022,.05,0,yb,z));for(const sg of [-1,1]){const x=sg*w*.8,y=ty(x,z);put(carbon,box(.016,Math.max(.02,yb-y+.01),.04,x,(yb+y)/2-.005,z));}
-        for(let q=-2;q<=2;q++){const x=q*w*.4;put(dark,fix(new THREE.CylinderGeometry(.04,.044,.05,16).rotateX(Math.PI/2).translate(x,yb+.05,z)));put(lamp,fix(new THREE.CircleGeometry(.036,16).translate(x,yb+.05,z+.0255)));}}
-      else if(kd==='wing'){const z=F.roofB+.02,w=F.roofW(z)*.92,yb=ty(0,z)+.05,fl=foilLoop(.13,.1,.12);put(carbon,loft([-w,w].map(x=>fl.map(p=>[x,yb+p[1],z+p[0]])),true,true));
+        {const nl=sel.roof.kit.n||5,hn=(nl-1)/2,rl=nl>5?.03:.04;for(let q=0;q<nl;q++){const x=(q-hn)/hn*w*.8;put(dark,fix(new THREE.CylinderGeometry(rl,rl*1.1,.05,16).rotateX(Math.PI/2).translate(x,yb+.01+rl,z)));put(lamp,fix(new THREE.CircleGeometry(rl*.9,16).translate(x,yb+.01+rl,z+.0255)));}}}
+      else if(kd==='aerial'){const z=F.roofB+Math.min(.06,span*.15),w=F.roofW(z)*.7;for(const sg of [-1,1]){const x=sg*w,y=ty(x,z);put(dark,fix(new THREE.CylinderGeometry(.012,.016,.03,10).translate(x,y+.012,z)));put(metal,rod([x,y+.02,z],[x+sg*.02,y+.5,z-.22],.0025));}}
+      else if(kd==='rack'){/* a flat steel rack: two cross bars on four feet, a rim, and slats along it */
+        const L=Math.min(.8,span*.85),zc=(F.roofF+F.roofB)/2,w=Math.min(F.roofW(zc)*.86,.42),yb=ty(0,zc)+.06;
+        for(const z of [zc-L*.36,zc+L*.36]){put(metal,box(w*2+.04,.014,.03,0,yb-.012,z));for(const sg of [-1,1]){const x=sg*w,y=ty(x,z);put(metal,box(.02,Math.max(.02,yb-y),.03,x,(yb+y)/2-.012,z));}}
+        for(const sg of [-1,1])put(metal,rod([sg*w,yb+.02,zc-L/2],[sg*w,yb+.02,zc+L/2],.008));for(const z of [zc-L/2,zc+L/2])put(metal,rod([-w,yb+.02,z],[w,yb+.02,z],.008));
+        for(let q=-2;q<=2;q++)put(dark,box(.03,.006,L-.02,q*w*.4,yb+.001,zc));}
+      else if(kd==='pods'){const z=F.roofF-Math.min(.08,span*.12),w=F.roofW(z)*.55;for(const sg of [-1,1]){const x=sg*w,y=ty(x,z);put(dark,box(.02,.05,.02,x,y+.02,z));put(dark,fix(new THREE.CylinderGeometry(.055,.06,.07,18).rotateX(Math.PI/2).translate(x,y+.085,z)));put(lamp,fix(new THREE.CircleGeometry(.05,18).translate(x,y+.085,z+.0355)));}}
+      else if(kd==='wing'){const tl=sel.roof.kit.tall,z=F.roofB+.02,w=F.roofW(z)*.92,yb=ty(0,z)+(tl?.11:.05),fl=foilLoop(tl?.16:.13,.1,.12);put(carbon,loft([-w,w].map(x=>fl.map(p=>[x,yb+p[1],z+p[0]])),true,true));
         for(const sg of [-1,1]){const x=sg*w*.6,y=ty(x,z+.02);put(carbon,slab([[z-.03,y-.01],[z+.06,y-.01],[z+.04,yb],[z-.03,yb]],.008,x));}}}
     for(const [mat,list] of by){const ge=list.length>1?THREE.BufferGeometryUtils.mergeBufferGeometries(list):list[0];if(list.length>1)for(const q of list)q.dispose();const m=new THREE.Mesh(ge,mat);if(!mat.isMeshBasicMaterial)m.castShadow=true;out.add(m);}
     if(sel.glow){const mk=tex=>{const m=new THREE.MeshBasicMaterial({map:tex,color:0xffffff,transparent:true,opacity:1,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});m.userData.own=true;return m;};
@@ -5662,6 +5772,9 @@ const Kit=(()=>{
     if(fx==='hue'){tmpC.setHSL((t*.22+ph)%1,1,.55);return 1;}
     if(fx==='fade'||fx==='drift'){const sp=fx==='drift'?.11:.45,f=((t*sp+ph)%1)*c.length,i=Math.floor(f),u=f-i;tmpC.set(c[i%c.length]).lerp(tmpD.set(c[(i+1)%c.length]),u*u*(3-2*u));return 1;}
     tmpC.set(c[0]);
+    if(fx==='breathe')return .35+.65*(.5+.5*Math.sin(t*1.6));
+    if(fx==='swap'){const f=(t*.9+ph)%1,u=ss(.42,.58,f<.5?f*2:2-f*2);tmpC.lerp(tmpD.set(c[1]),u);return 1;}      /* one colour, then the other, crossing over quickly */
+    if(fx==='flicker'){const n=Math.sin(t*2.3)*Math.sin(t*5.9+1.1)*Math.sin(t*13.7+.4),k=Math.max(0,n*3.2-.5);tmpC.lerp(tmpD.set(c[1]),Math.min(1,k));return .5+.5*Math.min(1,k*1.4);}
     if(fx==='pulse'){const b=(t*1.25)%1;return .25+.75*Math.max(Math.exp(-b*9),.8*Math.exp(-Math.abs(b-.26)*14));}
     if(fx==='ember'){tmpC.lerp(tmpD.set(c[1]),.5+.5*Math.sin(t*3.1)*Math.sin(t*7.7));return .62+.2*Math.sin(t*13.3)+.18*Math.sin(t*5.1+1.3);}
     if(fx==='beat')return .7+.3*Math.sin(t*38);
@@ -5676,7 +5789,7 @@ const Kit=(()=>{
     if(U.kitG){U.kitG.parent.remove(U.kitG);U.kitG.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(o.material.userData.own)o.material.dispose();}});U.kitG=null;}
     U.kitFx=null;U.glowCol=null;live.delete(g);
     {const busy=!!sel.roof;if(!!U.roofBusy!==busy){U.roofBusy=busy;if(U.intake!=null&&U.intake>=0)Car.setIntake(g,U.intake);}}
-    if(sel.wing||sel.front||sel.side||sel.roof||sel.glow){let F=null;try{F=measure(g);}catch(e){console.error('Kit measure: '+(e&&e.stack||e));}
+    if(sel.wing||sel.front||sel.side||sel.roof||sel.bump||sel.rear||sel.glow){let F=null;try{F=measure(g);}catch(e){console.error('Kit measure: '+(e&&e.stack||e));}
       if(F){try{U.kitG=build(g,F,sel,U.kitPaint);U.body.add(U.kitG);}catch(e){console.error('Kit build: '+(e&&e.stack||e));}}}
     /* the flame: the car's own flame mesh in another colour and size, with a white core for the hotter ones */
     const fk=sel.flame?sel.flame.kit:null;
@@ -5692,13 +5805,16 @@ const Kit=(()=>{
     for(const g of live){const fx=g.userData.kitFx;if(!fx||!g.visible)continue;
       if(fx.glow){glowSet(fx.glow,colAt(fx.glow.kit,t,0),g.userData.air||0);g.userData.glowCol.copy(tmpC);}
       if(fx.flame&&fx.flame.fx){const b=colAt(fx.flame,t,.3);for(const f of g.userData.flames)f.material.color.copy(tmpC).convertSRGBToLinear().multiplyScalar(4*b);}}});
-  return {apply,measure,tailEdge,nose,sill};
+  /* the colour of a puff of tyre smoke for a car wearing this smoke item (kit), from the tyre on side sd (-1 / 1), at time t: [r,g,b,how thick] */
+  const smk=[0,0,0,1];function smokeAt(k,sd,t){if(!k)return null;if(k.fx==='hue')tmpC.setHSL((t*.35)%1,1,.6);else tmpC.set(k.fx==='split'&&sd>0?k.c[1]:k.c[0]);tmpC.convertSRGBToLinear();smk[0]=tmpC.r;smk[1]=tmpC.g;smk[2]=tmpC.b;smk[3]=k.dense?1.25:.8;return smk;}      /* coloured smoke is thinner than it first was: at 1.25 a drift threw up a wall of colour */
+  return {apply,measure,tailEdge,nose,sill,smokeAt};
 })();
 
 /* ---- pictures for the workshop: a small side view of a car with the part picked out, a glow under it, or a flame behind it ---- */
 function kitThumb(it){const key='kit:'+it.id;if(thumbCache[key])return thumbCache[key];const S=160,c=document.createElement('canvas');c.width=S;c.height=104;const g=c.getContext('2d'),k=it.kit,T=it.type,col=RARITY[it.rar].col;g.translate(0,-28);
   const car=()=>{g.beginPath();g.moveTo(14,104);g.lineTo(16,90);g.quadraticCurveTo(20,84,38,82);g.lineTo(58,66);g.quadraticCurveTo(64,62,76,62);g.lineTo(100,62);g.quadraticCurveTo(110,62,120,74);g.lineTo(140,82);g.quadraticCurveTo(148,84,148,94);g.lineTo(148,104);g.closePath();};
-  const hi=k.glow||(T==='glow'||T==='flame'?k.c[0]:col);
+  const hi=k.glow||(T==='glow'||T==='flame'||T==='smoke'?k.c[0]:col);
+  if(T==='smoke'){const cs=k.fx==='hue'?['#ff3b3b','#ffd23b','#3bff7a','#3bb7ff','#b03bff']:k.c;g.save();g.filter='blur(4px)';[[22,96,15],[6,88,13],[-8,80,12],[30,104,10],[12,100,12],[-2,92,11]].forEach((q,i)=>{g.globalAlpha=k.dense?.95:.75;g.fillStyle=cs[i%cs.length];g.beginPath();g.arc(q[0]+18,q[1],q[2],0,7);g.fill();});g.restore();}
   if(T==='glow'){const cs=k.fx==='hue'?['#ff3b3b','#ffd23b','#3bff7a','#3bb7ff','#b03bff']:k.c,gr=g.createLinearGradient(8,0,152,0);cs.forEach((q,i)=>gr.addColorStop(cs.length>1?i/(cs.length-1):0,q));if(cs.length===1)gr.addColorStop(1,cs[0]);
     g.save();g.filter='blur(9px)';g.fillStyle=gr;g.beginPath();g.ellipse(80,116,70,13,0,0,7);g.fill();g.restore();g.save();g.filter='blur(3px)';g.globalAlpha=.9;g.fillStyle=gr;g.beginPath();g.ellipse(80,114,62,5,0,0,7);g.fill();g.restore();}
   if(T==='flame'){const cs=k.fx==='hue'?['#ff3b3b','#ffd23b','#3bff7a','#3bb7ff']:k.c,L=60*k.len,W=15*k.wid,gr=g.createLinearGradient(16,0,16-L,0);gr.addColorStop(0,'#fff');gr.addColorStop(.25,cs[0]);gr.addColorStop(1,(cs[1]||cs[cs.length-1])+'00');
@@ -5713,12 +5829,20 @@ function kitThumb(it){const key='kit:'+it.id;if(thumbCache[key])return thumbCach
     else{const y=80-k.h*125;g.beginPath();g.moveTo(8,y+3);g.lineTo(42,y-3);g.stroke();if(k.dual){g.beginPath();g.moveTo(12,y+13);g.lineTo(38,y+8);g.stroke();}g.lineWidth=2.2;g.beginPath();if(k.swan){g.moveTo(34,82);g.quadraticCurveTo(44,y-12,26,y-8);}else{g.moveTo(26,83);g.lineTo(24,y+1);}g.stroke();if(k.plates){g.fillRect(6,y-7,4,k.dual?26:15);}}}
   if(T==='front'){if(k.d){g.beginPath();g.moveTo(128,107);g.lineTo(150+k.d*90,107);g.stroke();if(k.rods){g.lineWidth=1.6;g.beginPath();g.moveTo(146+k.d*74,106);g.lineTo(145,92);g.stroke();}}
     for(let n=0;n<(k.canards||0);n++){g.lineWidth=3;g.beginPath();g.moveTo(132,96-n*8);g.lineTo(149,91-n*8);g.stroke();}}
+  if(T==='bump'||T==='rear'){const fr=T==='bump',X=fr?148:14,d=fr?1:-1;
+    if(k.kind==='cover'){g.lineWidth=5.5;g.beginPath();g.moveTo(X+d*2,104);g.lineTo(X+d*2,104-k.h*105);g.stroke();if(k.slots){g.save();g.shadowBlur=0;g.fillStyle='#0b0c10';g.fillRect(X+d*2-2.5,93,5,6);g.restore();}}
+    else if(k.kind==='bar'){g.lineWidth=3;g.beginPath();g.moveTo(X-d*4,104-k.h*90);g.lineTo(X+d*7,104-k.h*90);if(k.posts)g.lineTo(X+d*7,104);g.stroke();if(k.lamps){g.fillStyle='#fff3cf';g.shadowColor='#fff3cf';g.shadowBlur=10;g.beginPath();g.arc(X+d*7,104-k.h*90-7,5,0,7);g.fill();}}
+    else if(k.kind==='apron'){g.lineWidth=4;g.beginPath();g.moveTo(X+d*10,107);g.lineTo(X-d*(8+k.d*120),107);g.stroke();}
+    else if(k.kind==='diff'){g.lineWidth=2.4;const nn=Math.min(5,Math.ceil(k.fins/2));for(let q=0;q<nn;q++){g.beginPath();g.moveTo(X+2+q*5,104);g.lineTo(X-2+q*5,104+(k.deep?11:7));g.stroke();}}}
   if(T==='side'){g.lineWidth=k.blade?6:4.5;g.beginPath();g.moveTo(63,106);g.lineTo(101,106);g.stroke();if(k.fin){g.beginPath();g.moveTo(63,104);g.lineTo(57,93);g.lineTo(70,104);g.closePath();g.fill();}}
   if(T==='roof'){const kd=k.kind;if(kd==='fins'){g.lineWidth=2.4;for(let n=0;n<4;n++){g.beginPath();g.moveTo(64+n*6,62);g.lineTo(60+n*6,54);g.stroke();}}
     else if(kd==='shark'){g.beginPath();g.moveTo(82,62);g.quadraticCurveTo(72,58,64,48);g.lineTo(62,62);g.closePath();g.fill();}
     else if(kd==='scoop'){g.beginPath();g.moveTo(74,62);g.quadraticCurveTo(78,48,100,50);g.lineTo(100,62);g.closePath();g.fill();}
     else if(kd==='twin'){for(const dx of [0,9]){g.beginPath();g.moveTo(80+dx,62);g.quadraticCurveTo(72+dx,58,66+dx,50);g.lineTo(64+dx,62);g.closePath();g.fill();}}
     else if(kd==='box'){g.beginPath();g.ellipse(84,54,22,6,0,0,7);g.fill();}
+    else if(kd==='aerial'){g.lineWidth=2;for(const dx of [0,10]){g.beginPath();g.moveTo(66+dx,62);g.lineTo(58+dx,36);g.stroke();}}
+    else if(kd==='rack'){g.lineWidth=2.6;g.strokeRect(64,53,40,5);g.lineWidth=2;for(const x of [70,98]){g.beginPath();g.moveTo(x,58);g.lineTo(x,63);g.stroke();}}
+    else if(kd==='pods'){g.fillRect(96,52,8,10);g.fillStyle='#fff3cf';g.shadowColor='#fff3cf';g.shadowBlur=10;g.beginPath();g.arc(106,54,6,0,7);g.fill();}
     else if(kd==='bar'){g.fillRect(84,52,22,6);g.fillStyle='#fff3cf';g.shadowColor='#fff3cf';g.shadowBlur=10;g.beginPath();g.arc(108,53,5,0,7);g.fill();}
     else{g.beginPath();g.moveTo(54,58);g.lineTo(78,52);g.stroke();g.lineWidth=2;g.beginPath();g.moveTo(68,64);g.lineTo(67,56);g.stroke();}}
   return thumbCache[key]=c.toDataURL();}
@@ -5843,12 +5967,12 @@ const CRATES=[{id:'paint',name:'Colour Crate',jp:'色',col:'#ff4fa3',cost:350,ty
   {id:'decal',name:'Decal Crate',jp:'柄',col:'#6ff3ff',cost:450,type:'decal',odds:[61,26,9,3,.8,.2],blurb:'One decal: stripes and numbers up to full-body legendary wraps.'},
   {id:'part',name:'Parts Crate',jp:'改',col:'#ffb37a',cost:500,type:'part',odds:[61,26,9,3,.8,.2],blurb:'One upgrade part: turbine, thruster, gyro, gearbox, nitro injector, fuel tank, intake, tyres or magnet.'},
   {id:'wheel',name:'Wheel Crate',jp:'輪',col:'#9dff6b',cost:400,type:'wheel',odds:[61,26,9,3,.8,.2],blurb:'One set of wheels: alloys and discs up to glowing and gold rims.'},
-  {id:'body',name:'Body Crate',jp:'翼',col:'#b48cff',cost:450,types:['wing','front','side','roof'],odds:[61,26,9,3,.8,.2],blurb:'One bolt-on for the body: a spoiler or wing, a splitter, side skirts or something for the roof.'},
-  {id:'fx',name:'Effects Crate',jp:'光',col:'#ff7a5a',cost:400,types:['glow','flame'],odds:[61,26,9,3,.8,.2],blurb:'An underglow or an exhaust flame, from plain colours up to ones that move.'},
+  {id:'body',name:'Body Crate',jp:'翼',col:'#b48cff',cost:450,types:['wing','front','side','roof','bump','rear'],odds:[61,26,9,3,.8,.2],blurb:'One bolt-on for the body: a wing, a splitter, side skirts, a front or rear bumper piece, or something for the roof.'},
+  {id:'fx',name:'Effects Crate',jp:'光',col:'#ff7a5a',cost:400,types:['glow','flame','smoke'],odds:[61,26,9,3,.8,.2],blurb:'An underglow, an exhaust flame or a tyre smoke, from plain colours up to ones that move.'},
   {id:'prime',name:'Prime Crate',jp:'極',col:'#ffc531',cost:1200,type:null,odds:[22,41.5,24,10,2,.5],      /* 2026-12-03, the player: Mythic under 3%, Altitude under 1% */
    blurb:'Colour, decal, wheels or part, with three times the chance of Epic and Legendary and the best chance of Mythic and Altitude.'}];
-const TYPE_NAME={paint:'colour',decal:'decal',part:'part',wheel:'wheels',wing:'wing',front:'front end',side:'side skirts',roof:'roof piece',glow:'underglow',flame:'exhaust flame'},LOOK_TYPES=['paint','decal','wheel'].concat(KIT_TYPES);
-const NONE_NAME={paint:'Factory colour',decal:'No decal',wheel:'Factory wheels',wing:'No wing',front:'Standard nose',side:'No skirts',roof:'Bare roof',glow:'No underglow',flame:'Standard flame'};
+const TYPE_NAME={paint:'colour',decal:'decal',part:'part',wheel:'wheels',wing:'wing',front:'front end',side:'side skirts',roof:'roof piece',bump:'front bumper',rear:'rear bumper',glow:'underglow',flame:'exhaust flame',smoke:'tyre smoke'},LOOK_TYPES=['paint','decal','wheel'].concat(KIT_TYPES);
+const NONE_NAME={paint:'Factory colour',decal:'No decal',wheel:'Factory wheels',wing:'No wing',front:'Standard nose',side:'No skirts',roof:'Bare roof',bump:'Standard front bumper',rear:'Standard rear bumper',glow:'No underglow',flame:'Standard flame',smoke:'Grey smoke'};
 if(!Array.isArray(save.inv))save.inv=[];if(!save.look||typeof save.look!=='object')save.look={};
 save.inv=save.inv.filter(id=>ITEM(id)&&ITEM(id).type!=='part');
 /* parts are stackable: save.parts[id] = how many you hold (fitted ones included), save.fit[carId] = {top,acc,hand: part id}, save.seen = part ids ever found (for the collection) */
@@ -6088,7 +6212,7 @@ function carShot(i){const c=CARS[i],g=showCars[i],key='car:'+c.id+':'+JSON.strin
 const ICO={lock:'<svg class="ico lock" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.2 7V5.2a3.8 3.8 0 0 1 7.6 0V7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><rect x="2.8" y="7" width="10.4" height="7.2" rx="1.6" fill="currentColor"/></svg>',
   check:'<svg class="ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.4l3.2 3.2L13 4.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   none:'<svg class="pic none" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="22" r="15" fill="none" stroke="currentColor" stroke-width="2.5" stroke-dasharray="4 5"/><path d="M13.5 32.5l21-21" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>'};
-const FIN_TEXT={gloss:'Solid gloss',metal:'Metallic',pearl:'Pearl',matte:'Matte',chrome:'Mirror chrome',aurora:'Living aurora',stars:'Living starfield',molten:'Living lava',golddust:'Living gold leaf',opal:'Living opal'},TYPE_PLURAL={paint:'Colours',decal:'Decals',part:'Parts',wheel:'Wheels',wing:'Spoilers and wings',front:'Front end',side:'Side skirts',roof:'Roof',glow:'Underglow',flame:'Exhaust flames'};
+const FIN_TEXT={gloss:'Solid gloss',metal:'Metallic',pearl:'Pearl',matte:'Matte',chrome:'Mirror chrome',aurora:'Living aurora',stars:'Living starfield',molten:'Living lava',golddust:'Living gold leaf',opal:'Living opal'},TYPE_PLURAL={paint:'Colours',decal:'Decals',part:'Parts',wheel:'Wheels',wing:'Spoilers and wings',front:'Front end',side:'Side skirts',roof:'Roof',bump:'Front bumpers',rear:'Rear bumpers',glow:'Underglow',flame:'Exhaust flames',smoke:'Tyre smoke'};
 /** the picture of any item: a paint chip, a decal on the coupe, a part */
 function pic(it,cls){const src=it.type==='paint'?paintChip(it.paint,it.finish,it.flip):it.type==='decal'?decalThumb(it.id,200):it.type==='wheel'?wheelThumb(it.id):it.kit?kitThumb(it):partIcon(it.stat,it.rar);return `<img class="pic ${it.kit?'addon ':''}${it.type}${cls?' '+cls:''}" src="${src}" alt="" draggable="false">`;}
 const itemLine=it=>it.type==='paint'?it.blurb||FIN_TEXT[it.finish]+(it.flip!=null?' · shifts colour at the edges':'')+' paint':it.type==='decal'?(it.blurb||'Decal'):it.type==='wheel'?(it.blurb||'Wheels'):it.kit?it.blurb:'+'+Math.round(it.bonus*100)+'% '+PSTAT[it.stat].name.toLowerCase()+(PSTAT[it.stat].what?' ('+PSTAT[it.stat].what+')':'');
@@ -6098,7 +6222,7 @@ const crateFor=t=>CRATES.find(c=>c.type===t||(c.types&&c.types.includes(t))).nam
    Four tabs. Colours and decals show everything there is: owned ones fit with a click, locked ones can still be tried on the car.
    Pointing at an item tries it on at once (a small atlas first, the full one when the pointer rests); the car goes back to what it wears when the pointer leaves. */
 let shopTab='crates',shopPick=null,shopHover=null,lastDrop=null,hoverT=0;
-const SHOP_TABS=[['crates','Crates','箱'],['paint','Colours','色'],['decal','Decals','柄'],['wheel','Wheels','輪'],['body','Body','翼'],['fx','Effects','光'],['part','Parts','改']],TAB_TYPES={body:['wing','front','side','roof'],fx:['glow','flame']};
+const SHOP_TABS=[['crates','Crates','箱'],['paint','Colours','色'],['decal','Decals','柄'],['wheel','Wheels','輪'],['body','Body','翼'],['fx','Effects','光'],['part','Parts','改']],TAB_TYPES={body:['wing','bump','front','side','rear','roof'],fx:['glow','flame','smoke']};
 const haveItem=it=>it.type==='part'?held(it.id)>0:save.inv.includes(it.id);
 function shopLook(quick){const c=CARS[sel],L=lookOf(c.id),id=shopHover||shopPick,lk=save.look[c.id]||{};let it=null;
   if(id==='-paint')L.p=null;else if(id==='-decal')L.d=null;else if(id==='-wheel')L.w=null;else if(id&&id[0]==='-'&&KIT_TYPES.includes(id.slice(1)))L.k[id.slice(1)]=null;else if(id){it=ITEM(id);if(it&&it.type==='paint')L.p=it;else if(it&&it.type==='decal')L.d=it;else if(it&&it.type==='wheel')L.w=it;else if(it&&it.kit)L.k[it.type]=it;else it=null;}
@@ -6624,7 +6748,7 @@ function startRace(){
   RACE_PAY=carPay(CARS[ci]);RACE_HARD=carHard(CARS[ci]);
   {const T=tourLive();tourRace=null;if(T&&T.car===CARS[ci].id&&MAP_ID===T.maps[T.round]){tourRace=T;T.racing=true;if(!Array.isArray(T.field)||T.field.length!==TOUR[T.round].left-1)T.field=RIVAL_POOL.map((r,k)=>k).sort((a,b)=>RIVAL_POOL[b].skill-RIVAL_POOL[a].skill).slice(0,TOUR[T.round].left-1);store();RACE_HARD+=TOUR_HARD[T.round];}
     const ch=$('tourChip');if(ch){ch.hidden=!tourRace;if(tourRace){const R=TOUR[T.round];ch.textContent='Cup\u2002'+R.name+'\u2002'+(T.round<3?'top '+R.need+' of '+R.left+' go through':'win it');}}}
-  Object.assign(player,{s:8,x:-5.2,y:0,v:0,psi:0,th:0,lap:0,boost:.3,rings:0,hitT:0,done:false,yaw:0,beta:0,drift:0,driftT:0,chain:0,hold:0,sPrev:false,draft:0,towT:0,near:0,bumps:0,kick:0,slide:0,stv:0,hitW:0,pads:0,crash:0});ghostBuild(player.g);ghRec=[];ghNext=0;ghrRec=[];ghrNext=0;ghI=0;dmgReset();player.padT=null;player.padHits=0;player.oPrev=false;player.padTap=false;
+  Object.assign(player,{s:8,x:-5.2,y:0,v:0,psi:0,th:0,lap:0,boost:.3,rings:0,hitT:0,done:false,yaw:0,beta:0,drift:0,driftT:0,chain:0,hold:0,sPrev:false,draft:0,towT:0,near:0,bumps:0,kick:0,slide:0,stv:0,hitW:0,pads:0,crash:0});ghostBuild(player.g);ghRec=[];ghNext=0;ghrRec=[];ghrNext=0;ghI=0;dmgReset();player.padT=null;player.padHits=0;player.oPrev=false;player.padTap=false;{const sk=lookOf(CARS[ci].id).k.smoke;player.smokeK=sk?sk.kit:null;}      /* the tyre smoke this car wears */
   /* the field: the nine regulars, or in a cup round everyone still in it. Nine line up one behind the other as they always have; a bigger field forms rows of five
      over the same 90 m, the quickest at the front, so the player starts at the back of all of them */
   {const want=tourRace?tourRace.field:[0,1,2,3,4,5,6,7,8];if(want.length!==rivals.length||want.some((q,k)=>RIVAL_POOL[q]!==rivals[k])){setField(want);dressRivals();}
@@ -7029,7 +7153,7 @@ function drawWorld(dt,t){
   frame(p.s,F);
   shadowLight.target.position.copy(p.g.position);shadowLight.position.copy(p.g.position).add(tmpV.set(SUN.x*70,130,SUN.z*70));
   if(a<.3&&state==='race'&&p.v>8&&(p.drift||p.slide>0||(Math.abs(p.psi)>.3&&p.v>24)||keys.s||(p.v<32&&keys.w)||p.hitT>.3)){const wh=p.g.userData.wheeled;   // tyre smoke from the rear wheels
-    for(const sd of [-1,1]){if(p.drift&&Math.random()<.45)continue;tmpV.copy(p.g.position).addScaledVector(F.t,wh?-1.75:-2.2).addScaledVector(F.r,sd*1.05+p.psi*2);tmpV.y+=wh?.25:-.45;puff(tmpV,(Math.random()-.5)*3-F.t.x*2,1.2+Math.random()*1.5,(Math.random()-.5)*3-F.t.z*2);}}
+    for(const sd of [-1,1]){if(p.drift&&Math.random()<.45)continue;tmpV.copy(p.g.position).addScaledVector(F.t,wh?-1.75:-2.2).addScaledVector(F.r,sd*1.05+p.psi*2);tmpV.y+=wh?.25:-.45;puff(tmpV,(Math.random()-.5)*3-F.t.x*2,1.2+Math.random()*1.5,(Math.random()-.5)*3-F.t.z*2,Kit.smokeAt(p.smokeK,sd,t));}}
   if(p.dmgN>0&&state==='race'&&Math.random()<dt*Math.min(2.4,.55*p.dmgN)){const dm=p.g.userData.dims||{nose:2.4};tmpV.copy(p.g.position).addScaledVector(F.t,dm.nose*.55);tmpV.y+=.9;puff(tmpV,(Math.random()-.5)*2+F.t.x*p.v*.25,1.6+Math.random()*1.4,(Math.random()-.5)*2+F.t.z*p.v*.25);}      /* a damaged car trails steam from under the bonnet, more of it with every fault */
   stepSmoke(dt);
   tmpV.copy(F.t);headLight.position.copy(p.g.position).addScaledVector(tmpV,3).add(new V3(0,.6,0));headLight.target.position.copy(p.g.position).addScaledVector(tmpV,60);
