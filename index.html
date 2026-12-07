@@ -26,10 +26,14 @@
    width: Medium for ordinary text, Bold for bold (so bold IS bolder now: under Avenir one face stood for every weight), with their slanted cuts. Like the display face it
    is licensed and read from the device by name. Where it is missing Oxanium stands in (Google Fonts: square-shouldered like Eurostile, 500 / 700 / 800), and the same
    Oxanium stands in for the side lettering. Mulish, Jost and Avenir are no longer used anywhere. */
-@font-face{font-family:"AD Text";src:local("Eurostile Medium"),local("Eurostile-Med"),local("Eurostile-Medium"),local("Eurostile"),local("Eurostile-Reg");font-weight:1 599;font-style:normal}
-@font-face{font-family:"AD Text";src:local("Eurostile Bold"),local("Eurostile-Bol"),local("Eurostile-Bold"),local("Eurostile Heavy"),local("Eurostile-Hea");font-weight:600 1000;font-style:normal}
-@font-face{font-family:"AD Text";src:local("Eurostile Medium Italic"),local("Eurostile-MedIta"),local("Eurostile Regular Oblique"),local("Eurostile-RegObl");font-weight:1 599;font-style:italic}
-@font-face{font-family:"AD Text";src:local("Eurostile Bold Oblique"),local("Eurostile-BolObl"),local("Eurostile Heavy Italic"),local("Eurostile-HeaIta");font-weight:600 1000;font-style:italic}
+/* Adobe's Eurostile says its letters reach from .67 above the baseline to .33 below, and its capitals are .667 tall: so capitals stand at the very top of their line and
+   sit a sixth of their size above the middle of any box (2026-12-07, the player, a screenshot of the track screen: "buttons are not centered": the key chips' letters
+   rode high and the labels beside them did not line up). The overrides below give it .934 above and .266 below, which puts the middle of a capital on the middle of
+   the line, whatever the size. */
+@font-face{font-family:"AD Text";src:local("Eurostile Medium"),local("Eurostile-Med"),local("Eurostile-Medium"),local("Eurostile"),local("Eurostile-Reg");font-weight:1 599;font-style:normal;ascent-override:93.4%;descent-override:26.6%;line-gap-override:0%}
+@font-face{font-family:"AD Text";src:local("Eurostile Bold"),local("Eurostile-Bol"),local("Eurostile-Bold"),local("Eurostile Heavy"),local("Eurostile-Hea");font-weight:600 1000;font-style:normal;ascent-override:93.4%;descent-override:26.6%;line-gap-override:0%}
+@font-face{font-family:"AD Text";src:local("Eurostile Medium Italic"),local("Eurostile-MedIta"),local("Eurostile Regular Oblique"),local("Eurostile-RegObl");font-weight:1 599;font-style:italic;ascent-override:93.4%;descent-override:26.6%;line-gap-override:0%}
+@font-face{font-family:"AD Text";src:local("Eurostile Bold Oblique"),local("Eurostile-BolObl"),local("Eurostile Heavy Italic"),local("Eurostile-HeaIta");font-weight:600 1000;font-style:italic;ascent-override:93.4%;descent-override:26.6%;line-gap-override:0%}
 /* Layout: one full-screen 3D stage; every piece of interface is a thin glass pane floating over it, hugging the edges. */
 :root{
   color-scheme:dark;
@@ -637,7 +641,7 @@ html.goload #loading{opacity:1;visibility:visible;pointer-events:auto;transition
    Fonts that morning (families "Eurostile" and "Neokuro VF"); they are licensed, so they are picked up from the device by name, like the display face, and cannot be
    put in the page. "AD Side" = Eurostile Black (the ordinary width, not Extended); it has no Japanese, so Japanese falls through to "AD JP" = Neokuro (which every other Japanese word in the interface now uses too: --display, --body, the tab characters). Without
    them: Oxanium for the Latin, Dela Gothic One / Hiragino for the Japanese. */
-@font-face{font-family:"AD Side";src:local("Eurostile Black"),local("Eurostile-Bla"),local("Eurostile Heavy"),local("Eurostile-Hea"),local("Eurostile Bold"),local("Eurostile-Bol");font-weight:1 1000}
+@font-face{font-family:"AD Side";src:local("Eurostile Black"),local("Eurostile-Bla"),local("Eurostile Heavy"),local("Eurostile-Hea"),local("Eurostile Bold"),local("Eurostile-Bol");font-weight:1 1000;ascent-override:93.4%;descent-override:26.6%;line-gap-override:0%}
 @font-face{font-family:"AD JP";src:local("Neokuro VF Regular"),local("NeokuroVF-Regular"),local("Neokuro VF"),local("NeokuroVF");font-weight:100 900}
 #fxToast{position:absolute;left:2.6%;top:16%;font-family:"AD Side","AD JP","Oxanium","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif;font-weight:900;-webkit-text-stroke:0;letter-spacing:.012em;text-shadow:.03em .05em .1em rgba(12,3,24,.55);font-size:clamp(3.2rem,11vw,15rem);line-height:.82;color:#ff7ad9;text-transform:uppercase;white-space:nowrap;
   transform-origin:0 50%;transform:perspective(6em) rotateY(27deg) rotateZ(10deg);opacity:0;transition:opacity .28s;pointer-events:none}
@@ -903,7 +907,7 @@ html.goload #titleBg{opacity:0;visibility:hidden;transition:none}      /* under 
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 11:27 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 11:28 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
