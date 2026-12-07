@@ -34,4 +34,6 @@ A personal, non-commercial project. This folder is the built game: `index.html` 
 - “1969-dodge-charger-daytona” by holder / HypePerformance (CC BY 4.0)
 - “1970 Pontiac Firebird Trans Am” by everhard (CC BY 4.0)
 - skyline buildings: “City pack 3” by Pasha (Sketchfab Standard) and the “futuristic-city” pack
-- CARLA map: road network “TownBig” from the CARLA simulator (MIT). Workshop props from Poly Haven (CC0). Personal, non-commercial project.
+- CARLA map: road network “TownBig” from the CARLA simulator (MIT). Workshop props from Poly Haven (CC0). Personal, non-commercial project
+- “Cyberpunk skyscrapers set” by Artemis (CC BY 4.0, sketchfab.com/Artemis26)
+- “Office building 2” by Nikitos & 3130 (CC BY 4.0, sketchfab.com/vrcityphoto).
