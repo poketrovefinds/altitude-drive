@@ -527,16 +527,21 @@ button.cell.locked:hover .pic{filter:none}
 @keyframes padIn{from{opacity:0;transform:translateX(-50%) translateY(-.6rem)}}
 /* the needle (2026-12-06, the player: "no arrow instead a speedometer look", "get rid of the pink outline"): a tapered pointer in instrument orange, wide at the pivot and
    running to a point just short of the scale, lit along one side, with a dark hub and a metal cap over the pivot. No glow, no pink, no frame bars. */
+/* the hyperdrive zone (2026-12-07, the player: "a colored part for hyperdrive like when flying"): the upper half of the scale is sky-lane speed, so a band in the
+   sunset colours runs round the outside of it, pink where it begins to gold at the top. Quiet on the road, lit and glowing while the car is flying (#dial.air). */
+#hyperUnder{fill:none;stroke:rgba(11,6,22,.7);stroke-width:8.5}
+#hyperArc{fill:none;stroke:url(#hyG);stroke-width:5.5;opacity:.5;transition:opacity .35s ease,filter .35s ease}
+#dial.air #hyperArc{opacity:1;filter:drop-shadow(0 0 2.2px rgba(255,79,163,.95)) drop-shadow(0 0 5px rgba(255,122,138,.6))}
 #needle .nSh{fill:none;stroke:rgba(11,6,22,.75);stroke-width:2.6;stroke-linejoin:round}
 #needle .nBody{fill:#ff5a2c}#needle .nLight{fill:#ffa27a}
 #dial .dHub{fill:#150a22;stroke:rgba(255,243,248,.55);stroke-width:1.4}#dial .dCap{fill:#d9d2e0}
 /* the speed (2026-12-06, the player's paste-up over a screenshot: a solid pink "300" in the heavy italic, larger, sitting over the needle). Solid figures in one flat
    pink, no outline, slanted, set large and to the right; they lie over the needle and the hub. With the light stand-in face the figures are thickened with an
    outline in their own colour, so they are as heavy as the real face. (The outlined figures of the first version are gone: in the stand-in they doubled up.) */
-#speed{position:absolute;right:4.5%;bottom:19.5%;font-family:var(--display);font-size:calc(var(--dial)*.215);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:.01em;color:#ff78ad;-webkit-text-stroke:0 #ff78ad;transform:skewX(-13deg);transform-origin:100% 100%}
+#speed{position:absolute;right:10%;bottom:19.5%;font-family:var(--display);font-size:calc(var(--dial)*.215);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:.01em;color:#ff78ad;-webkit-text-stroke:0 #ff78ad;transform:skewX(-13deg);transform-origin:100% 100%}
 #speed.d4{font-size:calc(var(--dial)*.168)}   /* four figures (the sky lanes) are set smaller so that they stay inside the scale */
 html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-size:calc(var(--dial)*.195)}html.standin #speed.d4{font-size:calc(var(--dial)*.15)}
-#speedUnit{position:absolute;right:13%;bottom:10.5%;font-size:calc(var(--dial)*.046);letter-spacing:.2em;color:var(--ink);font-weight:700}
+#speedUnit{position:absolute;right:18%;bottom:10.5%;font-size:calc(var(--dial)*.046);letter-spacing:.2em;color:var(--ink);font-weight:700}
 /* the ghost's line under the clock: which ghost it is (best lap or best race), its time, and how far ahead of or behind it you are right now */
 #ghostChip{display:flex;width:max-content;align-items:center;gap:.6rem;margin:.5rem -3rem 0 auto;      /* a line of its own: beside the cup plate the two overlapped (the player: "I dont like the overlap") */
   padding:.5rem 3.6rem .5rem 1.5rem;background:var(--plate);clip-path:polygon(.8rem 0,100% 0,100% 100%,0 100%);font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#bfe6f5;white-space:nowrap}
@@ -770,7 +775,8 @@ html.goload #titleBg{opacity:0;visibility:hidden;transition:none}      /* under 
       <path class="dBoostTrack" id="boostTrack" pathLength="100" d="M29 190A161 161 0 0 1 190 29"/>
       <path id="boostArc" pathLength="100" d="M29 190A161 161 0 0 1 190 29"/>
       <line id="boostMark" x1="0" y1="0" x2="0" y2="0"/>
-      <path class="dUnder" d="M18 190A172 172 0 0 1 190 18"/><g id="dTicks"></g>
+      <defs><linearGradient id="hyG" gradientUnits="userSpaceOnUse" x1="66" y1="66" x2="190" y2="14"><stop offset="0" stop-color="#ff4fa3"/><stop offset=".6" stop-color="#ff7a8a"/><stop offset="1" stop-color="#ffc27a"/></linearGradient></defs>
+      <path class="dUnder" d="M18 190A172 172 0 0 1 190 18"/><path id="hyperUnder" d="M65.2 65.2A176.5 176.5 0 0 1 190 13.5"/><path id="hyperArc" d="M65.2 65.2A176.5 176.5 0 0 1 190 13.5"/><g id="dTicks"></g>
       <path class="dArc" d="M18 190A172 172 0 0 1 190 18"/>
       <g id="dTicks2"></g>
       <g id="needle"><path class="nSh" d="M192 185.2L26 189.3L22 190L26 190.7L192 194.8Z"/><path class="nBody" d="M192 185.2L26 189.3L22 190L26 190.7L192 194.8Z"/><path class="nLight" d="M190 186.6L26 189.5L23 190L190 190Z"/></g>
@@ -889,7 +895,7 @@ html.goload #titleBg{opacity:0;visibility:hidden;transition:none}      /* under 
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 11:06 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 11:20 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -7682,7 +7688,11 @@ function drawPane(){const w=pane.width,h=pane.height,sc=Math.min(w,h-16)*.86/MB.
    and the sky are very different speeds: the lower half is 0 to DIAL_KNEE (a little over a road car flat out), the upper half runs on to DIAL_TOP (a tuned car
    boosting in a sky lane), so the needle has room to move in both. The boost arc inside the scale: its track is as long as the tank (a standard tank is BOOST_ARC
    of the quarter circle, the biggest fills it), the lit part is what is in it, and a small mark shows where a standard tank ends. */
-const DIAL_KNEE=92,DIAL_TOP=430,BOOST_ARC=52,dialK=v=>v<=DIAL_KNEE?v/DIAL_KNEE*.5:.5+.5*Math.min(1.03,(v-DIAL_KNEE)/(DIAL_TOP-DIAL_KNEE));
+/* 2026-12-07, the player (a dial at 1,001 mph with the needle bolt upright, past the last tick): "I dont want the arm to reach the full end of the speedometer". The
+   upper half no longer runs out: it eases towards a stop short of the end (DIAL_MAX of the quarter turn, about 84 degrees) and never gets there. A stock car flat out
+   in a sky lane (300 m/s) stands at 83% of the scale, a tuned one boosting at DIAL_TOP at 89%, and anything beyond that only creeps on. The upper half is also the
+   hyperdrive zone (the coloured band, shell.html #hyperArc), lit while the car is flying. */
+const DIAL_KNEE=92,DIAL_TOP=430,DIAL_MAX=.94,BOOST_ARC=52,dialK=v=>v<=DIAL_KNEE?Math.max(0,v)/DIAL_KNEE*.5:.5+(DIAL_MAX-.5)*(1-Math.exp(-2.2*(v-DIAL_KNEE)/(DIAL_TOP-DIAL_KNEE)));
 {const NS='http://www.w3.org/2000/svg';for(const [id,cls] of [['dTicks','u'],['dTicks2','']]){const g=$(id);if(g)for(let i=0;i<=12;i++){const a=i/12*Math.PI/2,c=Math.cos(a),s=Math.sin(a),h=i%2?4.5:9,l=document.createElementNS(NS,'line');      /* drawn twice: a dark line underneath, the white tick on top */
   l.setAttribute('x1',(190-c*(172-h)).toFixed(1));l.setAttribute('y1',(190-s*(172-h)).toFixed(1));l.setAttribute('x2',(190-c*(172+h)).toFixed(1));l.setAttribute('y2',(190-s*(172+h)).toFixed(1));if(cls)l.setAttribute('class',cls);g.appendChild(l);}}}
 function drawHud(a){const p=player,D=drawHud;{const n=spdN(p.v);if(D.n!==n){D.n=n;const e=$('speed');e.textContent=n;e.setAttribute('data-v',n);const d4=n>=1000;if(D.d4!==d4){D.d4=d4;e.classList.toggle('d4',d4);}}}
@@ -7692,7 +7702,7 @@ function drawHud(a){const p=player,D=drawHud;{const n=spdN(p.v);if(D.n!==n){D.n=
       m.setAttribute('x1',190-c*152);m.setAttribute('y1',190-s*152);m.setAttribute('x2',190-c*(on?170:152));m.setAttribute('y2',190-s*(on?170:152));}}
   
   $('lap').textContent=Math.min(LAPS,p.lap+1)+'/'+LAPS;{const pl=1+rivals.filter(r=>r.lap*L+r.s>p.lap*L+p.s).length,ps=pl+'/'+(rivals.length+1);if(D.ps!==ps){D.ps=ps;$('pos').innerHTML='<b class="p'+pl+'">'+pl+'</b>/'+(rivals.length+1);}      /* gold, silver or bronze on the podium (classes p1 to p3), white otherwise */if(tourRace)$('tourChip').classList.toggle('ok',pl<=TOUR[tourRace.round].need);}$('time').textContent=fmt(raceT);
-  const m=$('mode'),air=a>.5;if(m.classList.contains('air')!==air){m.className=air?'air':'road';m.textContent=air?'AIR':'ROAD';if(state==='race'){if(air)toast('TAKEOFF',actName('gas')+' climb\u2003'+actName('brake')+' dive',1.1,'mid');sfxAir(air);}}
+  const m=$('mode'),air=a>.5;if(D.air!==air){D.air=air;$('dial').setAttribute('class',air?'air':'');}if(m.classList.contains('air')!==air){m.className=air?'air':'road';m.textContent=air?'AIR':'ROAD';if(state==='race'){if(air)toast('TAKEOFF',actName('gas')+' climb\u2003'+actName('brake')+' dive',1.1,'mid');sfxAir(air);}}
   {const q=p.padT,vis=!!q&&(q.on||q.show>0)&&(state==='race'||state==='pause');if(D.pv!==vis){D.pv=vis;$('padBar').toggleAttribute('hidden',!vis);}      /* the pad timing bar (15-sim.js) */
     if(vis){const x=44+q.pos*532,dx=x-310,y=4326-Math.sqrt(4320*4320-dx*dx)+18,tr='translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+(Math.asin(dx/4320)*57.2958).toFixed(2)+')';if(D.px!==tr){D.px=tr;$('padMark').setAttribute('transform',tr);}      /* the marker runs along the curve of the band (shell.html #padBar: a circle of radius 4320 units, the track from x 44 to 576, its middle at 310) */
       const c=q.on?'':q.acc<0?'miss':q.perfect?'perfect':'hit';if(D.pc!==c){D.pc=c;$('padBar').setAttribute('class',c);}}}
