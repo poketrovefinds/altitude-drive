@@ -940,7 +940,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.46),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 12:50 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 12:55 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -6623,9 +6623,15 @@ function audioBuild(){
      noise, which is a hiss. A sliding tyre howls: it has a NOTE (here about 650 to 1000 Hz, rising with speed and angle) with a rougher note half as high under it
      and one half as high again over it, and it judders. So: three narrow resonances fed by noise and by a sawtooth at the same note, the whole thing shaken at about
      45 times a second (sLfo, stick and slip). sg is its level, set in engUpdate. */
-  const sf=filt('bandpass',760,9),sf2=filt('bandpass',1150,11),sf3=filt('bandpass',380,3.5),sg3=gain(.6),sgA=gain(1),sg=gain(0),sk=noise(1),sqO=osc('sawtooth',760),sqG=gain(.06),sLfo=osc('sawtooth',45),sLfoG=gain(.32);
-  sk.connect(sf);sk.connect(sf2);sk.connect(sf3);sqO.connect(sqG);sqG.connect(sf);sqG.connect(sf2);sf.connect(sgA);sf2.connect(sgA);sf3.connect(sg3);sg3.connect(sgA);sLfo.connect(sLfoG);sLfoG.connect(sgA.gain);sgA.connect(sg);sg.connect(bus);
-  return {oscE,drive,lpE,pk1,pk2,gE,bpI,gI,oscP,bpN,gN,oscT,gT,oscS,bpS,gS,gEng,lpJ,gJ,bpR,gR,oscW,oscW2,bpW,gW,oscSub,gSub,bpWd,gWd,bpRam,gRam,gRoll,gHiss,sf,sf2,sf3,sqO,sLfo,sg};}
+  /* Fourth go, the same afternoon: the player sent a second file, "Tire Screech Sound Effect.mp3": "like this". Measured: one high, narrow NOTE at about 1,600 Hz
+     sliding down to 1,480 as the car slows, with half or more of all the sound within 3% of it, three or four close partials round it (1583, 1610, 1634, 1696: the
+     roughness), and an octave above at about 9 dB less. So the note is the thing: three oscillators a couple of per cent apart (sqO, sqO2, sqO3) through a low-pass,
+     a very narrow band of noise at the same note for breath (sf), a little an octave up (sf2) and a little grit underneath (sf3), all shaken at ~45 Hz. */
+  const sf=filt('bandpass',1500,26),sf2=filt('bandpass',3200,12),sf3=filt('bandpass',750,3.5),sg2=gain(.3),sg3=gain(.22),sgA=gain(1),sg=gain(0),sk=noise(1),
+    sqO=osc('sawtooth',1500),sqO2=osc('sawtooth',1530),sqO3=osc('triangle',1600),sqM=gain(1),sqO3g=gain(.7),lpS=filt('lowpass',5200,.7),sqG=gain(.085),sLfo=osc('sawtooth',45),sLfoG=gain(.3);
+  sk.connect(sf);sk.connect(sf2);sk.connect(sf3);sf.connect(sgA);sf2.connect(sg2);sg2.connect(sgA);sf3.connect(sg3);sg3.connect(sgA);
+  sqO.connect(sqM);sqO2.connect(sqM);sqO3.connect(sqO3g);sqO3g.connect(sqM);sqM.connect(lpS);lpS.connect(sqG);sqG.connect(sgA);sLfo.connect(sLfoG);sLfoG.connect(sgA.gain);sgA.connect(sg);sg.connect(bus);
+  return {oscE,drive,lpE,pk1,pk2,gE,bpI,gI,oscP,bpN,gN,oscT,gT,oscS,bpS,gS,gEng,lpJ,gJ,bpR,gR,oscW,oscW2,bpW,gW,oscSub,gSub,bpWd,gWd,bpRam,gRam,gRoll,gHiss,sf,sf2,sf3,sqO,sqO2,sqO3,sLfo,sg};}
 function audioOn(){if(ac||muted)return;try{ac=new (window.AudioContext||window.webkitAudioContext)();eng=audioBuild();E.car=null;}catch(e){ac=null;eng=null;}}
 /* ---- one-shot pieces ---- */
 function sndNoise(t,dur,type,f0,f1,Q,vol,dest,att){const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();n.buffer=SND.nb;{const r=SND.rate||1;if(r<.98){f0*=r;f1*=r;dur/=Math.sqrt(r);n.playbackRate.value=r;}}      /* in slow motion an effect is lower and longer too */f.type=type;f.Q.value=Q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
@@ -6712,9 +6718,11 @@ function engUpdate(t,dt,I){const G=eng,P=E.prof,K=E.kit;if(!G||!P)return;const o
   G.bpWd.frequency.setTargetAtTime(500+1900*k,t,.08);G.gWd.gain.setTargetAtTime(on*Math.pow(k,1.4)*.09*(I.a>.5?1:.7)+on*Math.pow(clamp(I.v/80,0,1.3),1.5)*.03,t,.08);      /* the wind: three times as much on the road at speed, more in the air */
   G.gRam.gain.setTargetAtTime(K.ram?on*clamp(I.v/75,0,1.6)*.075*(.5+.5*load):0,t,.08);
   G.gRoll.gain.setTargetAtTime(on*(1-air)*clamp(I.v/70,0,1.3)*.065,t,.08);G.gHiss.gain.setTargetAtTime(on*(1-air)*E.bst*.03,t,.05);
-  /* the tyres (see audioBuild): level from how hard the car is sliding, note from speed and angle, with a slow waver */
-  {const sk=(I.skid||0),w=1+.1*Math.sin(t*23)+.06*Math.sin(t*37.3),f=(620+Math.min(I.v,90)*3.4+(I.beta||0)*230)*(1+.05*Math.sin(t*5.3)+.03*Math.sin(t*8.9));
-    G.sg.gain.setTargetAtTime(Math.min(TYRE_MAX,sk*TYRE_K*w),t,sk>.05?.03:.09);G.sf.frequency.setTargetAtTime(f,t,.05);G.sf2.frequency.setTargetAtTime(f*1.52,t,.05);G.sf3.frequency.setTargetAtTime(f*.5,t,.05);G.sqO.frequency.setTargetAtTime(f,t,.05);G.sLfo.frequency.setTargetAtTime(36+I.v*.3,t,.1);}
+  /* the tyres (see audioBuild): level from how hard the car is sliding; the note from the speed (it falls as the car slows, as in the recording) and a little from
+     the angle, wandering by a couple of per cent */
+  {const sk=(I.skid||0),w=1+.08*Math.sin(t*23)+.05*Math.sin(t*37.3),f=(1330+Math.min(I.v,95)*3.6+(I.beta||0)*90)*(1+.022*Math.sin(t*4.1)+.014*Math.sin(t*9.7));
+    G.sg.gain.setTargetAtTime(Math.min(TYRE_MAX,sk*TYRE_K*w),t,sk>.05?.025:.11);G.sf.frequency.setTargetAtTime(f,t,.05);G.sf2.frequency.setTargetAtTime(f*2.18,t,.05);G.sf3.frequency.setTargetAtTime(f*.5,t,.05);
+    G.sqO.frequency.setTargetAtTime(f,t,.04);G.sqO2.frequency.setTargetAtTime(f*1.019,t,.04);G.sqO3.frequency.setTargetAtTime(f*1.068,t,.04);G.sLfo.frequency.setTargetAtTime(38+I.v*.28,t,.1);}
   if(on&&I.bst&&!E.wasBst){sndNoise(t,.55,'bandpass',260,2600,.7,.16,SND.bus,.12);sndTone(t,90,240,.4,'sawtooth',.05,SND.bus,.1);}E.wasBst=!!(on&&I.bst);}
 function engineSound(v,a,on){if(!eng)return;const t=ac.currentTime,p=player,sp=p.spec;SND.master.gain.setTargetAtTime(muted?0:RACE_LVL*sfxK(),t,.03);if(E.car!==sp.id||(on&&E.tier!==intakeTier(sp)))setEngine(sp);
   /* inside a megastructure (road tunnel, tower base, arcology) the sound comes back off the walls; the replay's slow motion closes the top of the whole mix */
