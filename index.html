@@ -921,7 +921,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.46),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 12:05 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 12:12 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -6848,7 +6848,10 @@ const LOBBY=(function(){
     window.addEventListener('message',e=>{if(e.origin!=='https://w.soundcloud.com'||!SC.fr||e.source!==SC.fr.contentWindow)return;let d=e.data;try{if(typeof d==='string')d=JSON.parse(d);}catch(x){return;}if(!d||!d.method)return;
       if(d.method==='ready'){SC.ready=true;for(const k of ['play','pause','finish'])scSend('addEventListener',k);if(optsOpen())optsPaint();}
       else if(d.method==='play'){SC.playing=true;SC.hold=false;}
-      else if(d.method==='pause'){SC.playing=false;if(SC.was&&performance.now()-SC.sent>1500)SC.hold=true;}      /* paused on the player itself, not by the game: it stays paused until it is started there again */
+      else if(d.method==='pause')SC.playing=false;      /* 2026-12-07, the player: "music pauses when you pause the game". It did not in any test here, so the cause is
+         something the real browser does (the player reporting a pause of its own when the page loses focus or the pause sheet comes up). A pause the game did not ask
+         for used to be respected ("hold") and the music then stayed off. Now nothing holds it: if it should be playing and is not, scTick starts it again within a
+         second. The way to stop the music is the Music slider at 0 or Sound off. */
       else if(d.method==='finish'){SC.playing=false;scSend('seekTo',0);scSend('play');}});}
   /* 2026-12-07, the players: "the music should be perpetual until turned off and adjustable". It no longer stops for a race: it plays on through the countdown, the
      race, the pause and the results, until the Music slider is at 0, Sound is off, or it is paused on the player itself. The player's bar is only DRAWN in the menus
@@ -6858,7 +6861,7 @@ const LOBBY=(function(){
     SC.was=want;
     const v=L.scVol();if(want&&v!==SC.vol){SC.vol=v;scSend('setVolume',v);}
     if(now-SC.ask<900)return;
-    if(want&&!SC.playing&&!SC.hold){SC.ask=SC.sent=now;scSend('play');}else if(!want&&SC.playing){SC.ask=SC.sent=now;scSend('pause');}}
+    if(want&&!SC.playing){SC.ask=SC.sent=now;scSend('play');}else if(!want&&SC.playing){SC.ask=SC.sent=now;scSend('pause');}}
   const db=(mode,fn)=>new Promise((res,rej)=>{try{const rq=indexedDB.open('altitude-drive-music',1);rq.onupgradeneeded=()=>rq.result.createObjectStore('f');rq.onerror=()=>rej(rq.error);
       rq.onsuccess=()=>{try{const tx=rq.result.transaction('f',mode),r=fn(tx.objectStore('f'));tx.oncomplete=()=>res(r?r.result:null);tx.onerror=()=>rej(tx.error);}catch(e){rej(e);}};}catch(e){rej(e);}});
   const stop=()=>{if(src){try{src.stop();}catch(e){}src.disconnect();src=null;}if(gain){gain.disconnect();gain=null;}};
@@ -7005,7 +7008,7 @@ function bindsPaint(){const K=a=>'<kbd>'+actName(a)+'</kbd>',h=$('help');
 /* the settings sheet is waiting for a key for bindWait: this is that key (lower case). Escape leaves it as it was */
 function bindKey(k){const a=bindWait;if(!a)return;if(k==='escape'){bindWait=null;bindsPaint();return;}if(BIND_NO.includes(k)){blip(140,.15,'sawtooth',.08);return;}bindWait=null;bindSet(a,k);blip(660,.08,'triangle',.08);bindsPaint();}
 const optsOpen=()=>{const e=$('opts');return !!e&&!e.hidden;};
-function optsPaint(){if($('lobbyNote')){$('lobbyNote').textContent=LOBBY.error()||(LOBBY.has()?'Playing: '+LOBBY.name()+' (your own file). It plays on through races until you turn it down to 0.':LOBBY.sc().ready?'Playing: Celestia by Exodia, streamed from SoundCloud, through menus and races until you turn it down to 0. Or use a song file of your own.':'Celestia by Exodia plays from SoundCloud where the page is allowed to load it. Or use a song file of your own.');$('lobbyPick').textContent=LOBBY.has()?'Choose another':'Choose a song';$('lobbyDrop').hidden=!LOBBY.has();}
+function optsPaint(){if($('lobbyNote')){$('lobbyNote').textContent=LOBBY.error()||(LOBBY.has()?'Playing: '+LOBBY.name()+' (your own file). It plays on through races until you turn it down to 0.':LOBBY.sc().ready?'Playing: Celestia by Exodia, streamed from SoundCloud, through menus, races and pauses. To stop it, drag this to 0. Or use a song file of your own.':'Celestia by Exodia plays from SoundCloud where the page is allowed to load it. Or use a song file of your own.');$('lobbyPick').textContent=LOBBY.has()?'Choose another':'Choose a song';$('lobbyDrop').hidden=!LOBBY.has();}
   {const mv=Math.round(LOBBY.vol()*100),sv=Math.round(sfxK()*100);if($('musicVol')){if(+$('musicVol').value!==mv)$('musicVol').value=mv;$('musicVolN').textContent=mv?mv+'%':'Off';}if($('sfxVol')){if(+$('sfxVol').value!==sv)$('sfxVol').value=sv;$('sfxVolN').textContent=sv+'%';}}
   if($('optPad'))$('optPad').textContent=PAD.id?'Connected'+(PAD.ps?' (PlayStation layout)':'')+'. '+padSay()+'. In the menus: D-pad to move, '+padBtnName(0)+' to choose, '+padBtnName(1)+' to go back.':PAD.blocked?'This page is not allowed to read controllers here. Open the game at its own address instead.':'Plug in an Xbox or PlayStation controller (USB or Bluetooth) and press any button on it.';
   const cur={unit:isMph()?'mph':'kmh',ghost:ghostMode(),cam:String(camMode),sound:muted?'off':'on',gfx:save.gfx&&GFX[save.gfx]?save.gfx:gfxTier()};
@@ -8015,6 +8018,8 @@ const DBG=(function(){
       Object.assign(player,{s:o.s===undefined?8:wrap(o.s),x:o.x===undefined?-5.2:o.x,y:o.y||0,v:o.v||0});
       rivals.forEach((r,i)=>{r.s=wrap(player.s+30+i*35);r.v=player.v;});return true;},
     /** test helper: give credits/items and fit a look on car i, then show the shop (nothing is written to the save) */
+    /** wheels(): every wheel item's id. wheel(i,id): put that set on car i (no id = the car's own) */
+    wheels(){return ITEMS.filter(q=>q.type==='wheel').map(q=>q.id);},wheel(i,id){const c=CARS[i],lk=save.look[c.id]||(save.look[c.id]={});if(id){lk.wheel=id;if(!save.inv.includes(id))save.inv.push(id);}else delete lk.wheel;applyLook(i);return lk.wheel||null;},
     look(i,paint,decal,cr){api.yaw=null;sel=i;gx=BAY[i];save.credits+=cr||0;for(const id of [paint,decal])if(id&&!save.inv.includes(id))save.inv.push(id);save.look[CARS[i].id]={paint:paint||undefined,decal:decal||undefined};applyLook(i);toShop();return true;},
     /** workshop helpers: tab('paint'|'decal'|'part'|'crates'), hover(itemId) = point at an item, own(...ids) = add items to the inventory (not saved) */
     /** width in pixels of the decal atlas the car on the stand is wearing right now (0 = no decal) */
