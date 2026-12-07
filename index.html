@@ -135,6 +135,11 @@ button.link{background:none;border:0;padding:.2em 0;transform:none;color:var(--s
 #tourSheet{z-index:41;background:rgba(11,6,22,.6);pointer-events:auto}#tourSheet>div{max-width:36rem}#tourBody p{margin:0 0 .8rem;line-height:1.5}#tourBody p.fine{font-size:.82rem;color:var(--soft);margin:.8rem 0 0}
 .tourLadder{display:grid;grid-template-columns:auto auto 1fr auto;gap:.5rem 1.1rem;align-items:baseline;padding:.8rem 1rem;background:rgba(10,4,20,.45);border:1px solid var(--edge)}
 .tourLadder span:nth-child(4n+1){font-weight:700;letter-spacing:.06em;text-transform:uppercase}.tourLadder span.on{color:var(--aqua)}.tourLadder span.done{color:var(--soft);text-decoration:line-through}.tourLadder span{font-size:.86rem}.tourLadder b{color:var(--peach);text-align:right;white-space:nowrap}
+/* the cup's bracket, shown when a round is won (14-state.js, climbShow): the whole screen, over the results */
+#climb{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(11,6,22,.9);cursor:pointer;pointer-events:auto}#climb[hidden]{display:none}
+#climb svg{width:min(94vw,150vh);height:auto;max-height:92vh;overflow:visible}
+#climb .ln path{fill:none;stroke-linejoin:miter}#climbMe{fill:none;stroke:#ff4fa3;stroke-width:3.4;stroke-linejoin:miter}#climbDot{fill:#fff;stroke:#ff4fa3;stroke-width:3}
+#climb text{font-family:var(--display);font-size:19px;text-anchor:end}#climbCup .rays path{stroke:#ffcf5a;stroke-width:4;fill:none}
 #tourChip{display:block;width:max-content;margin:.35rem -3rem 0 auto;padding:.35rem 3.6rem .35rem 1.5rem;font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--plate);clip-path:polygon(.8rem 0,100% 0,100% 100%,0 100%);color:var(--peach)}#tourChip.ok{color:var(--aqua)}
 #creditsSheet{z-index:41;background:rgba(11,6,22,.6);pointer-events:auto}#creditsSheet>div{max-width:40rem;max-height:90vh;overflow:auto}
 /* a key on a button: the letter in pink on a dark chip after the word (no dot between them) */
@@ -930,6 +935,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.46),rgba(9,3,20,
     <div class="btns"><button class="go" id="tourGo">Enter</button><button id="tourAlt" hidden>Withdraw</button><button id="tourBack">Back<kbd>Esc</kbd></button></div>
   </div>
 </section>
+<div id="climb" hidden></div>
 <div id="scBox" hidden></div>
 <div id="blackout"></div>
 <div id="loading" aria-hidden="true"><img id="loadLogo" src="assets/logo.webp" alt="" draggable="false"><div id="loadTrack"><i id="loadBar"></i></div></div>
@@ -973,7 +979,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.46),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 1:29 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 1:43 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -7205,7 +7211,7 @@ function refreshGarage(){const c=CARS[sel],own=save.owned.includes(c.id);setHiCa
   else if(save.credits>=c.cost){b.textContent=carArm===c.id?'Press again to pay '+c.cost.toLocaleString()+' CR':'Unlock for '+c.cost.toLocaleString()+' CR';b.disabled=false;}
   else{b.textContent='Need '+(c.cost-save.credits).toLocaleString()+' more CR';b.disabled=true;}
   cages.forEach((g,i)=>g.visible=!save.owned.includes(CARS[i].id));}
-function toGarage(){state='garage';show('garage');Post.view(garage,gcam);refreshGarage();engineSound(0,0,false);if(save.tour&&!save.tour.live)tourShow();}
+function toGarage(){climbEnd();tourHome();state='garage';show('garage');Post.view(garage,gcam);refreshGarage();engineSound(0,0,false);if(save.tour&&!save.tour.live)tourShow();}
 /* a car now costs as much as a real one (2026-12-04), so buying takes two presses: the first arms it, the second pays. Looking at another car disarms it. */
 let carArm=null;
 function garageMain(){if(tourLive()){tourShow();return;}const c=CARS[sel];if(save.owned.includes(c.id)){save.car=c.id;store();toMaps();}
@@ -7312,7 +7318,7 @@ function finish(){player.done=true;const place=1+rivals.filter(r=>r.lap*L+r.s>pl
   const nears=player.near|0,nearPay=nears*NEAR_PAY,crashes=(player.crash|0)+(player.hitW|0),cleanPay=crashes===0?CLEAN_PAY:crashes<=2?CLEAN_PAY/2:0;
   const venue=Math.round((prize+bonus+nearPay+cleanPay)*(venueK()-1));
   const newRace=ghostRace(raceT);save.credits+=prize+bonus+nearPay+cleanPay+venue+(TR?TR.won:0);if(newBest)save[BEST_KEY]=lapBest;store();
-  finishInfo={place,prize,bonus,nearPay,cleanPay,crashes,venue};if($('resMap'))$('resMap').textContent=(TR?'Altitude Cup · '+TR.R.name+' · ':'')+MAP.name+' · '+LAPS+' laps';state='results';show('results');
+  finishInfo={place,prize,bonus,nearPay,cleanPay,crashes,venue};if($('resMap'))$('resMap').textContent=(TR?'Altitude Cup · '+TR.R.name+' · ':'')+MAP.name+' · '+LAPS+' laps';state='results';show('results');if(TR&&(TR.through||TR.champ))climbShow(TR.i);
   {const a=$('btnAgain'),t=$('btnTracks');a.hidden=!!TR&&!TR.through;a.textContent=TR?'Next round ▸':'Race again';t.hidden=!!TR;$('btnBack').textContent=TR&&!TR.through?'Continue':'Locker room';}
   $('resHead').textContent=(ORDINAL[place-1]||place+'th')+' place';
   {const me=player.lap*L+player.s,rows=rivals.map((r,i)=>({n:r.name,car:r.car,d:r.lap*L+r.s,col:r.dot,parts:r.parts})).concat([{n:'YOU',car:player.spec.name,d:me+.5,me:true,col:'#ff4fa3',parts:Object.fromEntries(Object.keys(PSTAT).map(st=>[st,(save.fit[player.spec.id]||{})[st]&&ITEM(save.fit[player.spec.id][st])]).filter(q=>q[1]))}]).sort((a,b)=>b.d-a.d);
@@ -7343,10 +7349,18 @@ function tourResult(place){const T=tourRace,i=T.round,R=TOUR[i],unit=Math.round(
       T.field=rivals.map(r=>({r,d:r.lap*L+r.s})).sort((a,b)=>b.d-a.d).filter((q,k)=>(k<place-1?k+1:k+2)<=R.need).map(q=>RIVAL_POOL.indexOf(q.r));}else{T.live=false;T.out=i;T.place=place;}}
   else{won=(place===1?R.units:TOUR_PODIUM[place]||0)*unit;T.live=false;T.place=place;if(place===1)T.champ=true;else T.out=i;}
   T.bank+=won;tourRace=null;return {i,R,won,through,champ:!!T.champ,T};}
-function tourMaps(){const own=MAP_IDS.filter(mapOwned),rest=own.filter(id=>id!==MAP_ID),pick=[];while(pick.length<TOUR.length-1&&rest.length)pick.push(rest.splice(Math.floor(Math.random()*rest.length),1)[0]);
-  const len=id=>MAPS[id].km*MAPS[id].laps;pick.sort((a,b)=>len(a)-len(b));pick.unshift(own.includes(MAP_ID)?MAP_ID:own[0]);while(pick.length<TOUR.length)pick.push(pick[0]);return pick;}      /* round one is on the map that is already built */
+/* 2026-12-07, the player: "the ability in tournaments/cups to also be able to use maps that players have not unlocked yet because it would be a nice way for them to
+   see even though they have not bought it yet". The other three rounds are drawn from EVERY map, and where there is one the player has not bought, at least one of
+   the three is such a map. Racing a cup round there does not unlock it: mapPlayable() below is what lets a locked map be raced, and only as the live cup round. */
+function tourMaps(){const rest=MAP_IDS.filter(id=>id!==MAP_ID),pick=[],take=from=>{const id=from[Math.floor(Math.random()*from.length)];rest.splice(rest.indexOf(id),1);pick.push(id);};
+  const locked=rest.filter(id=>!mapOwned(id));if(locked.length)take(locked);while(pick.length<TOUR.length-1&&rest.length)take(rest);
+  const len=id=>MAPS[id].km*MAPS[id].laps;pick.sort((a,b)=>len(a)-len(b));pick.unshift(MAP_ID);while(pick.length<TOUR.length)pick.push(pick[0]);return pick;}      /* round one is on the map that is already built */
+/* may a race be started on the map that is loaded? Yes if it is the player's, or if it is the map of the cup round they are about to run */
+const mapPlayable=()=>mapOwned(MAP_ID)||!!(tourLive()&&tourLive().maps[tourLive().round]===MAP_ID);
+/* the cup is over and it ended on a map the player does not own: the next visit starts on the map they entered from */
+function tourHome(){const T=save.tour;if(tourLive()||!MAPS[save.map]||mapOwned(save.map))return;save.map=T&&T.home&&mapOwned(T.home)?T.home:MAP_IDS.find(mapOwned)||'tokyo';store();}
 function tourEnter(maps){const c=CARS[sel];if(tourLive()||!save.owned.includes(c.id)||save.credits<tourFee(c))return false;save.credits-=tourFee(c);
-  save.tour={live:true,car:c.id,round:0,maps:maps||tourMaps(),bank:0,fee:tourFee(c),racing:false,field:RIVAL_POOL.map((r,k)=>k)};store();blip(660,.12,'triangle',.1);blip(990,.3,'triangle',.1);tourGo();return true;}
+  save.tour={live:true,car:c.id,round:0,maps:maps||tourMaps(),home:mapOwned(MAP_ID)?MAP_ID:(MAP_IDS.find(mapOwned)||'tokyo'),bank:0,fee:tourFee(c),racing:false,field:RIVAL_POOL.map((r,k)=>k)};store();blip(660,.12,'triangle',.1);blip(990,.3,'triangle',.1);tourGo();return true;}
 function tourGo(){const T=tourLive();if(!T)return;sel=Math.max(0,CARS.findIndex(c=>c.id===T.car));save.car=T.car;store();const id=T.maps[T.round];
   if(id!==MAP_ID){tourPaint('Loading '+MAPS[id].name+'…');$('tourSheet').hidden=false;setMap(id,true);return;}
   $('tourSheet').hidden=true;if(Core.Loader.finished)startRace();else{tourWait=true;tourPaint('Building the city…');$('tourSheet').hidden=false;}}
@@ -7354,22 +7368,74 @@ function tourPaint(msg){const T=save.tour,c=T?CARS.find(q=>q.id===T.car)||CARS[s
   const ladder=at=>'<div class="tourLadder">'+TOUR.map((R,i)=>`<span class="${at===i?'on':at>i?'done':''}">${R.name}</span><span>${R.left} cars</span><span>${i<3?'top '+R.need+' go through':'win it'}</span><b>${cr(R.units*unit)}</b>`).join('')+'</div>';
   if(msg){B.innerHTML='<p>'+msg+'</p>';go.hidden=alt.hidden=true;return;}
   go.hidden=false;alt.hidden=true;
-  if(T&&T.live){const R=TOUR[T.round];B.innerHTML=`<p><b>${R.name}</b> on ${MAPS[T.maps[T.round]].name}. You race all ${R.left-1} of the others${T.round<3?'; finish in the top '+R.need+' to go through':'; win it for the cup'}. You are driving the ${c.name} and have won ${cr(T.bank)} so far.</p>`+ladder(T.round)+'<p class="fine">No restarts. Leaving a round counts as going out; what you have won is yours either way.</p>';
+  if(T&&T.live){const R=TOUR[T.round];B.innerHTML=`<p><b>${R.name}</b> on ${MAPS[T.maps[T.round]].name}${mapOwned(T.maps[T.round])?'':', a track you have not unlocked yet'}. You race all ${R.left-1} of the others${T.round<3?'; finish in the top '+R.need+' to go through':'; win it for the cup'}. You are driving the ${c.name} and have won ${cr(T.bank)} so far.</p>`+ladder(T.round)+'<p class="fine">No restarts. Leaving a round counts as going out; what you have won is yours either way.</p>';
     go.textContent='Race ▸';go.disabled=false;alt.hidden=false;alt.textContent='Withdraw';}
   else if(T){B.innerHTML=`<p>${T.champ?'<b>Champion.</b> You beat forty-nine cars to the Altitude Cup.':T.left?'You left the '+TOUR[T.out].name+' and went out of the cup.':T.out==='w'?'You withdrew from the cup.':'Knocked out in the <b>'+TOUR[T.out].name+'</b>'+(T.place?', '+ORDINAL[T.place-1]:'')+'.'} Cup winnings: <b>${cr(T.bank)}</b> for an entry of ${cr(T.fee)}.</p>`+ladder(T.champ?9:T.out==='w'?T.round:T.out);
     go.textContent='Done';go.disabled=false;}
-  else{const own=save.owned.includes(c.id),fee=tourFee(c);B.innerHTML='<p>Fifty cars on one grid, and four races. After each, the slowest go home: thirty are left, then twenty, then ten for the final. Each round pays more than the last, and the final pays more than anything else in the game.</p>'+ladder(-1)+`<p class="fine">Prizes shown are for the ${c.name} (prize money ×${carPay(c)}${venueK()>1?', venue licences +'+Math.round((venueK()-1)*100)+'%':''}). Only the quick ones survive, and every round they are quicker and carry better parts. Races are on maps you own. No restarts, and leaving a round counts as going out; what you have won so far is yours either way.</p>`;
+  else{const own=save.owned.includes(c.id),fee=tourFee(c);B.innerHTML='<p>Fifty cars on one grid, and four races. After each, the slowest go home: thirty are left, then twenty, then ten for the final. Each round pays more than the last, and the final pays more than anything else in the game.</p>'+ladder(-1)+`<p class="fine">Prizes shown are for the ${c.name} (prize money ×${carPay(c)}${venueK()>1?', venue licences +'+Math.round((venueK()-1)*100)+'%':''}). Only the quick ones survive, and every round they are quicker and carry better parts. Rounds can be on any track in the game, including ones you have not unlocked. No restarts, and leaving a round counts as going out; what you have won so far is yours either way.</p>`;
     go.textContent=!own?'Unlock this car first':save.credits<fee?'Entry '+cr(fee)+' · you have '+cr(save.credits):'Enter · '+cr(fee);go.disabled=!own||save.credits<fee;}}
 /* the forty extra cars are built a few at a time while the cup's sheet is open, so that none of them is still arriving when the fly-over starts */
 let rivalWarmI=9;function rivalWarm(){if(rivalWarmI>=RIVAL_POOL.length)return;for(let k=0;k<3&&rivalWarmI<RIVAL_POOL.length;k++)rivalBuild(RIVAL_POOL[rivalWarmI++]);setTimeout(rivalWarm,60);}
 function tourShow(){if(state!=='garage')return;tourPaint();$('tourSheet').hidden=false;rivalWarm();}
 function tourClose(){$('tourSheet').hidden=true;tourArm=false;}
 function tourMain(){const T=save.tour;if(T&&T.live)tourGo();else if(T){save.tour=null;store();tourClose();refreshGarage();}else tourEnter();}
-function tourAlt(){const T=tourLive();if(!T)return;if(!tourArm){tourArm=true;$('tourAlt').textContent='Press again to withdraw';return;}T.live=false;T.out='w';store();tourPaint();refreshGarage();}
+function tourAlt(){const T=tourLive();if(!T)return;if(!tourArm){tourArm=true;$('tourAlt').textContent='Press again to withdraw';return;}T.live=false;T.out='w';store();tourHome();tourPaint();refreshGarage();}
 /* leaving a race from the pause menu: in a cup round that is going out of the cup */
 function quitRace(){if(tourRace){Object.assign(tourRace,{live:false,racing:false,out:tourRace.round,left:true});tourRace=null;store();}toGarage();}
-function againMain(){if(tourLive())tourGo();else if(save.tour)toGarage();else startRace();}
+function againMain(){if(tourLive())tourGo();else if(save.tour||!mapPlayable())toGarage();else startRace();}
 
+
+/* ---- the climb (2026-12-07) ----
+   The player: "every time you successfully win a game, an animation in the cup like going up like a bracket". When a cup round is won, before the results, the whole
+   cup is drawn as a bracket: fifty cars along the bottom, thirty above them, twenty, ten, and the cup at the top, every car joined by bracket lines to the place
+   above that it is racing for. The cars that went out of the round just run go dark, the lines of those that went through light up, and the player's pink line
+   climbs to the next row. Winning the final, it climbs to the cup, which turns gold. No words: only the number of cars in each row. Enter, a click or a controller
+   button ends it; it ends itself after CLIMB.len seconds. climbAt(t) draws any moment of it, so a still can be checked (__sora.climb(round,t)). */
+const CLIMB={n:[50,30,20,10,1],y:[558,442,326,210,96],w:[9,13,18,30],h:[15,19,23,29],me0:23,len:3.9,lenC:4.7,on:false,el:null,raf:0,tm:[]};
+function climbPlan(){if(CLIMB.xs)return;const xs=[[]],grp=[],win=[],me=[CLIMB.me0],N=CLIMB.n;for(let k=0;k<N[0];k++)xs[0].push(92+880*(k+.5)/N[0]);
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(let i=0;i<4;i++){const g=[],sum=[],cnt=[],mem=[];for(let k=0;k<N[i];k++){const j=Math.floor(k*N[i+1]/N[i]);g.push(j);sum[j]=(sum[j]||0)+xs[i][k];cnt[j]=(cnt[j]||0)+1;(mem[j]||(mem[j]=[])).push(k);}
+    grp.push(g);xs.push(sum.map((v,j)=>v/cnt[j]));me.push(g[me[i]]);const w=[];mem.forEach(m=>{w[m.includes(me[i])?me[i]:m[Math.floor(rnd()*m.length)]]=true;});win.push(w);}
+  Object.assign(CLIMB,{xs,grp,win,me});}
+function climbBuild(round){climbPlan();const C=CLIMB,f=v=>v.toFixed(1);let lines='',slots='',nums='';
+  for(let i=0;i<4;i++){const ya=C.y[i]-C.h[i]/2-3,yb=C.y[i+1]+(i<3?C.h[i+1]/2+3:40),ym=(ya+yb)/2;
+    for(let k=0;k<C.n[i];k++){const j=C.grp[i][k],me=k===C.me[i];
+      lines+='<path data-l="'+i+'" data-w="'+(C.win[i][k]?1:0)+'"'+(me?' data-me="1"':'')+' d="M'+f(C.xs[i][k])+' '+f(ya)+'V'+f(ym)+'H'+f(C.xs[i+1][j])+'V'+f(yb)+'"/>';
+      slots+='<rect data-l="'+i+'" data-k="'+k+'" data-w="'+(C.win[i][k]?1:0)+'"'+(me?' data-me="1"':'')+' x="'+f(C.xs[i][k]-C.w[i]/2)+'" y="'+f(C.y[i]-C.h[i]/2)+'" width="'+C.w[i]+'" height="'+C.h[i]+'" rx="2"/>';}
+    nums+='<text data-l="'+i+'" x="56" y="'+f(C.y[i]+C.h[i]*.36)+'">'+C.n[i]+'</text>';}
+  const cx=C.xs[4][0],cy=C.y[4];
+  const cup='<g id="climbCup" transform="translate('+f(cx)+' '+f(cy)+')"><g class="rays">'+Array.from({length:12},(q,k)=>'<path d="M0 -50V-66" transform="rotate('+(k*30+15)+' 0 -4)"/>').join('')+'</g>'
+    +'<path class="cup" d="M-24 -34H24V-12A24 24 0 0 1 -24 -12ZM-5 12H5V24H16V32H-16V24H-5ZM-24 -28H-36V-18A14 14 0 0 0 -23 -4L-24 -10A8 8 0 0 1 -30 -18V-22H-24ZM24 -28H36V-18A14 14 0 0 1 23 -4L24 -10A8 8 0 0 0 30 -18V-22H24Z"/></g>';
+  return '<svg viewBox="0 0 1000 600" data-round="'+round+'"><g class="ln">'+lines+'</g><g class="sl">'+slots+'</g><g class="nm">'+nums+'</g>'+cup+'<path id="climbMe" d=""/><circle id="climbDot" r="7"/></svg>';}
+/* draw the moment t (seconds) of the climb out of round i */
+function climbAt(t){const C=CLIMB,e=C.el;if(!e)return;const sv=e.firstChild,i=+sv.dataset.round,champ=i===3,E=u=>{u=clamp(u,0,1);return u*u*(3-2*u);};
+  const pOut=E((t-.45)/.85),pLine=E((t-1.25)/1.05),pPop=E((t-2.25)/.4),end=champ?C.lenC:C.len;
+  e.style.opacity=Math.min(E(t/.3),E((end-t)/.35));
+  for(const r of sv.querySelectorAll('.sl rect')){const l=+r.dataset.l,w=r.dataset.w==='1',me=r.dataset.me==='1',k=+r.dataset.k;let o=.16,c='#fff',sc=1;
+    if(l<i){o=w?.5:.1;if(me){c='#ff4fa3';o=.75;}}
+    else if(l===i){const d=clamp(pOut*1.6-(k/C.n[i])*.6,0,1);o=w?.9:.9-.8*d;if(me){c='#ff4fa3';o=1;}}
+    else if(l===i+1){o=.16+.74*pPop;sc=1+.5*Math.sin(Math.PI*pPop);if(me&&pPop>0){c='#ff4fa3';o=.16+.84*pPop;sc=1+.9*Math.sin(Math.PI*pPop);}}
+    r.setAttribute('fill',c);r.setAttribute('opacity',o.toFixed(2));if(sc!==1){const x=+r.getAttribute('x')+r.getAttribute('width')/2,y=+r.getAttribute('y')+r.getAttribute('height')/2;r.setAttribute('transform','translate('+x+' '+y+') scale('+sc.toFixed(3)+') translate('+(-x)+' '+(-y)+')');}else r.removeAttribute('transform');}
+  let mePath=null;
+  for(const p of sv.querySelectorAll('.ln path')){const l=+p.dataset.l,w=p.dataset.w==='1',me=p.dataset.me==='1';let o=.1,c='#fff',wd=1.2,dash='';
+    if(l<i){o=w?.34:.06;if(me){c='#ff4fa3';o=.9;wd=3;}}
+    else if(l===i){if(me){mePath=p;o=.1;}else if(w){o=.1+.42*pLine;wd=1.2+.5*pLine;}else o=.1-.05*pOut;}
+    p.setAttribute('stroke',c);p.setAttribute('stroke-opacity',o.toFixed(2));p.setAttribute('stroke-width',wd.toFixed(1));}
+  const mp=sv.querySelector('#climbMe'),dot=sv.querySelector('#climbDot');
+  if(mePath){const d=mePath.getAttribute('d');if(mp.getAttribute('d')!==d){mp.setAttribute('d',d);C.meLen=mp.getTotalLength();}mp.setAttribute('stroke-dasharray',C.meLen.toFixed(1));mp.setAttribute('stroke-dashoffset',(C.meLen*(1-pLine)).toFixed(1));
+    const q=mp.getPointAtLength(C.meLen*pLine);dot.setAttribute('cx',q.x.toFixed(1));dot.setAttribute('cy',q.y.toFixed(1));dot.setAttribute('opacity',pLine>0&&pPop<1?1:pLine>0?(champ?0:.0):0);}
+  for(const n of sv.querySelectorAll('.nm text')){const l=+n.dataset.l,on=l===i+1&&pPop>0||l===i&&pPop<=0;n.setAttribute('fill',on?'#ff4fa3':'#fff');n.setAttribute('opacity',on?1:l<=i?.55:.28);}
+  const cup=sv.querySelector('#climbCup'),g=champ?pPop:0,burst=champ?E((t-2.3)/.9):0;cup.querySelector('.cup').setAttribute('fill',g>0?'#ffcf5a':'#fff');cup.querySelector('.cup').setAttribute('opacity',(.2+.8*g).toFixed(2));
+  cup.setAttribute('transform','translate('+C.xs[4][0].toFixed(1)+' '+C.y[4]+') scale('+(1+.35*Math.sin(Math.PI*g)+.12*g).toFixed(3)+')');
+  cup.querySelector('.rays').setAttribute('opacity',champ?(Math.sin(Math.PI*clamp(burst,0,1))*.9).toFixed(2):0);cup.querySelector('.rays').setAttribute('transform','scale('+(1+.3*burst).toFixed(3)+')');}
+function climbShow(round,still){climbEnd();const C=CLIMB,e=C.el||(C.el=$('climb'));if(!e)return;e.innerHTML=climbBuild(round);e.hidden=false;C.on=true;
+  if(still!==undefined){climbAt(still);return;}
+  const end=round===3?C.lenC:C.len;if(matchMedia('(prefers-reduced-motion:reduce)').matches){climbAt(2.8);C.tm.push(setTimeout(climbEnd,1800));return;}
+  const t0=performance.now(),step=()=>{if(!C.on)return;const t=(performance.now()-t0)/1000;if(t>=end){climbEnd();return;}climbAt(t);C.raf=requestAnimationFrame(step);};climbAt(0);C.raf=requestAnimationFrame(step);
+  /* the sound of it: a low knock as the slow ones go out, four rising notes up the line, one more as the player arrives (a chord for the cup) */
+  const at=(ms,fn)=>C.tm.push(setTimeout(fn,ms));at(480,()=>blip(150,.25,'sawtooth',.07));[392,494,587,740].forEach((hz,k)=>at(1300+k*250,()=>blip(hz,.14,'triangle',.08)));
+  at(2300,()=>{blip(988,.5,'triangle',.11);if(round===3){blip(1245,.7,'triangle',.09);blip(1480,.9,'triangle',.08);}});}
+function climbEnd(){const C=CLIMB;if(!C.on)return;C.on=false;cancelAnimationFrame(C.raf);C.tm.forEach(clearTimeout);C.tm.length=0;if(C.el){C.el.hidden=true;C.el.innerHTML='';}}
 /* ---------- speed effects (2026-12-07) ----------
    The player: "make the boost nicer, more realistic and kind of like a trail at high speeds because of speed warp, and when warping because of speed, make the visual
    effects more convincing and polished". What there was: ninety one-pixel lines fixed to the camera and a flat cone for a flame. What there is now:
@@ -8009,6 +8075,7 @@ window.addEventListener('keydown',e=>{if(acctIsOpen()){if(e.key==='Escape')acctC
   const raw=e.key.toLowerCase(),driving=state==='race'||state==='count',kc=driving?keyCanon(raw):(ARROWS[raw]||raw),k=driving?(kc||'none'):raw;if(e.repeat&&k!=='w'&&k!=='a'&&k!=='s'&&k!=='d')return;
   if([' ','arrowup','arrowdown','arrowleft','arrowright','escape'].includes(raw))e.preventDefault();      /* Escape too (2026-12-07): left to the browser it is also "stop loading", which may be what cut the music's stream when the game was paused */
   if(kc)keys[kc]=true;audioOn();
+  if(CLIMB.on){if(!e.repeat&&(raw==='enter'||raw===' '||raw==='escape')){e.preventDefault();climbEnd();}return;}      // the cup's bracket is on screen: the keys only end it
   if(rv){if(raw==='enter'||raw===' '||raw==='escape'){e.preventDefault();if(!e.repeat)revealSkip();}return;}      // a crate is opening: the keys only skip or close it
   if(raw==='enter')confirmKey();
   if(state==='garage'&&!e.repeat){if(k==='a'||k==='arrowleft')pick(-1);if(k==='d'||k==='arrowright')pick(1);if(k==='w'||k===' ')garageMain();}
@@ -8052,6 +8119,8 @@ document.querySelectorAll('#touch button').forEach(b=>{const k=b.dataset.k;b.add
 
 /* a sound engine that was started before the player had really clicked or pressed anything sleeps; any real key or click wakes it */
 for(const ev of ['keydown','pointerdown'])window.addEventListener(ev,e=>{if(e.isTrusted&&ac&&ac.state==='suspended')ac.resume().catch(()=>{});},true);
+
+$('climb').addEventListener('click',()=>climbEnd());
 /* ---------- game controllers (2026-12-07, the player: "if I plug in an Xbox controller or PS4 controller ... can the game be compatible with that?") ----------
    Any controller the browser reports through the Gamepad API (Xbox and PlayStation pads over USB or Bluetooth both come through in the "standard" layout).
    The browser only shows a controller to a page after a button on it has been pressed, so "press any button" is the way in.
@@ -8089,11 +8158,11 @@ function padDir(d){const lr=d==='left'||d==='right';
   if(!padSheet()&&!padFocusOK()&&lr&&(state==='garage'||state==='maps')){padKeyTap(d==='left'?'a':'d');return;}      /* nothing highlighted: left / right is the car or the track */
   if(state==='title'&&!padSheet())return;
   padMove(padFocusOK()?d:'');}
-function padOK(){audioOn();if(rv){padKeyTap('enter');return;}
+function padOK(){audioOn();if(CLIMB.on){climbEnd();return;}if(rv){padKeyTap('enter');return;}
   if(padFocusOK()){const f=PAD.focus;f.click();if(!f.isConnected||f.disabled)PAD.focus=null;return;}
   if(padSheet()||state==='shop'||state==='album'){padMove('');return;}
   padKeyTap('enter');}
-function padBack(){if(rv){padKeyTap('escape');return;}
+function padBack(){if(CLIMB.on){climbEnd();return;}if(rv){padKeyTap('escape');return;}
   if(!padSheet()&&PAD.focus&&(state==='garage'||state==='maps')){padFocusSet(null);PAD.fx=null;return;}      /* first press drops the highlight, the next one goes back */
   if(state==='results'&&!padSheet()){toGarage();return;}
   padKeyTap('escape');}
@@ -8331,6 +8400,8 @@ const DBG=(function(){
     /** key bindings: binds() = the table; bind(action,key) sets one (swaps on a clash); bindsReset(); canon(key) = what a key stands for in a race */
     binds(){return Object.assign({},BINDS);},bind(a,k){return bindSet(a,k);},bindsReset(){bindsReset();return Object.assign({},BINDS);},canon(k){return keyCanon(k);},mapSel(){return MAP_IDS[mapSel];},
 get DMG(){return DMG;},
+    /** the cup's bracket animation: climb(round,t) = a still of second t after winning that round (0 to 3); climb(round) plays it; climb() ends it */
+    climb(round,t){if(round===undefined){climbEnd();return false;}climbShow(round,t);return CLIMB.on;},tourMaps(){return tourMaps();},
     tour(){return save.tour?JSON.parse(JSON.stringify(save.tour)):null;},tourEnter(maps){return tourEnter(maps);},tourGo(){tourGo();return state;},
     tourForce(place){rivals.forEach((r,i)=>{r.lap=i<place-1?LAPS+1:0;r.s=10;});player.lap=LAPS;player.s=20;finish();return {info:finishInfo,tour:save.tour&&JSON.parse(JSON.stringify(save.tour)),credits:save.credits};},
     /** show intake tier t (0-5, -1 = none) on locker-room car i without touching the save */
@@ -8473,7 +8544,7 @@ async function boot(){STARTED=true;applyUnit();bindsLoad();acctPaint();Post.setu
   if(AUTO_GO)setTimeout(loadingOff,90000);      /* whatever happens to the load, the loading screen never stays for good */
   if(AUTO_GO){$('btnEnter').hidden=true;history.replaceState(null,'',location.pathname+location.search+'#map='+MAP_ID);}       // arriving from the track screen: no title, straight to the grid
   await Core.Loader.run();mapsProgress();
-  if(AUTO_GO&&state==='title'){$('btnEnter').hidden=false;sel=Math.max(0,CARS.findIndex(c=>c.id===save.car));startRace();}
+  if(AUTO_GO&&state==='title'){$('btnEnter').hidden=false;sel=Math.max(0,CARS.findIndex(c=>c.id===save.car));if(mapPlayable())startRace();else{loadingOff();toGarage();}}      /* a map the player does not own is only raced as the cup round it was drawn for */
   loadingOff();DBG.booted();}
 /* the race loading screen (#loading in shell.html): on = at once, off = fades */
 function loadingOn(){if($('loadBar'))$('loadBar').style.width='0%';let n=0;try{n=(+sessionStorage.getItem('adld')||0)+1;sessionStorage.setItem('adld',n);}catch(e){n=Math.random()<.5?0:1;}      /* the two loading pictures take turns */
