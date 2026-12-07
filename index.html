@@ -591,6 +591,13 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 .sumCard,.carPick,#shopTag,.tourLadder{--cut:.8rem}
 #shopTag{--edge:var(--aqua)}
 .sumCard:focus-visible{outline-offset:-3px}
+/* Decoration inside the coloured plates (2026-12-07, the player's drawing: "these for decorative inside of colored textboxes"): a grid of touching discs, two rows
+   to the height of the plate, a shade lighter than the plate itself: lighter pink on the pink title plates, a yellower orange on the credits plate. --dot = the
+   size of one disc (half the plate's height). This block sits at the end of the sheet: the plates set their colour with the background shorthand further up,
+   which would wipe the discs if it came later. On the credits plate the grid is counted from the right-hand edge, so a whole disc sits in that corner. */
+.plate,.wallet,.tab.on,.tab.on:hover{--dot:1.5rem;--disc:rgba(255,255,255,.15);background-image:radial-gradient(circle closest-side,var(--disc) 0 96%,transparent 100%),linear-gradient(96deg,#ff4fa3,#f0489b);background-size:var(--dot) var(--dot),auto;background-position:0 0,0 0;background-repeat:repeat,no-repeat}
+.wallet{--disc:rgba(255,224,96,.42);background-image:radial-gradient(circle closest-side,var(--disc) 0 96%,transparent 100%),linear-gradient(96deg,#f78f3f,#fba75f);background-position:right top,0 0}
+.sheet .plate{--dot:1.4rem}
 </style>
 </head>
 <body>
@@ -811,7 +818,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 11:52 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 12:36 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
