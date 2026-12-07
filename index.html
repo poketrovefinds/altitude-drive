@@ -818,7 +818,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 1:19 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 9:28 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -6572,15 +6572,33 @@ const ORB={ang:0,pitch:0,zoom:1,p:0,z:1,drag:false,used:false,idle:9,lx:0,ly:0,p
    The old top-down road view (roadCam2D) is no longer in the list; only the test tools can still switch it on. */
 const CAMS=[['CHASE','close behind'],['FAR CHASE','high and wide'],['STEERING WHEEL','from the driver\'s seat']];      /* first person was taken out on 2026-12-05 at the player's request; a save that had it gets the steering wheel */
 let camMode=save.cam>=0&&save.cam<4?Math.min(2,save.cam|0):0,camK=0;
-/* near-miss replay (2026-12-05): a close pass slows the game for a moment and the camera swings round to the side of the two vehicles, then goes back to the racing view.
-   slowT = real seconds left, TS = the time scale the race runs at, cineK = how far the camera has moved to the side view, slowCd = real seconds until the next one may start. */
-const SLOW_LEN=1.7,SLOW_TS=.22,SLOW_GAP=7,SLOW_OUT=.75,INTRO_LEN=6.7,COUNT_LEN=3.4;let slowT=0,slowCd=0,TS=1,cineK=0,slowK=0,introOn=false,introFov=50,slowSide=1,slowRef=null,REAL_DT=0;
+/* near-miss replay (2026-12-05): a close pass slows the game for a moment and the camera moves to show it, then goes back to the racing view.
+   Third version, 2026-12-07 (the player: "by the time it happens, you're past the car" and "make the angle of the camera more intentional to show how close you were"):
+   - it used to start when the car was already level with the van and then took a quarter of a second to slow down, so the whole slow part came after the pass.
+     Now stepPlayer sees the pass coming (15-sim.js) and calls nearCam SLOW_LEAD seconds of closing before the car's nose reaches the van's tail, the slow-down comes in
+     over SLOW_IN, and it is held for the pass itself: it lets go when the car's middle is past the van's nose (slowEnd), not after a fixed time.
+   - the time scale is worked out for each pass (slowTS) so that the run-up and the pass take about SLOW_PASS real seconds whatever the difference in speed.
+   - the camera sits low behind the two vehicles on the line of the gap between them and looks straight down it (16-draw.js).
+   slowT = real seconds left (SLOW_MAX is only a ceiling), slowAge = real seconds since it began, TS = the time scale the race runs at, slowU = how far through the pass (0 to 1),
+   cineK = how far the camera has moved to the replay view, slowCd = real seconds until the next one may start. */
+const SLOW_MAX=2.9,SLOW_IN=.13,SLOW_LEAD=.18,SLOW_PASS=1.2,SLOW_GAP=7,SLOW_OUT=.7,INTRO_LEN=6.7,COUNT_LEN=3.4;let slowT=0,slowAge=0,slowCd=0,TS=1,slowTS=.22,slowU=0,slowD0=0,slowEnd=0,slowLane=0,slowHl=5.6,slowBox={w:1.2,l:2.9,up:0},cineK=0,slowK=0,introOn=false,introFov=50,slowSide=1,slowRef=null,REAL_DT=0;
 /* the race intro (2026-12-05, "a better animation before the race starts, cinematic"): INTRO_LEN seconds of three shots under film bars, then the 3-2-1 as before.
    countT runs from COUNT_LEN+INTRO_LEN down; above COUNT_LEN it is the intro. Enter, Space or a tap skips to the countdown. */
 let introShot=-1;
 function introEnd(){introOn=false;$('hud').classList.remove('intro');$('hud').classList.add('hudIn');$('cineBars').classList.remove('on');}
 function introSkip(){if(state==='count'&&countT>COUNT_LEN){countT=COUNT_LEN+.001;return true;}return false;}
-function nearCam(tc){if(slowCd>0||state!=='race')return false;slowT=SLOW_LEN;slowCd=SLOW_GAP;slowRef=tc;slowSide=player.x>=tc.lane?1:-1;return true;}
+/** the size of a traffic vehicle as it is drawn, for placing the replay camera: w = half its width, l = half its length (m), up = how much higher the lens has to sit
+    (a hovering truck's body starts above a low lens, which would look at its underside). Measured once per vehicle from its meshes, in the vehicle's own frame. */
+function nearBox(tc){const g=tc.g,o={w:1.25,l:Math.max(2.6,tc.hl-2.7),up:tc.kind==='truck'?.9:0};if(!g)return o;
+  try{g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(),b=new THREE.Box3(),bb=new THREE.Box3(),m=new THREE.Matrix4();
+    g.traverse(q=>{if(!q.isMesh||!q.geometry)return;const mt=q.material;if(mt&&(mt.blending===THREE.AdditiveBlending||mt.transparent&&mt.opacity<.5))return;      /* light pools, glows and shadows are not the body */
+      if(!q.geometry.boundingBox)q.geometry.computeBoundingBox();m.multiplyMatrices(inv,q.matrixWorld);b.union(bb.copy(q.geometry.boundingBox).applyMatrix4(m));});
+    if(!b.isEmpty()){o.w=clamp(Math.max(-b.min.x,b.max.x)*g.scale.x,1,2.3);o.l=clamp(Math.max(-b.min.z,b.max.z)*g.scale.z,2.2,8.5);}}catch(e){}
+  return o;}
+/** start the replay on the van tc; c = closing speed, m/s. slowSide = which side of the van the car is on. */
+function nearCam(tc,c){if(slowCd>0||state!=='race')return false;const ds=wdiff(tc.s,player.s);c=Math.max(8,c||player.v-tc.v);
+  slowT=SLOW_MAX;slowAge=0;slowU=0;slowCd=SLOW_GAP;slowRef=tc;slowLane=tc.lane;slowHl=tc.hl;slowSide=player.x>=tc.lane?1:-1;slowBox=tc.bx||(tc.bx=nearBox(tc));
+  slowD0=Math.max(ds,tc.hl*.5);slowEnd=-(tc.hl-2.7);slowTS=clamp(Math.max(tc.hl,slowD0-c*.05-slowEnd)/(c*SLOW_PASS),.12,.5);return true;}      /* about .05 s of closing goes by while it slows down */
 /* the steering-wheel view: near plane in metres, how clear the car's own glass becomes (it is .8 from outside), how far the eye looks down at 30 m, field of view at rest */
 let CAB_NEAR=.16,CAB_GLASS=.07,CAB_DROP=2.2,CAB_FOV=70;const CAR_SC=1.3;
 /* ---- speed unit (2026-12-06, the player: "an option to choose between kilometers per hour or miles per hour"). save.unit = 'kmh' (default) or 'mph'; chosen in Settings
@@ -7002,7 +7020,12 @@ function stepPlayer(dt){
   const ps=p.s;p.s+=p.v*Math.cos(p.psi)*dt;p.hitT-=dt;
   // traffic on the road
   if(a<.5&&p.hitT<=0)for(const t of traffic){if(!t.on||t.exit>.5)continue;const ds=wdiff(t.s,p.s),dx=Math.abs(t.lane-p.x);if(Math.abs(ds)<t.hl&&dx<2.5){p.v=Math.min(p.v,t.v*.7);p.x+=(p.x>=t.lane?1:-1)*1.6;p.hitT=.7;shake=.9;flash=.35;sfxHit(.9);p.crash=(p.crash||0)+1;t.nm=1;dmgHit('van');break;}
-    if(!t.nm&&Math.abs(ds)<t.hl-1.6&&dx<4.4&&p.v-t.v>16&&state==='race'){t.nm=1;p.boost=Math.min(cap,p.boost+.06);p.near=(p.near||0)+1;{const rp=nearCam(t);if(!rp)toast('NEAR MISS','+'+nearPayOf()+' CR · +6% boost',.5);sfxNear(rp);}}      /* with the slow-motion replay the picture says it: no lettering over it */}      // threading past a van a lane's width away pays boost
+    /* the replay has to begin BEFORE the pass (2026-12-07): when the car's nose is SLOW_LEAD seconds of closing (+1 m) short of the van's tail and, carried on as it is
+       moving now, it will go by inside the near-miss width, slow down now. The boost and the credits are still paid at the pass itself, below. */
+    if(!t.nm&&!t.pre&&ds>0&&dx<6&&state==='race'){const c=p.v*Math.cos(p.psi)-t.v;if(c>16&&ds-t.hl<c*SLOW_LEAD+1){const dxp=Math.abs(t.lane-(p.x+p.v*Math.sin(p.psi)*ds/c));if(dxp>=2.4&&dxp<4.6&&nearCam(t,c)){t.pre=1;sfxNear(true);}}}
+    if(!t.nm&&Math.abs(ds)<t.hl-1.6&&dx<4.4&&p.v-t.v>16&&state==='race'){t.nm=1;p.boost=Math.min(cap,p.boost+.06);p.near=(p.near||0)+1;
+      {let rp=slowRef===t&&slowT>0;if(!rp&&ds>0&&nearCam(t,p.v-t.v)){rp=true;t.pre=1;sfxNear(true);}      /* not seen coming (a late swerve towards it): the replay still shows the second half of the pass */
+        else if(!rp){toast('NEAR MISS','+'+nearPayOf()+' CR · +6% boost',.5);sfxNear(false);}}}      /* with the slow-motion replay the picture says it: no lettering over it */}      // threading past a van a lane's width away pays boost
   // slipstream: tucked in close behind a rival (anywhere) or a van (on the road), the air is thinner: up to 7% more top speed
   {let tow=0;if(state==='race'){for(const r of rivals){const ds=wdiff(r.s,p.s);if(ds>4&&ds<46&&Math.abs(r.x-p.x)<2.8&&Math.abs(r.y-p.y)<4){tow=1;break;}}
       if(!tow&&a<.5)for(const t of traffic){if(!t.on||t.exit>0)continue;const ds=wdiff(t.s,p.s);if(ds>6&&ds<40&&Math.abs(t.lane-p.x)<2.4){tow=1;break;}}}
@@ -7091,7 +7114,7 @@ function trafficFill(instant){const p=player,far=clamp(p.v*5.5,650,1000),ffar=cl
     let v=0;for(let c=v0;c>=22;c-=4.5)if(reaches(TR.cur,c,true,wait)){v=c;break;}
     if(!v){TR.cur+=60;continue;}                                         // the player could not get to it before the road ends: leave that stretch empty
     if(free.length>=f.length){const fm={s,v,cv:Math.min(v,TR.vv[tix(s)]),n:f.length,len:Math.max.apply(null,f.map(q=>q[1]))};TR.fms.push(fm);TR.lastF=fm;
-      f.forEach((q,k)=>{const t=free[k];t.on=true;t.nm=0;t.fm=fm;t.off=q[1];t.s=wrap(s+q[1]);t.lane=LANES[q[0]];t.v=fm.cv;t.fade=instant?1:0;t.exit=0;});}
+      f.forEach((q,k)=>{const t=free[k];t.on=true;t.nm=0;t.pre=0;t.fm=fm;t.off=q[1];t.s=wrap(s+q[1]);t.lane=LANES[q[0]];t.v=fm.cv;t.fade=instant?1:0;t.exit=0;});}
     TR.cur+=(230+Math.floor(TR.rng()*4)*40)*(MAP.gap||1);}                // MAP.gap < 1 = busier roads (03a-maps.js)
   guard=0;
   while(TR.fcur<ffar&&guard++<200){const s=wrap(p.s+TR.fcur);
@@ -7127,6 +7150,9 @@ const tmpV=new V3(),tmpM=new THREE.Matrix4(),qA=new THREE.Quaternion(),qB=new TH
 // a real (wheeled) car sits on the deck with its tyres on the asphalt and only lifts, bobs and banks once it is airborne; the old car always hovers
 /* the chase camera's set points (see the spring camera in drawWorld; __sora.camT hands this object out so that they can be changed while the game runs).
    Pairs are [on the road, in a sky lane]. */
+/* the near-miss replay camera: metres behind the car's middle, on top of the van's own half length [start, end of the pass], metres above the road [start, end], how far
+   ahead it aims, how far the aim leans from the gap towards the car (0 = dead down the gap), height of the aim point, least distance from the van's flank, field of view. */
+const NM_CAM={back:[7.2,8.4],up:[.9,1.15],ahead:14,toCar:.15,aimUp:.8,clear:.6,fov:36};
 const CAMT={
   len:[7.9,14],        /* length of the spring: how far behind the car the camera sits, m */
   height:[2.25,4.2],   /* how high above the road, m (with len, the angle of the spring) */
@@ -7244,17 +7270,19 @@ function drawWorld(dt,t){
     tgt.copy(pA).addScaledVector(tmpV,30);tgt.y-=fp?.6:CAB_DROP;frame(p.s+30,F2);tgt.lerp(tmpV.copy(F2.p).addScaledVector(F2.r,p.x*.9).addScaledVector(UP,p.y+1),.25);      // mostly where the car points, a little where the road goes
     tmpV.set(ux/ul*.55,uy/ul*.55+.45,uz/ul*.55).normalize();tmpM.lookAt(pA,tgt,tmpV);qA.setFromRotationMatrix(tmpM);pB.lerp(pA,camK);qB.slerp(qA,camK);}
   camera.position.copy(pB);camera.quaternion.copy(qB);
-  /* near-miss replay (second version, 2026-12-05: "more seamless, easier to come back to driving"): the camera never leaves the driving direction. It swings out from the
-     chase view to a low place behind the car's shoulder on the side away from the van, creeps forward beside the car, and swings back. Camera and time scale share one curve
-     (slowK, set in step): in over .22 s, out over SLOW_OUT, so the view is already the chase view when time is back to full speed. Kept inside the road walls. */
-  {const rd=REAL_DT||dt;cineK+=((state==='race'?slowK:0)-cineK)*Math.min(1,rd*11);if(cineK<.003)cineK=0;
-    if(cineK>0){const u=clamp(1-slowT/SLOW_LEN,0,1);frame(p.s,F2);const cx=clamp(p.x+slowSide*lerp(3.3,4.5,u),-12.2,12.2),tight=Math.abs(cx-p.x)<2.6;
-      pA.copy(F2.p).addScaledVector(F2.r,cx).addScaledVector(F2.t,lerp(-5.2,-2.4,u)).addScaledVector(UP,p.y+lerp(1.5,1.15,u)+(tight?1.3:0));
-      tgt.copy(p.g.position);if(slowRef&&slowRef.on&&slowRef.g)tgt.lerp(slowRef.g.position,.4);tgt.addScaledVector(F2.t,7);tgt.y+=.5;tmpM.lookAt(pA,tgt,UP);qA.setFromRotationMatrix(tmpM);
-      camera.position.lerp(pA,cineK);camera.quaternion.slerp(qA,cineK);}}
+  /* near-miss replay camera (third version, 2026-12-07: "more intentional to show how close you were"). It still never leaves the driving direction (2026-12-05: "more
+     seamless, easier to come back to driving"), but it no longer hides behind the car's far shoulder, where the car itself covered the gap. It drops low behind the two
+     vehicles ON THE LINE OF THE GAP between them and looks straight down it through a longer lens, so the car's flank is one side of the picture, the van's flank the
+     other, and the strip of road between them is the middle of the screen. It eases back a little as the van falls behind (slowU), so both stay in the picture, and swings back to the chase view as time
+     lets go. The lens is kept NM_CAM.clear m off the van's centre line (the van comes back past it), and inside the road walls. */
+  {const rd=REAL_DT||dt;cineK+=((state==='race'?slowK:0)-cineK)*Math.min(1,rd*(slowK>cineK?13:8));if(cineK<.003)cineK=0;
+    if(cineK>0){const u=ss(0,1,slowU),C=NM_CAM,B=slowBox,cl=B.w+C.clear,mid=(p.x+slowLane)/2,cx=clamp(slowSide>0?Math.max(mid,slowLane+cl):Math.min(mid,slowLane-cl),-12.2,12.2);
+      frame(p.s-B.l-lerp(C.back[0],C.back[1],u),F2);pA.copy(F2.p).addScaledVector(F2.r,cx).addScaledVector(UP,p.y+lerp(C.up[0],C.up[1],u)+B.up);
+      frame(p.s+C.ahead,F2);tgt.copy(F2.p).addScaledVector(F2.r,lerp(cx,p.x,C.toCar)).addScaledVector(UP,p.y+C.aimUp);tmpM.lookAt(pA,tgt,UP);qA.setFromRotationMatrix(tmpM);
+      camera.position.lerp(pA,cineK);camera.quaternion.slerp(qA,cineK);camera.near=Math.min(camera.near,lerp(1,.2,Math.min(1,cineK*3)));}}
   if(tb>.002){frame(p.s+24,F2);pA.copy(F2.p).addScaledVector(F2.r,p.x*.2);pA.y+=150;tgt.copy(F2.p).addScaledVector(F2.r,p.x*.2);
     tmpV.set(F2.t.x,0,F2.t.z).normalize();tmpM.lookAt(pA,tgt,tmpV);qA.setFromRotationMatrix(tmpM);camera.position.lerp(pA,tb);camera.quaternion.slerp(qA,tb);}
-  camera.fov=lerp(lerp(lerp(62+6*a+34*clamp(sk,0,1.2),lerp(72+4*a+24*clamp(sk,0,1.2),CAB_FOV+3*a+14*clamp(sk,0,1.2),inK),camK),40,tb),54,cineK*.85);if(state==='count')camera.fov=lerp(camera.fov,introFov,ss(COUNT_LEN-2.4,COUNT_LEN,countT));camera.updateProjectionMatrix();
+  camera.fov=lerp(lerp(lerp(62+6*a+34*clamp(sk,0,1.2),lerp(72+4*a+24*clamp(sk,0,1.2),CAB_FOV+3*a+14*clamp(sk,0,1.2),inK),camK),40,tb),NM_CAM.fov,cineK);if(state==='count')camera.fov=lerp(camera.fov,introFov,ss(COUNT_LEN-2.4,COUNT_LEN,countT));camera.updateProjectionMatrix();
   const calm=(1-.88*inK)*(1-cineK);      /* inside the cabin the dashboard is half a metre away: the same jolts would throw the eye through the roof */
   if(shake>0){camera.position.x+=(Math.random()-.5)*shake*1.6*calm;camera.position.y+=(Math.random()-.5)*shake*1.6*calm;shake=Math.max(0,shake-dt*2.5);}
   camera.position.y+=Math.sin(t*61)*sk*.1*calm;
@@ -7327,8 +7355,13 @@ function tuneDpr(ms){if(DBG.frozen||document.hidden||state!=='race'||ms>250){dpr
 function tick(now){requestAnimationFrame(tick);const raw=now-last,dt=Math.max(0,Math.min(.05,raw/1000));last=now;tuneDpr(raw);step(dt);}
 function step(dt){if(DBG.frozen)dt=0;DBG.frameStart();tAll+=dt;
   /* the near-miss replay runs the race slow; menus, messages and the camera move itself stay on real time */
-  REAL_DT=dt;if(state==='race'){if(slowT>0)slowT=Math.max(0,slowT-dt);if(slowCd>0)slowCd-=dt;if(player.hitT>.3)slowT=Math.min(slowT,.3);}else if(state!=='pause'){slowT=0;}
-  slowK=slowT>0&&state==='race'?Math.min(ss(0,.22,SLOW_LEN-slowT),ss(0,SLOW_OUT,slowT)):0;TS+=(lerp(1,SLOW_TS,slowK)-TS)*Math.min(1,dt*14);if(TS>.997)TS=1;const rdt=dt;
+  REAL_DT=dt;if(state==='race'){
+    if(slowT>0){slowT=Math.max(0,slowT-dt);slowAge+=dt;const r=slowRef,ds=r&&r.on?wdiff(r.s,player.s):-99;
+      if(r&&r.on){slowLane=r.lane;slowU=Math.max(slowU,clamp((slowD0-ds)/(slowD0-slowEnd),0,1));}
+      /* held for the pass, not for a fixed time: it lets go once the car's middle is past the van's nose, or if the car pulls well away sideways, or the van is gone */
+      if(slowT>SLOW_OUT&&(ds<slowEnd||Math.abs(slowLane-player.x)>5.8))slowT=SLOW_OUT;}
+    if(slowCd>0)slowCd-=dt;if(player.hitT>.3)slowT=Math.min(slowT,.3);}else if(state!=='pause'){slowT=0;}
+  slowK=slowT>0&&state==='race'?Math.min(ss(0,SLOW_IN,slowAge),ss(0,SLOW_OUT,slowT)):0;{const tsT=lerp(1,slowTS,slowK);TS+=(tsT-TS)*Math.min(1,dt*(tsT<TS?30:13));}if(TS>.997)TS=1;const rdt=dt;
   if(introOn&&state!=='pause'&&!(state==='count'&&countT>COUNT_LEN))introEnd();
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').style.opacity=0;}
   flash=Math.max(0,flash-dt*1.5);Post.fx.flash=flash;Post.fx.time=tAll;W.U.uTime.value=tAll;let viewScene=garage,viewCam=gcam;
@@ -7527,8 +7560,10 @@ const DBG=(function(){
     ghost(){return {has:!!GH,t:GH&&GH.t,n:GH?GH.d.length/4:0,race:GHR&&GHR.t,raceN:GHR?GHR.d.length/4:0,mode:ghostMode(),chip:$('ghostChip').hidden?null:$('ghLabel').textContent+' '+$('ghGap').textContent,op:ghostMat.opacity,meshes:ghostG?ghostG.children.length:0,vis:ghostG&&ghostG.visible,on:ghostMode()!=='off'};},ghostMode(m){ghostSet(m);return ghostMode();},ghostRaceSet(q){GHR=q;return true;},/** ghostStage({ahead,side,mode}): a made-up recording that puts the ghost `ahead` metres in front of the player right now, moving at the player's speed (for pictures) */ghostStage(o){o=o||{};const m=o.mode||'lap',p=player,DT=m==='race'?GHR_DT:GH_DT,v=Math.max(20,p.v),d=[];lapT=raceT=20;const base=m==='race'?p.lap*L+p.s:p.s;for(let i=0;i<600;i++)d.push(Math.round((base+(o.ahead||0)+(i*DT-20)*v)*10),Math.round((p.x+(o.side||0))*100),Math.round(p.y*10),0);const q={t:55.5,laps:LAPS,d};if(m==='race')GHR=q;else GH=q;ghostSet(m);ghI=0;return true;},opts(o,v){if(o)optsPick(o,v);else optsShow();return true;},ghostSet(q){GH=q;return !!GH;},ghostPos(){const g=ghostG,p=player.g;return g?{g:g.position.toArray().map(v=>+v.toFixed(1)),p:p.position.toArray().map(v=>+v.toFixed(1)),op:ghostMat.opacity,lapT,sc:g.scale.x,par:!!g.parent,c0:g.children[0]&&g.children[0].matrix.elements.map(v=>+v.toFixed(2))}:null;},ghostSolid(){ghostMat.blending=THREE.NormalBlending;ghostMat.opacity=1;ghostMat.color.set(0xff00ff);return 1;},ghostRecDump(){return ghRec.slice();},pay(){return finishInfo;},
     /** puts a truck, a bus and another truck just ahead of the player, to look at them */
     /** stage a near miss: the player at 70 m/s in lane 1, a van 26 m ahead in lane 2 at 34 m/s; then step(1/60) n times in real-time steps. Returns the replay state along the way. */
-    nearDemo(n,s0){api.race({s:s0||300,v:70,x:LANES[1]+2.1,auto:false});api.frozen=false;step(1/60);      /* the jump makes stepTraffic lay the traffic out afresh: let it, then stage ours */traffic.forEach(t=>{t.on=false;});TR.fms.length=0;slowCd=0;slowT=0;const t=traffic[0],fm={s:wrap(player.s+26),v:34,cv:34,n:1,len:0};TR.fms.push(fm);Object.assign(t,{on:true,nm:0,fm,off:0,s:fm.s,lane:LANES[2],v:34,fade:1,exit:0});
-      keys.w=true;api.frozen=false;const log=[];for(let i=0;i<(n||0);i++){if(!t.nm)t.lane=player.x+3.4;      /* the test car wanders: keep the van a near-miss width away until it has been passed */step(1/60);if(i%6===0)log.push([+slowT.toFixed(2),+TS.toFixed(2),+cineK.toFixed(2),+wdiff(t.s,player.s).toFixed(1),+player.v.toFixed(0),+t.v.toFixed(0),t.hl,+(t.lane-player.x).toFixed(1),t.on?1:0,t.nm]);}api.frozen=true;return log;},
+    nearDemo(n,s0,o){o=o||{};api.race({s:s0||300,v:o.v||70,x:LANES[1]+2.1,auto:false});api.frozen=false;step(1/60);      /* the jump makes stepTraffic lay the traffic out afresh: let it, then stage ours */traffic.forEach(t=>{t.on=false;});TR.fms.length=0;slowCd=0;slowT=0;const t=traffic[o.i||0],fm={s:wrap(player.s+(o.d||26)),v:34,cv:34,n:1,len:0};TR.fms.push(fm);Object.assign(t,{on:true,nm:0,pre:0,fm,off:0,s:fm.s,lane:LANES[2],v:34,fade:1,exit:0});
+      keys.w=true;api.frozen=false;const log=[];for(let i=0;i<(n||0);i++){if(wdiff(t.s,player.s)>-t.hl-3){t.lane=player.x+(o.dx||3.4);if(!o.wander)player.psi=0;}      /* the test car wanders: keep the van a near-miss width away until it has been passed */step(1/60);if(i%(o.every||6)===0)log.push(o.cam?[+TS.toFixed(2),+cineK.toFixed(2),+wdiff(t.s,player.s).toFixed(1),+camera.position.distanceTo(player.g.position).toFixed(2),+(camera.position.y-player.g.position.y).toFixed(2),+camera.fov.toFixed(1)]:[+slowT.toFixed(2),+TS.toFixed(2),+cineK.toFixed(2),+slowU.toFixed(2),+wdiff(t.s,player.s).toFixed(1),+player.v.toFixed(0),+t.v.toFixed(0),t.hl,+(t.lane-player.x).toFixed(1),t.on?1:0,t.nm]);}api.frozen=true;log.push(slowBox);return log;},
+    /** nm({back:[a,b],up:[a,b],fov,...}): try other numbers for the near-miss replay camera (NM_CAM in 16-draw.js) */
+    nm(o){return Object.assign(NM_CAM,o||{});},
     slow(){return {slowT:+slowT.toFixed(2),TS:+TS.toFixed(2),rate:SND.rate==null?null:+SND.rate.toFixed(2),nSrc:SND.src?SND.src.length:0,detune:SND.src&&SND.src[0]?Math.round(SND.src[0].detune.value):null,cineK,slowCd,inT:SND.inT,s:Math.round(player.s),megas:megas.map(m=>m.kind+' '+Math.round(m.s-m.len/2)+'-'+Math.round(m.s+m.len/2))};},
     heavyDemo(d){const mk=(i,ds,lane)=>{const t=traffic[i],v=player.v*.9,fm={s:wrap(player.s+ds),v,cv:v,n:1,len:0};TR.fms.push(fm);Object.assign(t,{on:true,nm:1,fm,off:0,s:fm.s,lane:LANES[lane],v,fade:1,exit:0});return t.kind;};return [mk(3,d?90:30,1),mk(4,d||46,d?2:3),mk(7,d?120:74,2)];},
     /** meshes (= draws per pass) in the player's car and in each rival */
