@@ -16,14 +16,20 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23ffd27a%22%2F%3E%3Cstop%20offset%3D%22.55%22%20stop-color%3D%22%23ff6fa8%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%237a5cff%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23170b24%22%2F%3E%3Cpath%20d%3D%22M32%2011%2054%2052H43l-4-8H25l-4%208H10Zm0%2017-4.5%209h9Z%22%20fill%3D%22url(%23g)%22%2F%3E%3C%2Fsvg%3E">
 <title>Altitude Drive</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mulish:ital,wght@0,500;0,700;1,500;1,700&family=Dela+Gothic+One&family=Michroma&family=Jost:wght@800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;700;800&family=Dela+Gothic+One&family=Michroma&display=swap">
 <style>
-/* Type. Display = Eurostile Extended (the heavy cut), document text = Avenir Medium. Both are licensed fonts that cannot be shipped inside the page, so they are
-   picked up from the device by name; where one is missing the next family in the list stands in (Michroma is the same width as Eurostile Extended, Mulish is close to Avenir).
+/* Type. Display = Eurostile Extended (the heavy cut), document text = Eurostile in its ordinary width (it was Avenir Medium until 2026-12-07). Both are licensed fonts that cannot be shipped inside the page, so they are
+   picked up from the device by name; where one is missing the next family in the list stands in (Michroma is the same width as Eurostile Extended, Oxanium is close to Eurostile).
    One face covers every weight, so nothing is ever thickened artificially. The ascent and descent are set to the stand-in's, so text sits at the same height either way. */
 @font-face{font-family:"AD Display";src:local("Eurostile Extd Black"),local("EurostileExt-Bla"),local("Eurostile Extended Black"),local("EurostileExtended-Black"),local("Eurostile LT Std Bold Extended 2"),local("EurostileLTStd-BoldEx2"),local("Eurostile Bold Extended"),local("Eurostile-BoldExtendedTwo");font-weight:1 1000;ascent-override:116%;descent-override:27%;line-gap-override:0%}
-@font-face{font-family:"AD Text";src:local("Avenir Medium"),local("Avenir-Medium");font-weight:1 1000;font-style:normal}
-@font-face{font-family:"AD Text";src:local("Avenir Medium Oblique"),local("Avenir-MediumOblique");font-weight:1 1000;font-style:italic}
+/* 2026-12-07, the player: "everything avenir replace for eurostile (not extended) so we can reduce amount of fonts used". Document text is now Eurostile in its ordinary
+   width: Medium for ordinary text, Bold for bold (so bold IS bolder now: under Avenir one face stood for every weight), with their slanted cuts. Like the display face it
+   is licensed and read from the device by name. Where it is missing Oxanium stands in (Google Fonts: square-shouldered like Eurostile, 500 / 700 / 800), and the same
+   Oxanium stands in for the side lettering. Mulish, Jost and Avenir are no longer used anywhere. */
+@font-face{font-family:"AD Text";src:local("Eurostile Medium"),local("Eurostile-Medium"),local("EurostileMedium"),local("Eurostile Regular"),local("Eurostile-Regular");font-weight:1 599;font-style:normal}
+@font-face{font-family:"AD Text";src:local("Eurostile Bold"),local("Eurostile-Bold"),local("EurostileBold"),local("Eurostile Heavy"),local("Eurostile-Heavy");font-weight:600 1000;font-style:normal}
+@font-face{font-family:"AD Text";src:local("Eurostile Medium Italic"),local("Eurostile-MediumItalic"),local("Eurostile Regular Oblique"),local("Eurostile-Oblique");font-weight:1 599;font-style:italic}
+@font-face{font-family:"AD Text";src:local("Eurostile Bold Oblique"),local("Eurostile-BoldOblique"),local("Eurostile Heavy Italic"),local("Eurostile-HeavyItalic");font-weight:600 1000;font-style:italic}
 /* Layout: one full-screen 3D stage; every piece of interface is a thin glass pane floating over it, hugging the edges. */
 :root{
   color-scheme:dark;
@@ -38,8 +44,8 @@
   --panel:rgba(20,9,34,.76);  /* workshop and collection panels: denser than the glass, so small pictures read */
   --line:rgba(255,170,215,.2);
   --dstroke:0px;          /* extra thickness for display text: only when the stand-in face is in use (html.standin, set in 00-util.js) */
-  --display:"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif;
-  --body:"AD Text","Avenir","Avenir Next","Mulish","Segoe UI",sans-serif;
+  --display:"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif;
+  --body:"AD Text","Oxanium","AD JP","Segoe UI",sans-serif;
 }
 /* account sheet and the line on the title screen that opens it (shown only where the game has a backend: 01b-cloud.js) */
 #acctLine{display:flex;align-items:center;gap:.8rem;pointer-events:auto;flex-wrap:wrap}
@@ -204,6 +210,7 @@ button.plain:active:not(:disabled){transform:scale(.98)}
 .cell .rar{font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;color:var(--rc)}
 button.cell:hover{background:rgba(255,255,255,.11);transform:translateY(-2px);border-color:rgba(255,255,255,.34);border-bottom-color:var(--rc)}
 .cell.on{background:rgba(111,243,255,.13);border-color:var(--aqua)}
+.cell.shown{border-color:#fff;box-shadow:0 0 0 2px var(--aqua),0 0 18px rgba(111,243,255,.55)}      /* the piece "Show it" brought you to */
 button.cell.on:hover{border-color:var(--aqua)}
 .cell.locked .pic{filter:saturate(.45) brightness(.58)}
 button.cell.locked:hover .pic{filter:none}
@@ -234,7 +241,7 @@ button.cell.locked:hover .pic{filter:none}
 #shopTabs{display:flex;flex-direction:column;gap:.34rem;margin-left:calc(-1*var(--pl));min-height:0}
 .tab{position:relative;flex:1 1 0;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.08rem;padding:.2rem 2rem .2rem var(--pl);border:0;background:rgba(26,13,42,.86);clip-path:polygon(0 var(--tl,0px),calc(100% - var(--a,0px)) var(--tr,0px),calc(100% - var(--b,0px)) calc(100% - var(--br,0px)),0 calc(100% - var(--bl,0px)));transition:background .18s}
 .tab:hover{background:rgba(92,36,96,.92)}
-.tab .jp{font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;font-weight:700;font-size:1.45rem;line-height:1.1;color:var(--soft)}
+.tab .jp{font-family:"AD JP","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;font-weight:700;font-size:1.45rem;line-height:1.1;color:var(--soft)}
 .tab .tn{font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;font-weight:700}
 .tab small{font-size:.64rem;line-height:1.1;color:var(--soft);font-variant-numeric:tabular-nums}
 .tab kbd{position:absolute;top:calc(.3rem + var(--tl,0px));left:calc(var(--pl) + .1rem);font-size:.6rem;opacity:.6;border:0;background:none;padding:0}
@@ -359,7 +366,7 @@ button.cell.locked:hover .pic{filter:none}
 .rv-body::before,.rv-body::after{content:"";position:absolute;top:0;bottom:0;width:.9rem;background:color-mix(in srgb,var(--cc,#fff) 70%,transparent);border-inline:1px solid rgba(255,255,255,.3)}.rv-body::before{left:1rem}.rv-body::after{right:1rem}
 .rv-lid{top:0;height:2.9rem;left:-.5rem;right:-.5rem;background:linear-gradient(160deg,#4b3380,#241445 70%);transform-origin:0% 100%}
 .rv-glow{position:absolute;left:.2rem;right:.2rem;top:2.5rem;height:.7rem;background:var(--rc);box-shadow:0 0 1.6rem .5rem var(--rc);opacity:0;border-radius:50%}
-#rvJp{font-family:"Hiragino Sans","Noto Sans JP",sans-serif;font-weight:700;font-size:3rem;color:var(--cc,var(--pink));text-shadow:0 0 18px color-mix(in srgb,var(--cc,#ff4fa3) 70%,transparent);position:relative}
+#rvJp{font-family:"AD JP","Hiragino Sans","Noto Sans JP",sans-serif;font-weight:700;font-size:3rem;color:var(--cc,var(--pink));text-shadow:0 0 18px color-mix(in srgb,var(--cc,#ff4fa3) 70%,transparent);position:relative}
 #rvCrateName{position:absolute;left:0;right:0;bottom:-1.7rem;text-align:center}
 .rv-card{position:absolute;left:50%;top:38%;width:min(86vw,20rem);box-sizing:border-box;padding:1rem;display:flex;flex-direction:column;align-items:center;gap:.35rem;text-align:center;border:2px solid var(--rc);box-shadow:0 0 44px color-mix(in srgb,var(--rc) 55%,transparent),inset 0 0 30px color-mix(in srgb,var(--rc) 18%,transparent);background:rgba(16,8,30,.92);transform:translate(-50%,40%) scale(.1);opacity:0;cursor:default;z-index:2}
 #rvIcon{display:block;width:6.4rem;height:6.4rem}#rvIcon.decal{width:100%;height:auto}
@@ -619,14 +626,16 @@ html.goload #loading{opacity:1;visibility:visible;pointer-events:auto;transition
    less (6em / 27 / 10 degrees), the small line is larger and white, and a soft dark shadow lies under them so pale buildings do not swallow the pink. */
 /* 2026-12-07, the player: "for side text, try making the font Neokuro Variable for japanese text and eurostile, not exd, I just downloaded it". Both came from Adobe
    Fonts that morning (families "Eurostile" and "Neokuro VF"); they are licensed, so they are picked up from the device by name, like the display face, and cannot be
-   put in the page. "AD Side" = Eurostile Black (the ordinary width, not Extended); it has no Japanese, so Japanese falls through to "AD Side JP" = Neokuro. Without
-   them: Jost for the Latin, Dela Gothic One / Hiragino for the Japanese. */
+   put in the page. "AD Side" = Eurostile Black (the ordinary width, not Extended); it has no Japanese, so Japanese falls through to "AD JP" = Neokuro (which every other Japanese word in the interface now uses too: --display, --body, the tab characters). Without
+   them: Oxanium for the Latin, Dela Gothic One / Hiragino for the Japanese. */
 @font-face{font-family:"AD Side";src:local("Eurostile Black"),local("Eurostile-Black"),local("EurostileBlack"),local("Eurostile Heavy"),local("Eurostile-Heavy"),local("Eurostile Bold"),local("Eurostile-Bold");font-weight:1 1000}
-@font-face{font-family:"AD Side JP";src:local("Neokuro VF"),local("Neokuro VF Regular"),local("NeokuroVF-Regular"),local("NeokuroVF"),local("Neokuro Variable"),local("Neokuro");font-weight:100 900}
-#fxToast{position:absolute;left:2.6%;top:16%;font-family:"AD Side","AD Side JP","Jost","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif;font-weight:900;-webkit-text-stroke:0;letter-spacing:.012em;text-shadow:.03em .05em .1em rgba(12,3,24,.55);font-size:clamp(3.2rem,11vw,15rem);line-height:.82;color:#ff7ad9;text-transform:uppercase;white-space:nowrap;
+@font-face{font-family:"AD JP";src:local("Neokuro VF"),local("Neokuro VF Regular"),local("NeokuroVF-Regular"),local("NeokuroVF"),local("Neokuro Variable"),local("Neokuro");font-weight:100 900}
+#fxToast{position:absolute;left:2.6%;top:16%;font-family:"AD Side","AD JP","Oxanium","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif;font-weight:900;-webkit-text-stroke:0;letter-spacing:.012em;text-shadow:.03em .05em .1em rgba(12,3,24,.55);font-size:clamp(3.2rem,11vw,15rem);line-height:.82;color:#ff7ad9;text-transform:uppercase;white-space:nowrap;
   transform-origin:0 50%;transform:perspective(6em) rotateY(27deg) rotateZ(10deg);opacity:0;transition:opacity .28s;pointer-events:none}
 #fxToast span{display:block}#fxToast span+span{margin-left:.02em}
 #fxToast small{display:block;margin:.45em 0 0 .06em;font-size:.24em;line-height:1.1;font-weight:800;letter-spacing:.05em;color:#fff;text-transform:uppercase}
+/* damage ("-6% ROAD SPEED", 2026-12-07: "that information I want to the side too"): the same lettering in the amber of the damage chips, so bad news is not pink */
+#fxToast.dmg{color:#ffb347}#fxToast.dmg small{color:#ffe2b8}
 #fxToast.pop{animation:fxPop .32s cubic-bezier(.2,1.5,.4,1)}
 /* the same thing again while it is still up (ring after ring, pad after pad): the words stay where they are and a count beside the first line goes up (toast() in 14-state.js) */
 #fxToast i{display:inline-block;margin-left:.22em;font-style:normal;font-size:.5em;color:#fff;vertical-align:.42em;transform-origin:0 60%}
@@ -645,6 +654,10 @@ html.attitle #title{background:none}
 /* 2026-12-07, the player: "choose track also needs the circles inside of it, but instead put squares so its like a race flag". The locker room's main button
    (Choose track) carries a chequered pattern over its gradient, the same way the plates carry discs: squares half the button's height, so two rows, a shade lighter. */
 #garage .actions #btnMain,#garage .actions #btnMain:hover:not(:disabled){--sq:1.45rem;--chk:rgba(255,255,255,.17);background-image:conic-gradient(var(--chk) 25%,transparent 0 50%,var(--chk) 0 75%,transparent 0),linear-gradient(96deg,#ff4fa3,#ff9a6a);background-size:calc(var(--sq)*2) calc(var(--sq)*2),auto;background-position:0 0,0 0;background-repeat:repeat,no-repeat}
+/* 2026-12-07, the player (a Workshop screenshot: the pink Japanese beside the heading was four solid blocks): "this japanese text as well as others are not updated".
+   Every Japanese label in the interface now asks for Neokuro first ("AD JP"), and where the device does not have it, for a plain bold Japanese face: the small pink
+   ones used to fall to Dela Gothic One, which is so heavy that at that size the characters close up into blocks. */
+.jp,#carJp,#rvJp{font-family:"AD JP","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif!important;-webkit-text-stroke-width:0!important;font-weight:700}
 </style>
 </head>
 <body>
@@ -871,10 +884,10 @@ html.attitle #title{background:none}
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 10:48 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 10:59 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
-const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
+const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
 /* Is the real display face (Eurostile Extended, read from the device) there? If not, Michroma stands in: same shapes, but light. STANDIN then thickens it:
    in the page through html.standin (see the styles), and on canvases by outlining Latin display lettering in its own colour before it is filled.
    displayCheck settles before the first lettering that matters is drawn (18-boot.js waits for it). */
@@ -6262,7 +6275,7 @@ function crateIcon(id){const key='crate:'+id;if(thumbCache[key])return thumbCach
   body(30,58,140,92);body(22,30,156,34);
   g.fillStyle=col;for(const x of [48,138]){g.globalAlpha=.9;g.fillRect(x,30,14,120);g.globalAlpha=1;g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x,62,14,4);g.fillStyle=col;}
   g.fillStyle='rgba(255,255,255,.75)';for(const [x,y] of [[36,66],[158,66],[36,140],[158,140],[30,38],[166,38]]){g.beginPath();g.arc(x+3,y+2,2.6,0,6.3);g.fill();}
-  g.fillStyle=col;g.shadowColor=col;g.shadowBlur=14;g.font='700 54px "Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(cr.jp,W/2,108);g.shadowBlur=0;
+  g.fillStyle=col;g.shadowColor=col;g.shadowBlur=14;g.font='700 54px "AD JP","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(cr.jp,W/2,108);g.shadowBlur=0;
   g.fillStyle=col;g.fillRect(34,62.5,132,2.5);
   return thumbCache[key]=c.toDataURL();}
 /** a photograph of car i as it stands in the locker room (its own model, paint and decal), taken once per look. null until its model has arrived */
@@ -6296,8 +6309,9 @@ function shopLook(quick){const c=CARS[sel],L=lookOf(c.id),id=shopHover||shopPick
   clearTimeout(hoverT);applyLook(sel,L,!!quick);if(quick&&L.d&&!decalCache.hi.has(L.d.id))hoverT=setTimeout(()=>{if(state==='shop')shopLook(false);},480);      // the full-size atlas takes up to 0.2 s to paint: only once the pointer has settled
   const tag=$('shopTag'),trying=it&&lk[it.type]!==it.id;tag.hidden=!trying;
   if(trying)tag.innerHTML=`<span class="label">${save.inv.includes(it.id)?'Trying on':'Preview · not owned yet'}</span><b>${it.name}</b>`;}
-function shopDetail(){const box=$('shopDetail'),c=CARS[sel],lk=save.look[c.id]||{};if(!LOOK_TYPES.includes(shopTab)){box.hidden=true;return;}
-  let id=shopHover||shopPick||lk[shopTab]||('-'+shopTab);const none=id[0]==='-',it=none?null:ITEM(id);box.hidden=false;
+function shopDetail(){const box=$('shopDetail'),c=CARS[sel],lk=save.look[c.id]||{},multi=!!TAB_TYPES[shopTab];if(!LOOK_TYPES.includes(shopTab)&&!multi){box.hidden=true;return;}
+  let id=shopHover||shopPick||(multi?'':lk[shopTab]||('-'+shopTab));const none=!id||id[0]==='-',it=none?null:ITEM(id);if(multi&&!it){box.hidden=true;return;}      /* Body and Effects hold several kinds of piece: the bar shows the one pointed at or picked, and nothing otherwise */
+  box.hidden=false;
   if(none||!it){const fitted=!lk[shopTab];box.innerHTML=shopTab==='paint'?`<img class="pic paint" src="${paintChip(c.paint,c.finish||'metal',c.flip)}" alt=""><div class="detTxt"><span class="label">Factory colour</span><b>${c.name}</b><small>The paint this car left the factory in.</small></div>${fitted?'<span class="state">'+ICO.check+' Fitted</span>':'<button class="go" data-item="-paint">Fit</button>'}`
       :shopTab==='wheel'?`${ICO.none}<div class="detTxt"><span class="label">Factory wheels</span><b>${c.name}</b><small>The rims this car came with.</small></div>${fitted?'<span class="state">'+ICO.check+' Fitted</span>':'<button class="go" data-item="-wheel">Fit</button>'}`
       :`${ICO.none}<div class="detTxt"><span class="label">No decal</span><b>Bare paint</b><small>Nothing over the colour.</small></div>${fitted?'<span class="state">'+ICO.check+' Fitted</span>':'<button class="go" data-item="-decal">Fit</button>'}`;return;}
@@ -6306,7 +6320,7 @@ function shopDetail(){const box=$('shopDetail'),c=CARS[sel],lk=save.look[c.id]||
     (on?`<button data-item="${it.id}">Remove</button>`:have?`<button class="go" data-item="${it.id}">Fit</button>`:`<span class="state locked">${ICO.lock} Locked</span>`);}
 function cratesView(){const got=t=>ITEMS.filter(i=>i.type===t&&(t==='part'?save.seen.includes(i.id):save.inv.includes(i.id))).length,all=t=>ITEMS.filter(i=>i.type===t).length;
   let h=`<div class="viewHead"><b>Crates</b><span class="rarKey">${RARITY.map(R=>`<span><i style="background:${R.col}"></i>${R.name}</span>`).join('')}</span></div>`;
-  if(lastDrop&&!rv){const R=RARITY[lastDrop.it.rar];h+=`<div class="lastDrop" style="--rc:${R.col}">${pic(lastDrop.it)}<div class="detTxt"><span class="label" style="color:${R.col}">Last drop · ${R.name} ${TYPE_NAME[lastDrop.it.type]}</span><b>${lastDrop.it.name}</b><small>${dropNote(lastDrop)}</small></div><button data-tab="${lastDrop.it.type}">Show it</button></div>`;}
+  if(lastDrop&&!rv){const R=RARITY[lastDrop.it.rar];h+=`<div class="lastDrop" style="--rc:${R.col}">${pic(lastDrop.it)}<div class="detTxt"><span class="label" style="color:${R.col}">Last drop · ${R.name} ${TYPE_NAME[lastDrop.it.type]}</span><b>${lastDrop.it.name}</b><small>${dropNote(lastDrop)}</small></div><button data-tab="${lastDrop.it.type}" data-show="${lastDrop.it.id}">Show it</button></div>`;}
   h+='<div class="crateGrid">'+CRATES.map((cr,n)=>{const can=save.credits>=cr.cost,types=cr.type?[cr.type]:cr.types||LOOK_TYPES.concat('part');
       return `<div class="crateRow"><button class="crateCard plain" data-crate="${cr.id}" ${can?'':'disabled'} style="--cc:${cr.col};--i:${n}"><img class="crateArt" src="${crateIcon(cr.id)}" alt=""><span class="crateTxt"><b>${cr.name}</b><small>${cr.blurb}</small>
         <span class="oddsRow" title="${cr.odds.map((o,k)=>RARITY[k].name+' '+o+'%').join(' · ')}"><span class="oddsBar">${cr.odds.map((o,k)=>`<i style="flex:${o};background:${RARITY[k].col}"></i>`).join('')}</span><span class="oddsKey">${cr.odds.map((o,k)=>`<span style="color:${RARITY[k].col}">${o}%</span>`).join('')}</span></span>
@@ -6358,7 +6372,11 @@ function refreshShop(keepScroll){if(state!=='shop')return;setHiCar(sel);const c=
       st.setProperty('--tl',Math.max(0,d0)+'rem');st.setProperty('--tr',Math.max(0,-d0)+'rem');st.setProperty('--br',Math.max(0,d1)+'rem');st.setProperty('--bl',Math.max(0,-d1)+'rem');});}
   view.className='view-'+shopTab+(keepScroll?' still':'');view.innerHTML=shopTab==='crates'?cratesView():shopTab==='part'?partsView():TAB_TYPES[shopTab]?TAB_TYPES[shopTab].map(itemsView).join('<div class="kitGap"></div>'):itemsView(shopTab);view.scrollTop=keepScroll?sc:0;
   shopDetail();shopLook(false);}
-function setShopTab(t){if(!SHOP_TABS.some(q=>q[0]===t))return;sellArm=0;shopTab=t;shopPick=shopHover=null;blip(520,.05,'square',.04);refreshShop();}
+/* t = a tab, or an item type that lives inside one (a wing is on the Body tab, a flame on Effects: "Show it" on a new body part used to do nothing, because there is no
+   tab called 'wing'; 2026-12-07, the player: "show it for body and other parts does not work"). show = an item to pick out once the tab is up: it is selected, tried on
+   the car, scrolled into view and ringed. */
+function setShopTab(t,show){if(!SHOP_TABS.some(q=>q[0]===t))t=Object.keys(TAB_TYPES).find(k=>TAB_TYPES[k].includes(t));if(!t)return;sellArm=0;shopTab=t;shopHover=null;shopPick=show&&ITEM(show)&&ITEM(show).type!=='part'?show:null;blip(520,.05,'square',.04);refreshShop();
+  if(show){const el=[...$('shopView').querySelectorAll('[data-item]')].find(q=>q.dataset.item===show);if(el){el.classList.add('shown');if(el.scrollIntoView)el.scrollIntoView({block:'center'});}}}
 function toShop(){state='shop';lastDrop=null;shopPick=shopHover=null;show('shop');Post.view(garage,gcam);refreshShop();engineSound(0,0,false);}
 function leaveShop(){shopPick=shopHover=null;clearTimeout(hoverT);applyLook(sel);$('shopTag').hidden=true;}
 function shopCar(d){shopPick=shopHover=null;clearTimeout(hoverT);pick(d);refreshShop();}      // refreshShop -> setHiCar puts the real look back on the car being left (small atlas), so nothing is repainted for it here
@@ -6366,7 +6384,7 @@ function shopClick(id){const it=id[0]==='-'?null:ITEM(id);audioOn();
   if(it&&!haveItem(it)){shopPick=shopPick===id?null:id;shopHover=null;blip(330,.06,'triangle',.05);refreshShop(true);return;}      // a locked item: keep it on the car to look at
   shopPick=null;shopHover=null;equip(id);}
 $('shop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||rv||b.disabled)return;audioOn();const ds=b.dataset;
-  if(ds.crate)openCrate(ds.crate,+ds.n||1);else if(ds.item)shopClick(ds.item);else if(ds.fit)fitPart(ds.fit);else if(ds.sell)sellTry('one',ds.sell);else if(ds.sellrow)sellTry('row',ds.sellrow);else if(ds.sellall)sellAllClick();else if(ds.tab)setShopTab(ds.tab);
+  if(ds.crate)openCrate(ds.crate,+ds.n||1);else if(ds.item)shopClick(ds.item);else if(ds.fit)fitPart(ds.fit);else if(ds.sell)sellTry('one',ds.sell);else if(ds.sellrow)sellTry('row',ds.sellrow);else if(ds.sellall)sellAllClick();else if(ds.tab)setShopTab(ds.tab,ds.show);
   else if(b.id==='btnShopBack'){leaveShop();toGarage();}else if(b.id==='btnShopAlbum'){leaveShop();toAlbum('shop');}else if(b.id==='btnShopPrev')shopCar(-1);else if(b.id==='btnShopNext')shopCar(1);});
 $('shopView').addEventListener('mouseover',e=>{const b=e.target.closest('[data-item]'),id=b?b.dataset.item:null;if(id===shopHover||rv)return;shopHover=id;shopDetail();shopLook(true);});
 $('shopView').addEventListener('mouseleave',()=>{if(!shopHover)return;shopHover=null;shopDetail();shopLook(false);});
@@ -6926,13 +6944,13 @@ const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toF
 function show(id){$('cineBars').classList.toggle('on',id==='hud'&&state==='count'&&countT>COUNT_LEN);document.documentElement.classList.toggle('attitle',id==='title');['title','garage','maps','shop','album','hud','pause','results'].forEach(k=>{$(k).hidden=!(k===id||(k==='hud'&&(id==='pause'||id==='results')));});}
 /* Words on the race screen. Boost and bonus words (pads, drifts, chains, near misses, slipstream, rings) go to #fxToast on the left, in the player's own lettering:
    two big lines, the number first and a + after the word ("20%" over "BOOST+"). Everything else (where='mid': damage, the countdown, laps, camera and ghost names,
-   take-off) stays in the middle on #toast, as it was. Japanese sub-lines are shown again (in Neokuro where the player has it: shell.html, "AD Side JP"). */
+   take-off) stays in the middle on #toast, as it was (damage moved to the left on 2026-12-07, where='dmg': amber, split "-6%" / "ROAD SPEED"). Japanese sub-lines are shown again (in Neokuro where the player has it: shell.html, "AD Side JP"). */
 let fxT=0,fxKey='',fxN=0,fxSum=0;
 /* On the left one, the same message arriving again while it is still showing does not start over: the words stay, an amount in it adds up ("+4" becomes "+8", "20%"
    becomes "40%") and a count beside the first line goes up (x2, x3 ...). 2026-12-07, the player: "if you get a bunch of rings can the number increase to the side
    instead of repeating the same popup, same for other stuff". */
-function toast(big,small,t,where){if(where!=='mid'){const e=$('fxToast');if(e){const B=String(big),m=/^\+(\d+)(%?) (.+)$/.exec(B),m2=!m&&/^\+(\d+)(%?)$/.exec(B),amt=m?+m[1]:m2?+m2[1]:0,unit=m?m[2]:m2?m2[2]:'';
-      const key=m?m[3]:m2?'+'+unit+'|'+(small||''):B.replace(/\d+/g,'#'),again=key===fxKey&&fxT>0;fxKey=key;fxN=again?fxN+1:1;fxSum=again?fxSum+amt:amt;
+function toast(big,small,t,where){if(where!=='mid'){const e=$('fxToast');if(e){const dmg=where==='dmg';e.classList.toggle('dmg',dmg);const B=String(big),m=!dmg&&/^\+(\d+)(%?) (.+)$/.exec(B),m2=!m&&/^\+(\d+)(%?)$/.exec(B),amt=m?+m[1]:m2?+m2[1]:0,unit=m?m[2]:m2?m2[2]:'';
+      const key=m?m[3]:m2?'+'+unit+'|'+(small||''):B.replace(/\d+/g,'#'),again=!dmg&&key===fxKey&&fxT>0;      /* damage always starts afresh: its figure is already the running total */fxKey=key;fxN=again?fxN+1:1;fxSum=again?fxSum+amt:amt;
       let l1,l2;if(m){l1=fxSum+unit;l2=m[3]+'+';}else if(m2){l1='+'+fxSum+unit;l2='';}else{const k=B.indexOf(' ');l1=k>0?B.slice(0,k):B;l2=k>0?B.slice(k+1):'';}
       const sm=small?String(small).replace(/ · /g,'\u2003'):'';e.textContent='';[l1,l2].forEach((q,i)=>{if(!q)return;const s=document.createElement('span');s.textContent=q;if(i===0&&fxN>1&&!/\u00d7/.test(B)){const c=document.createElement('i');c.textContent='\u00d7'+fxN;c.className='bump';s.appendChild(c);}e.appendChild(s);});
       if(sm){const s=document.createElement('small');s.textContent=sm;e.appendChild(s);}
@@ -7252,7 +7270,7 @@ function dmgHit(kind,force){const p=player;if(!force&&(state!=='race'||p.done||p
   if(!force&&Math.random()>=odds)return null;
   const pool=(force?[force]:DMG.pick[kind]).filter(st=>(p.dmg[st]||0)<DMG.levels);if(!pool.length)return null;
   const st=pool[Math.floor(Math.random()*pool.length)];p.dmg[st]=(p.dmg[st]||0)+1;dmgApply();dmgHud();
-  toast('−'+Math.round(DMG.step*p.dmg[st]*100)+'% '+DMG.sys[st][1].toUpperCase(),DMG.sys[st][0]+' damaged',1.5,'mid');sfxBreak();flash=Math.max(flash,.25);return st;}
+  toast('−'+Math.round(DMG.step*p.dmg[st]*100)+'% '+DMG.sys[st][1].toUpperCase(),DMG.sys[st][0]+' damaged',1.5,'dmg');sfxBreak();flash=Math.max(flash,.25);return st;}
 /* the odds that the next knock of this kind breaks something (for the test tools) */
 const dmgOdds=kind=>Math.min(DMG.max,DMG.odds[kind]+(player.wear||0));
 /* the car has hit something in the middle of a slide. dir = which way it turns (+1 = nose to the right) */
@@ -8202,7 +8220,7 @@ function loadingOn(){if($('loadBar'))$('loadBar').style.width='0%';document.docu
 function loadingOff(){document.documentElement.classList.remove('goload');}
 /* fonts: the interface faces and every glyph the decals write are fetched before the game starts (or after 1.8 s, whichever comes first); decals drawn before that are painted again */
 const DECAL_CHARS=[...new Set(Object.values(DECALS).map(d=>d.chars||'').join('')+'ラ空')].join('');
-const fontReady=(document.fonts&&document.fonts.load)?Promise.race([Promise.all([['40px "Dela Gothic One"',DECAL_CHARS+CARS.map(c=>c.jp||'').join('')+'ロッカールーム急便新宿'],['40px "AD Display"','SD07'],['40px "Michroma"','SD07'],['40px "AD Text"','SD07']].map(a=>document.fonts.load(a[0],a[1]).catch(()=>0)).concat(displayCheck)),new Promise(r=>setTimeout(r,1800))]):Promise.resolve();
+const fontReady=(document.fonts&&document.fonts.load)?Promise.race([Promise.all([['40px "Dela Gothic One"',DECAL_CHARS+CARS.map(c=>c.jp||'').join('')+'ロッカールーム急便新宿'],['40px "AD Display"','SD07'],['40px "Michroma"','SD07'],['500 40px "Oxanium"','SD07'],['40px "AD JP"','改空'],['40px "AD Side"','SD07'],['700 40px "Oxanium"','SD07'],['40px "AD Text"','SD07']].map(a=>document.fonts.load(a[0],a[1]).catch(()=>0)).concat(displayCheck)),new Promise(r=>setTimeout(r,1800))]):Promise.resolve();
 const fontsIn=()=>{relabel();try{decalsRedraw();CARS.forEach((c,i)=>applyLook(i));dressRivals();}catch(e){console.error('fonts: '+(e&&e.stack||e));}};
 /* the shop pictures are drawn one at a time while the page is idle (never during a race), so opening the workshop does not stall on twenty decals at once */
 function warmThumbs(){const jobs=[];for(const it of ITEMS)jobs.push(()=>pic(it));for(const c of CRATES)jobs.push(()=>crateIcon(c.id));let k=0;
