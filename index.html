@@ -777,7 +777,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 10:20 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 10:22 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -6693,7 +6693,7 @@ function againMain(){if(tourLive())tourGo();else if(save.tour)toGarage();else st
    never hurt by one touch, and a car that has been bounced off everything is likely to lose something at the next. A fault takes DMG.step off one stat (which
    one depends on what was hit: DMG.pick), up to DMG.levels faults per stat, and lasts until the race ends. The stats are the car's own (player.spec), so a
    fault acts through the same numbers as a fitted part does. Only the player's car is damaged; rivals are not. Autopilot runs (the test tools) are not damaged.
-   SPIN. Hit the WALL while the car is in a slide and it spins (walls only: the same evening the player asked for no spin from other cars; vans went with them): one turn, or two at speed, with no steering, throttle or boost until it has come round, losing
+   SPIN (now a kick, see DMG.spin). Hit the WALL while the car is in a slide and it spins (walls only: the same evening the player asked for no spin from other cars; vans went with them): one turn, or two at speed, with no steering, throttle or boost until it has come round, losing
    speed all the way. The slide's boost pay-out is lost. */
 const DMG={
   odds:{rub:.02,rival:.06,wall:.09,van:.28,freight:.42},
@@ -6701,7 +6701,9 @@ const DMG={
   max:.8,step:.06,levels:3,
   sys:{road:['Gearbox','road speed'],top:['Turbine','air speed'],acc:['Thruster','thrust'],hand:['Gyro','handling'],grip:['Tyres','road grip'],intake:['Intake','boost power'],tank:['Fuel tank','boost held']},
   pick:{rub:['hand','grip','road'],rival:['road','acc','hand','grip','intake'],wall:['hand','grip','road','tank'],van:['road','acc','hand','grip','intake','tank','top'],freight:['top','acc','intake','tank','hand']},
-  spin:{len:[1.35,1.9],fast:46,drag:6},      /* a spin lasts len[0] s (one turn) or len[1] s (two turns, above `fast` m/s); drag = m/s2 lost while it turns */
+  /* 2026-12-06 late, the player: "not do much spin when i bounce into the wall". It was a full turn (two at speed) over 1.35 / 1.9 s. Now the tail only kicks out and
+     comes back: the car swings to ang[0] radians (about 50 degrees; ang[1], about 75, above `fast` m/s) and straightens again, len s in all, never right round. */
+  spin:{len:[.75,1],ang:[.85,1.3],fast:46,drag:3},
   test:false};
 function dmgReset(){const p=player;p.spec0=Object.assign({},p.spec);p.dmg={};p.dmgN=0;p.wear=0;p.dmgCd=0;p.spin=0;p.spinT=1;p.spinDir=1;p.spinN=1;p.spins=0;dmgHud();}
 function dmgApply(){const p=player;let n=0;for(const st in DMG.sys){const k=p.dmg[st]||0;n+=k;if(k||p.spec[st]!==undefined)p.spec[st]=(p.spec0[st]===undefined?1:p.spec0[st])*(1-DMG.step*k);}p.dmgN=n;
@@ -6717,11 +6719,11 @@ function dmgHit(kind,force){const p=player;if(!force&&(state!=='race'||p.done||p
 /* the odds that the next knock of this kind breaks something (for the test tools) */
 const dmgOdds=kind=>Math.min(DMG.max,DMG.odds[kind]+(player.wear||0));
 /* the car has hit something in the middle of a slide. dir = which way it turns (+1 = nose to the right) */
-function spinOut(dir){const p=player;if(p.spin>0||state!=='race'||p.done)return false;const two=p.v>DMG.spin.fast;p.spinT=p.spin=DMG.spin.len[two?1:0];p.spinN=two?2:1;p.spinDir=dir>=0?1:-1;p.spins=(p.spins||0)+1;
-  p.drift=0;p.chain=0;p.driftT=0;p.hold=0;toast('SPIN','スピン',.8);sfxSpin(p.spinT);return true;}
+function spinOut(dir){const p=player;if(p.spin>0||state!=='race'||p.done)return false;const two=p.v>DMG.spin.fast;p.spinT=p.spin=DMG.spin.len[two?1:0];p.spinN=DMG.spin.ang[two?1:0];p.spinDir=dir>=0?1:-1;p.spins=(p.spins||0)+1;
+  p.drift=0;p.chain=0;p.driftT=0;p.hold=0;sfxSpin(p.spinT);      /* no lettering for it any more: it is a wobble, not an event */return true;}
 /* called every step of the player's car, after its steering: while a spin lasts it owns the car's angle */
-function spinStep(dt){const p=player;if(p.dmgCd>0)p.dmgCd-=dt;if(!(p.spin>0))return;p.spin-=dt;const u=clamp(1-p.spin/p.spinT,0,1),e=1-Math.pow(1-u,2.3);
-  p.beta=p.spinDir*6.28318*p.spinN*e;p.v=Math.max(0,p.v-(DMG.spin.drag+.13*p.v)*dt);p.slide=.25;p.psi-=p.psi*Math.min(1,dt*2.5);p.yaw=0;p.drift=0;
+function spinStep(dt){const p=player;if(p.dmgCd>0)p.dmgCd-=dt;if(!(p.spin>0))return;p.spin-=dt;const u=clamp(1-p.spin/p.spinT,0,1),e=Math.sin(Math.PI*Math.pow(u,.62));      /* out quickly, back more slowly */
+  p.beta=p.spinDir*p.spinN*e;p.v=Math.max(0,p.v-(DMG.spin.drag+.06*p.v)*dt);p.slide=.25;p.psi-=p.psi*Math.min(1,dt*2.5);p.yaw=0;p.drift=0;
   if(p.spin<=0){p.spin=0;p.beta=0;}}
 /* ---------- simulation ---------- */
 /* Road handling (2026-12-02). The car now has a real heading: a bend turns the road away under it, so it has to be steered through
