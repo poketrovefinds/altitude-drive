@@ -598,6 +598,8 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 .plate,.wallet,.tab.on,.tab.on:hover{--dot:1.5rem;--disc:rgba(255,255,255,.15);background-image:radial-gradient(circle closest-side,var(--disc) 0 96%,transparent 100%),linear-gradient(96deg,#ff4fa3,#f0489b);background-size:var(--dot) var(--dot),auto;background-position:0 0,0 0;background-repeat:repeat,no-repeat}
 .wallet{--disc:rgba(255,224,96,.42);background-image:radial-gradient(circle closest-side,var(--disc) 0 96%,transparent 100%),linear-gradient(96deg,#f78f3f,#fba75f);background-position:right top,0 0}
 .sheet .plate{--dot:1.4rem}
+/* the highlight a game controller moves from button to button (17a-gamepad.js) */
+.padFocus{outline:3px solid var(--aqua)!important;outline-offset:3px;box-shadow:0 0 0 6px rgba(111,243,255,.22)}
 </style>
 </head>
 <body>
@@ -790,6 +792,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
     <div class="optRow"><span class="label">Camera</span><div class="seg" data-opt="cam"><button data-v="0">Chase</button><button data-v="1">Far chase</button><button data-v="2">Steering wheel</button></div></div>
     <div class="optRow"><span class="label">Sound</span><div class="seg" data-opt="sound"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
     <div class="optRow"><span class="label">Graphics</span><div class="seg" data-opt="gfx"><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high">High</button></div><small id="optGfxNote"></small></div>
+    <div class="optRow"><span class="label">Controller</span><small id="optPad" style="grid-column:2"></small></div>
     <div class="optRow keysRow"><span class="label">Keys</span><div id="optKeys"></div><small>Click one, then press the key you want. If that key is in use, the two swap. <button type="button" class="link" id="bindReset">Back to the standard keys</button></small></div>
     <div class="btns"><button class="go" id="optClose">Done</button></div>
   </div>
@@ -818,7 +821,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 9:28 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 9:50 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -6662,6 +6665,10 @@ const BIND_DEF={gas:'w',brake:'s',left:'a',right:'d',boost:' ',drift:'shift',pad
   BIND_NAME={gas:'Gas · climb',brake:'Brake · dive',left:'Steer left',right:'Steer right',boost:'Boost',drift:'Drift',pad:'Pad timing',cam:'Camera',ghost:'Ghost'},
   BIND_NO=['escape','enter','tab','meta','control','alt','capslock','p','m','r','dead','unidentified','process'],ARROWS={arrowup:'w',arrowdown:'s',arrowleft:'a',arrowright:'d'};
 let BINDS={},BIND_REV={},bindWait=null;
+/* a game controller (17a-gamepad.js): steer = the stick, -1 to 1 (added to the keys in stepPlayer); active = the pad is what the player is using right now, so the
+   hints name its buttons. PAD_ACT = which button does what while driving. */
+const PAD={steer:0,active:false,blocked:false,id:'',ps:false,b:[],held:{},nav:'',navT:0,shakeWas:0,focus:null,fx:null,fy:null,scope:'',fake:null},PAD_ACT={gas:7,brake:6,boost:0,drift:2,pad:1,cam:3,ghost:8};
+const actName=a=>PAD.active&&a in PAD_ACT?padBtnName(PAD_ACT[a]):PAD.active&&(a==='left'||a==='right')?(a==='left'?'\u25C0':'\u25B6'):keyName(BINDS[a]);
 const keyName=k=>k===' '?'Space':({arrowup:'↑',arrowdown:'↓',arrowleft:'←',arrowright:'→',shift:'Shift',backspace:'Bksp'})[k]||(k.length===1?k.toUpperCase():k[0].toUpperCase()+k.slice(1));
 function bindsLoad(){BINDS=Object.assign({},BIND_DEF);const b=save.binds,used={};if(b&&typeof b==='object')for(const a in BIND_DEF)if(typeof b[a]==='string'&&b[a]&&!BIND_NO.includes(b[a]))BINDS[a]=b[a];
   for(const a in BINDS){if(used[BINDS[a]]){BINDS=Object.assign({},BIND_DEF);break;}used[BINDS[a]]=1;}      /* two actions on one key (a damaged save): back to the standard keys */
@@ -6672,14 +6679,15 @@ function keyCanon(k){if(k in BIND_REV)return BIND_REV[k];if(ARROWS[k])return ARR
 function bindSet(act,k){if(!BIND_DEF[act]||!k||BIND_NO.includes(k))return false;const other=Object.keys(BINDS).find(a=>a!==act&&BINDS[a]===k),nb=Object.assign({},BINDS);if(other)nb[other]=BINDS[act];nb[act]=k;save.binds=nb;store();bindsLoad();return true;}
 function bindsReset(){delete save.binds;store();bindsLoad();}
 /* everything on screen that names a key */
-function bindsPaint(){const K=a=>'<kbd>'+keyName(BINDS[a])+'</kbd>',h=$('help');
-  if(h)h.innerHTML=K('gas')+K('brake')+' gas, brake &nbsp; '+K('left')+K('right')+' steer &nbsp; '+K('drift')+' drift &nbsp; '+K('boost')+' boost &nbsp; '+K('pad')+' pad timing &nbsp; '+K('cam')+' camera &nbsp; '+K('ghost')+' ghost &nbsp; <kbd>Esc</kbd> pause';
-  const pk=$('padKey');if(pk){const nm=keyName(BINDS.pad),w=Math.max(24,nm.length*10.5+13);pk.textContent=nm;$('padTab').setAttribute('d','M'+(310-w)+' 41L'+(310+w)+' 41L'+(304+w)+' 64L'+(316-w)+' 64Z');}      /* the tab under the pad bar is as wide as the key's name */
+function bindsPaint(){const K=a=>'<kbd>'+actName(a)+'</kbd>',h=$('help');
+  if(h)h.innerHTML=K('gas')+K('brake')+' gas, brake &nbsp; '+K('left')+K('right')+' steer &nbsp; '+K('drift')+' drift &nbsp; '+K('boost')+' boost &nbsp; '+K('pad')+' pad timing &nbsp; '+K('cam')+' camera &nbsp; '+K('ghost')+' ghost &nbsp; <kbd>'+(PAD.active?padBtnName(9):'Esc')+'</kbd> pause';
+  const pk=$('padKey');if(pk){const nm=actName('pad'),w=Math.max(24,nm.length*10.5+13);pk.textContent=nm;$('padTab').setAttribute('d','M'+(310-w)+' 41L'+(310+w)+' 41L'+(304+w)+' 64L'+(316-w)+' 64Z');}      /* the tab under the pad bar is as wide as the key's name */
   const box=$('optKeys');if(box){box.innerHTML=Object.keys(BIND_DEF).map(a=>'<button type="button" class="plain bindBtn'+(bindWait===a?' wait':'')+'" data-bind="'+a+'"><span>'+BIND_NAME[a]+'</span><kbd>'+(bindWait===a?'press a key':keyName(BINDS[a]))+'</kbd></button>').join('');}}
 /* the settings sheet is waiting for a key for bindWait: this is that key (lower case). Escape leaves it as it was */
 function bindKey(k){const a=bindWait;if(!a)return;if(k==='escape'){bindWait=null;bindsPaint();return;}if(BIND_NO.includes(k)){blip(140,.15,'sawtooth',.08);return;}bindWait=null;bindSet(a,k);blip(660,.08,'triangle',.08);bindsPaint();}
 const optsOpen=()=>{const e=$('opts');return !!e&&!e.hidden;};
-function optsPaint(){const cur={unit:isMph()?'mph':'kmh',ghost:ghostMode(),cam:String(camMode),sound:muted?'off':'on',gfx:save.gfx&&GFX[save.gfx]?save.gfx:gfxTier()};
+function optsPaint(){if($('optPad'))$('optPad').textContent=PAD.id?'Connected'+(PAD.ps?' (PlayStation layout)':'')+'. '+padSay()+'. In the menus: D-pad to move, '+padBtnName(0)+' to choose, '+padBtnName(1)+' to go back.':PAD.blocked?'This page is not allowed to read controllers here. Open the game at its own address instead.':'Plug in an Xbox or PlayStation controller (USB or Bluetooth) and press any button on it.';
+  const cur={unit:isMph()?'mph':'kmh',ghost:ghostMode(),cam:String(camMode),sound:muted?'off':'on',gfx:save.gfx&&GFX[save.gfx]?save.gfx:gfxTier()};
   if($('optGfxNote'))$('optGfxNote').textContent={low:'Fastest. No glow, no sun shadow, softer picture, simpler city and cars.',medium:'In between: a slightly softer picture and lighter shadows and reflections.',high:'Everything on, sharpest picture.'}[cur.gfx]+(cur.gfx!==gfxTier()?' The rest of this change comes in when the game next loads.':'');
   document.querySelectorAll('#opts .seg').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===cur[sg.dataset.opt])));
   $('optGhostNote').textContent={lap:'A see-through copy of your car drives your fastest single lap on the track you are racing. It starts again from the line each time you cross it.',race:'A see-through copy of your car drives your fastest whole race on the track you are racing, from the start lights to the flag.',off:'No ghost car. Your laps and races are still recorded, so it has something to show when you switch it back on.'}[cur.ghost]+' '+(cur.ghost==='off'?'':'On '+MAP.name+': '+ghostSay(cur.ghost).split(' · ')[0]+'.');}
@@ -6974,7 +6982,7 @@ function stepPlayer(dt){
   const pull=lerp(26*(1-.72*clamp(p.v/vmax,0,1)),62,ss(.05,.5,a))*sp.acc*(surge?1.6:1);      // on the road the thrust fades towards top speed
   if(p.v<vmax)p.v=Math.min(vmax,p.v+thr*pull*dt);else p.v-=(p.v-vmax)*Math.min(1,dt*1.6);
   if(a<.3){if(S)p.v=Math.max(0,p.v-34*(sp.grip||1)*dt);else if(!W)p.v=Math.max(0,p.v-(3+.0018*p.v*p.v)*dt);}
-  const st=(D?1:0)-(A?1:0);
+  const st=clamp((D?1:0)-(A?1:0)+(auto||p.spin>0?0:PAD.steer),-1,1);      /* keys are all or nothing; a controller's stick (PAD.steer) is anything in between */
   /* Landing grace (2026-12-04): a car comes off a sky lane at up to 190 m/s and takes a second or two to settle to road speed. The speed above what the road allows
      no longer counts against the tyres or swings the nose off the road: it did, and any bend near a landing threw the car into the wall. vg = the speed the grip sees. */
   const vg=Math.min(p.v,V_ROAD*(sp.road||1)*(surge?BST:1)*(1+.07*(p.draft||0)));
@@ -6984,7 +6992,7 @@ function stepPlayer(dt){
   const vs=Math.min(vg,V_ROAD*(sp.road||1)*(1+.07*(p.draft||0)));
   if(road){const G=ROAD_G*sp.hand*(sp.grip||1),v=Math.max(vs,6),lim=Math.min(1.5,G/v);      // lim = the fastest the car can turn at this speed before the tyres let go
     const tapS=S&&!p.sPrev&&W;p.sPrev=S;
-    if(!p.drift&&st&&p.v>DRIFT_MIN_V&&state==='race'&&(H||(tapS&&p.v>34))){p.drift=st;p.driftT=0;p.chain=0;p.hold=H?0:.9;}
+    if(!p.drift&&st&&p.v>DRIFT_MIN_V&&state==='race'&&(H||(tapS&&p.v>34))){p.drift=Math.sign(st);p.driftT=0;p.chain=0;p.hold=H?0:.9;}
     p.hold=Math.max(0,(p.hold||0)-dt);
     let want=st*lim*(S&&st?1.16:1),bt=0;      // trail braking: on the brakes the nose turns in harder
     if(p.drift){const counter=Math.max(0,-st*p.drift),held=H||p.hold>0,ab=Math.abs(p.beta);
@@ -7150,9 +7158,15 @@ const tmpV=new V3(),tmpM=new THREE.Matrix4(),qA=new THREE.Quaternion(),qB=new TH
 // a real (wheeled) car sits on the deck with its tyres on the asphalt and only lifts, bobs and banks once it is airborne; the old car always hovers
 /* the chase camera's set points (see the spring camera in drawWorld; __sora.camT hands this object out so that they can be changed while the game runs).
    Pairs are [on the road, in a sky lane]. */
-/* the near-miss replay camera: metres behind the car's middle, on top of the van's own half length [start, end of the pass], metres above the road [start, end], how far
-   ahead it aims, how far the aim leans from the gap towards the car (0 = dead down the gap), height of the aim point, least distance from the van's flank, field of view. */
-const NM_CAM={back:[7.2,8.4],up:[.9,1.15],ahead:14,toCar:.15,aimUp:.8,clear:.6,fov:36};
+/* the near-miss replay camera, a crane shot (2026-12-07, the player: "a little bit more cinematic. Right now, it's just car level"). Every number is a pair:
+   [as the slow motion bites, at the end of the pass]; the camera moves from one to the other as the car goes by the van (slowU).
+   It drops to the road surface close behind the two vehicles, on the line of the gap, through a wide lens with the horizon tipped: the wheels of both at eye level and
+   the van coming back at it. Then it cranes up and back and the lens tightens, so the pass ends looking DOWN into the gap from above, the horizon level again, and from
+   there it is a short move back to the driving view.
+   back = metres behind the car's middle on top of the van's half length, up = metres above the road, ahead / aimUp = the point it looks at (metres ahead of the car on
+   the gap line, metres above the road), roll = degrees the horizon leans, fov = lens; toCar = how far the aim leans from the gap towards the car, clear = least
+   distance from the van's flank. */
+const NM_CAM={back:[4.3,8.2],up:[.3,3.5],ahead:[16,3.5],aimUp:[1.25,.3],roll:[9,0],fov:[47,33],toCar:.15,clear:.6};let nmFov=40;const qC=new THREE.Quaternion();
 const CAMT={
   len:[7.9,14],        /* length of the spring: how far behind the car the camera sits, m */
   height:[2.25,4.2],   /* how high above the road, m (with len, the angle of the spring) */
@@ -7276,13 +7290,14 @@ function drawWorld(dt,t){
      other, and the strip of road between them is the middle of the screen. It eases back a little as the van falls behind (slowU), so both stay in the picture, and swings back to the chase view as time
      lets go. The lens is kept NM_CAM.clear m off the van's centre line (the van comes back past it), and inside the road walls. */
   {const rd=REAL_DT||dt;cineK+=((state==='race'?slowK:0)-cineK)*Math.min(1,rd*(slowK>cineK?13:8));if(cineK<.003)cineK=0;
-    if(cineK>0){const u=ss(0,1,slowU),C=NM_CAM,B=slowBox,cl=B.w+C.clear,mid=(p.x+slowLane)/2,cx=clamp(slowSide>0?Math.max(mid,slowLane+cl):Math.min(mid,slowLane-cl),-12.2,12.2);
-      frame(p.s-B.l-lerp(C.back[0],C.back[1],u),F2);pA.copy(F2.p).addScaledVector(F2.r,cx).addScaledVector(UP,p.y+lerp(C.up[0],C.up[1],u)+B.up);
-      frame(p.s+C.ahead,F2);tgt.copy(F2.p).addScaledVector(F2.r,lerp(cx,p.x,C.toCar)).addScaledVector(UP,p.y+C.aimUp);tmpM.lookAt(pA,tgt,UP);qA.setFromRotationMatrix(tmpM);
-      camera.position.lerp(pA,cineK);camera.quaternion.slerp(qA,cineK);camera.near=Math.min(camera.near,lerp(1,.2,Math.min(1,cineK*3)));}}
+    if(cineK>0){const u=ss(.22,1,slowU),C=NM_CAM,B=slowBox,L=(q)=>lerp(q[0],q[1],u),cl=B.w+C.clear,mid=(p.x+slowLane)/2,cx=clamp(slowSide>0?Math.max(mid,slowLane+cl):Math.min(mid,slowLane-cl),-12.2,12.2);
+      frame(p.s-B.l-L(C.back),F2);pA.copy(F2.p).addScaledVector(F2.r,cx).addScaledVector(UP,p.y+L(C.up)+B.up*(1-u));
+      frame(p.s+L(C.ahead),F2);tgt.copy(F2.p).addScaledVector(F2.r,lerp(cx,p.x,C.toCar)).addScaledVector(UP,p.y+L(C.aimUp));tmpM.lookAt(pA,tgt,UP);qA.setFromRotationMatrix(tmpM);
+      qC.setFromAxisAngle(tmpV.set(0,0,1),-slowSide*L(C.roll)*Math.PI/180);qA.multiply(qC);      /* the horizon leans towards the van and levels out as the camera rises */
+      camera.position.lerp(pA,cineK);camera.quaternion.slerp(qA,cineK);camera.near=Math.min(camera.near,lerp(1,.12,Math.min(1,cineK*3)));nmFov=L(C.fov);}}
   if(tb>.002){frame(p.s+24,F2);pA.copy(F2.p).addScaledVector(F2.r,p.x*.2);pA.y+=150;tgt.copy(F2.p).addScaledVector(F2.r,p.x*.2);
     tmpV.set(F2.t.x,0,F2.t.z).normalize();tmpM.lookAt(pA,tgt,tmpV);qA.setFromRotationMatrix(tmpM);camera.position.lerp(pA,tb);camera.quaternion.slerp(qA,tb);}
-  camera.fov=lerp(lerp(lerp(62+6*a+34*clamp(sk,0,1.2),lerp(72+4*a+24*clamp(sk,0,1.2),CAB_FOV+3*a+14*clamp(sk,0,1.2),inK),camK),40,tb),NM_CAM.fov,cineK);if(state==='count')camera.fov=lerp(camera.fov,introFov,ss(COUNT_LEN-2.4,COUNT_LEN,countT));camera.updateProjectionMatrix();
+  camera.fov=lerp(lerp(lerp(62+6*a+34*clamp(sk,0,1.2),lerp(72+4*a+24*clamp(sk,0,1.2),CAB_FOV+3*a+14*clamp(sk,0,1.2),inK),camK),40,tb),nmFov,cineK);if(state==='count')camera.fov=lerp(camera.fov,introFov,ss(COUNT_LEN-2.4,COUNT_LEN,countT));camera.updateProjectionMatrix();
   const calm=(1-.88*inK)*(1-cineK);      /* inside the cabin the dashboard is half a metre away: the same jolts would throw the eye through the roof */
   if(shake>0){camera.position.x+=(Math.random()-.5)*shake*1.6*calm;camera.position.y+=(Math.random()-.5)*shake*1.6*calm;shake=Math.max(0,shake-dt*2.5);}
   camera.position.y+=Math.sin(t*61)*sk*.1*calm;
@@ -7322,7 +7337,7 @@ function drawHud(a){const p=player,D=drawHud;{const n=spdN(p.v);if(D.n!==n){D.n=
       m.setAttribute('x1',190-c*152);m.setAttribute('y1',190-s*152);m.setAttribute('x2',190-c*(on?170:152));m.setAttribute('y2',190-s*(on?170:152));}}
   
   $('lap').textContent=Math.min(LAPS,p.lap+1)+'/'+LAPS;{const pl=1+rivals.filter(r=>r.lap*L+r.s>p.lap*L+p.s).length,ps=pl+'/'+(rivals.length+1);if(D.ps!==ps){D.ps=ps;$('pos').innerHTML='<b class="p'+pl+'">'+pl+'</b>/'+(rivals.length+1);}      /* gold, silver or bronze on the podium (classes p1 to p3), white otherwise */if(tourRace)$('tourChip').classList.toggle('ok',pl<=TOUR[tourRace.round].need);}$('time').textContent=fmt(raceT);
-  const m=$('mode'),air=a>.5;if(m.classList.contains('air')!==air){m.className=air?'air':'road';m.textContent=air?'AIR':'ROAD';if(state==='race'){toast(air?'TAKEOFF':'TOUCHDOWN',air?keyName(BINDS.gas)+' climb\u2003'+keyName(BINDS.brake)+' dive':keyName(BINDS.gas)+' gas\u2003'+keyName(BINDS.brake)+' brake\u2003'+keyName(BINDS.drift)+' drift',1.1);sfxAir(air);}}
+  const m=$('mode'),air=a>.5;if(m.classList.contains('air')!==air){m.className=air?'air':'road';m.textContent=air?'AIR':'ROAD';if(state==='race'){toast(air?'TAKEOFF':'TOUCHDOWN',air?actName('gas')+' climb\u2003'+actName('brake')+' dive':keyName(BINDS.gas)+' gas\u2003'+keyName(BINDS.brake)+' brake\u2003'+keyName(BINDS.drift)+' drift',1.1);sfxAir(air);}}
   {const q=p.padT,vis=!!q&&(q.on||q.show>0)&&(state==='race'||state==='pause');if(D.pv!==vis){D.pv=vis;$('padBar').toggleAttribute('hidden',!vis);}      /* the pad timing bar (15-sim.js) */
     if(vis){const x=44+q.pos*532,dx=x-310,y=4326-Math.sqrt(4320*4320-dx*dx)+18,tr='translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+(Math.asin(dx/4320)*57.2958).toFixed(2)+')';if(D.px!==tr){D.px=tr;$('padMark').setAttribute('transform',tr);}      /* the marker runs along the curve of the band (shell.html #padBar: a circle of radius 4320 units, the track from x 44 to 576, its middle at 310) */
       const c=q.on?'':q.acc<0?'miss':q.perfect?'perfect':'hit';if(D.pc!==c){D.pc=c;$('padBar').setAttribute('class',c);}}}
@@ -7353,7 +7368,7 @@ function tuneDpr(ms){if(DBG.frozen||document.hidden||state!=='race'||ms>250){dpr
   if(dprAvg>19.5)dprSlow+=ms/1000;else dprSlow=Math.max(0,dprSlow-ms/500);
   if(dprSlow>1.5&&dprNow>1){dprNow=Math.max(1,dprNow-.25);dprSlow=0;dprAvg=16;renderer.setPixelRatio(dprNow);resize();}}
 function tick(now){requestAnimationFrame(tick);const raw=now-last,dt=Math.max(0,Math.min(.05,raw/1000));last=now;tuneDpr(raw);step(dt);}
-function step(dt){if(DBG.frozen)dt=0;DBG.frameStart();tAll+=dt;
+function step(dt){padPoll();if(DBG.frozen)dt=0;DBG.frameStart();tAll+=dt;
   /* the near-miss replay runs the race slow; menus, messages and the camera move itself stay on real time */
   REAL_DT=dt;if(state==='race'){
     if(slowT>0){slowT=Math.max(0,slowT-dt);slowAge+=dt;const r=slowRef,ds=r&&r.on?wdiff(r.s,player.s):-99;
@@ -7432,6 +7447,83 @@ $('btnResume').onclick=resume;$('btnRestart').onclick=()=>{if(!tourRace)startRac
 $('padBar').addEventListener('pointerdown',e=>{e.preventDefault();player.padTap=true;});      /* the pad timing bar can be tapped as well as answered with the boost key */
 document.querySelectorAll('#touch button').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();audioOn();if(k==='c'){nextCam();return;}keys[k]=true;});['pointerup','pointerleave','pointercancel'].forEach(n=>b.addEventListener(n,()=>keys[k]=false));});
 
+/* ---------- game controllers (2026-12-07, the player: "if I plug in an Xbox controller or PS4 controller ... can the game be compatible with that?") ----------
+   Any controller the browser reports through the Gamepad API (Xbox and PlayStation pads over USB or Bluetooth both come through in the "standard" layout).
+   The browser only shows a controller to a page after a button on it has been pressed, so "press any button" is the way in.
+   Driving:  left stick or D-pad = steer (the stick is analog: PAD.steer, read in stepPlayer); in a sky lane the stick up / down also climbs / dives
+             RT / R2 = gas, climb     LT / L2 = brake, dive     A / Cross = boost     X / Square or RB / R1 = drift     B / Circle or LB / L1 = pad timing bar
+             Y / Triangle = camera    View / Share = ghost      Menu / Options = pause
+   Menus:    D-pad or stick = move (left / right changes car or track; up / down, and everything in the workshop and on the sheets, moves a highlight from
+             button to button: the nearest one in that direction)   A = choose   B = back   X = workshop   Y = collection   LB / RB = previous / next (car, track,
+             workshop section)   Menu = start / resume   View = settings
+   A knock rumbles the pad where the browser supports it. Hints on screen name the pad's buttons while the pad is the thing being used (PAD.active), and go back to
+   the keys as soon as a key is pressed or the mouse moves. The keyboard keeps working all the time.
+   PAD itself (and actName) is declared in 14-state.js, because the sim and the hints read it. Test hook: __sora.padFake({...}). */
+const PAD_BTN={xbox:['A','B','X','Y','LB','RB','LT','RT','View','Menu'],ps:['✕','○','□','△','L1','R1','L2','R2','Share','Options']};
+function padBtnName(i){return (PAD.ps?PAD_BTN.ps:PAD_BTN.xbox)[i]||'?';}
+function padSay(){const n=padBtnName;return n(7)+' gas, '+n(6)+' brake, left stick steer, '+n(0)+' boost, '+n(2)+' drift, '+n(1)+' pad timing, '+n(3)+' camera, '+n(8)+' ghost, '+n(9)+' pause';}
+function padMode(on){PAD.active=on;document.body.classList.toggle('pad',on);if(!on)padFocusSet(null);bindsPaint();}
+function padKeyTap(k){k={escape:'Escape',enter:'Enter'}[k]||k;window.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true}));window.dispatchEvent(new KeyboardEvent('keyup',{key:k,bubbles:true}));}
+function padHold(k,on){if(!!PAD.held[k]!==on){PAD.held[k]=on;keys[k]=on;}}
+/* which part of the page the highlight may move in: an open sheet first, else the screen that is showing */
+function padScope(){if(rv)return $('reveal');for(const id of ['account','sellSheet','tourSheet','creditsSheet','opts']){const e=$(id);if(e&&!e.hidden)return e;}return $({garage:'garage',maps:'maps',shop:'shop',album:'album',pause:'pause',results:'results'}[state]||'title');}
+const padSheet=()=>{const s=padScope().id;return s==='account'||s==='sellSheet'||s==='tourSheet'||s==='creditsSheet'||s==='opts';};
+function padFocusOK(){const f=PAD.focus;return !!f&&f.isConnected&&!f.disabled&&f.getClientRects().length>0&&padScope().contains(f);}
+function padFocusSet(e){if(PAD.focus)PAD.focus.classList.remove('padFocus');PAD.focus=e;if(!e)return;e.classList.add('padFocus');const r=e.getBoundingClientRect();PAD.fx=r.left+r.width/2;PAD.fy=r.top+r.height/2;
+  try{e.focus({preventScroll:true});}catch(x){}if(e.scrollIntoView)e.scrollIntoView({block:'nearest',inline:'nearest'});e.dispatchEvent(new MouseEvent('mouseover',{bubbles:true}));blip(600,.03,'triangle',.03);}
+/* move the highlight to the nearest button in a direction ('' = just put it somewhere sensible: where it last was, else the screen's main button) */
+function padMove(d){const sc=padScope(),els=[...sc.querySelectorAll('button,input,a[href]')].filter(e=>!e.disabled&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden');if(!els.length)return;
+  const cur=padFocusOK()?PAD.focus:null;let best=null,bs=1e9;
+  if(!cur){if(PAD.fx!=null&&PAD.scope===sc.id){for(const e of els){const q=e.getBoundingClientRect(),dd=Math.hypot(q.left+q.width/2-PAD.fx,q.top+q.height/2-PAD.fy);if(dd<bs){bs=dd;best=e;}}}
+    else best=els.find(e=>e.classList.contains('go'))||els.find(e=>e.classList.contains('on'))||els[0];}
+  else{const r=cur.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,vx=d==='left'?-1:d==='right'?1:0,vy=d==='up'?-1:d==='down'?1:0;
+    for(const e of els){if(e===cur)continue;const q=e.getBoundingClientRect(),dx=q.left+q.width/2-cx,dy=q.top+q.height/2-cy,along=dx*vx+dy*vy,across=Math.abs(dx*vy)+Math.abs(dy*vx);if(along<6)continue;const sc2=along+across*2.4;if(sc2<bs){bs=sc2;best=e;}}}
+  PAD.scope=sc.id;if(best)padFocusSet(best);}
+function padDir(d){const lr=d==='left'||d==='right';
+  if(rv)return;
+  if(!padSheet()&&!padFocusOK()&&lr&&(state==='garage'||state==='maps')){padKeyTap(d==='left'?'a':'d');return;}      /* nothing highlighted: left / right is the car or the track */
+  if(state==='title'&&!padSheet())return;
+  padMove(padFocusOK()?d:'');}
+function padOK(){audioOn();if(rv){padKeyTap('enter');return;}
+  if(padFocusOK()){const f=PAD.focus;f.click();if(!f.isConnected||f.disabled)PAD.focus=null;return;}
+  if(padSheet()||state==='shop'||state==='album'){padMove('');return;}
+  padKeyTap('enter');}
+function padBack(){if(rv){padKeyTap('escape');return;}
+  if(!padSheet()&&PAD.focus&&(state==='garage'||state==='maps')){padFocusSet(null);PAD.fx=null;return;}      /* first press drops the highlight, the next one goes back */
+  if(state==='results'&&!padSheet()){toGarage();return;}
+  padKeyTap('escape');}
+function padShoulder(dir){if(rv||padSheet())return;if(state==='shop'){const i=SHOP_TABS.findIndex(t=>t[0]===shopTab),n=SHOP_TABS.length;setShopTab(SHOP_TABS[(i+dir+n)%n][0]);PAD.focus=null;PAD.fx=null;}
+  else if(state==='garage')pick(dir);else if(state==='maps')moveMap(dir);}
+function padDrop(){for(const k in PAD.held)padHold(k,false);PAD.steer=0;PAD.id='';PAD.b=[];if(PAD.active)padMode(false);if(optsOpen())optsPaint();}
+function padPoll(){if(PAD.blocked)return;let list;
+  try{list=PAD.fake?[PAD.fake]:navigator.getGamepads?navigator.getGamepads():[];}catch(e){PAD.blocked=true;return;}      /* a frame that is not allowed to read controllers throws here */
+  let gp=null;for(const g of list){if(!g||g.connected===false||!g.buttons||g.buttons.length<10||!g.axes||g.axes.length<2)continue;if(!gp||(g.mapping==='standard'&&gp.mapping!=='standard'))gp=g;}
+  if(!gp){if(PAD.id)padDrop();return;}
+  if(gp.id!==PAD.id){PAD.id=gp.id;PAD.ps=/054c|dualshock|dualsense|playstation|ps[345]|wireless controller/i.test(gp.id);PAD.b=[];
+    if(typeof notice==='function')notice('Controller connected',padSay(),5);if(optsOpen())optsPaint();if(PAD.active)bindsPaint();}
+  const val=i=>{const b=gp.buttons[i];return b?(typeof b==='number'?b:b.value||(b.pressed?1:0)):0;},dz=v=>{const a=Math.abs(v||0);return a<.16?0:Math.sign(v)*(a-.16)/.84;};
+  const lx=dz(gp.axes[0]),ly=dz(gp.axes[1]),now=[];for(let i=0;i<16;i++)now[i]=val(i)>.35;
+  const down=i=>now[i]&&!PAD.b[i],tn=performance.now();
+  if(!PAD.active&&(now.some(Boolean)||Math.abs(lx)>.4||Math.abs(ly)>.4))padMode(true);
+  if(state==='race'||state==='count'){const air=FRAME_CTX.air>.5,dp=(now[15]?1:0)-(now[14]?1:0);
+    PAD.steer=clamp(Math.sign(lx)*Math.pow(Math.abs(lx),1.35)+dp,-1,1);
+    padHold('w',val(7)>.12||now[12]||(air&&ly<-.45));padHold('s',val(6)>.12||now[13]||(air&&ly>.45));padHold(' ',now[0]);padHold('shift',now[2]||now[5]);padHold('o',now[1]||now[4]);
+    if(PAD.focus)padFocusSet(null);
+    if(down(0)){audioOn();if(state==='count')introSkip();}
+    if(down(3))nextCam();if(down(8))ghostToggle();if(down(9)){if(!(state==='count'&&introSkip()))pause();}
+    /* a knock shakes the pad */
+    if(shake>PAD.shakeWas+.2&&PAD.active&&gp.vibrationActuator&&gp.vibrationActuator.playEffect){try{gp.vibrationActuator.playEffect('dual-rumble',{duration:110+shake*170,strongMagnitude:clamp(shake,.25,1),weakMagnitude:clamp(shake*.6,.15,.8)});}catch(e){}}PAD.shakeWas=shake;}
+  else{PAD.steer=0;for(const k in PAD.held)padHold(k,false);
+    const dir=now[14]||lx<-.6?'left':now[15]||lx>.6?'right':now[12]||ly<-.6?'up':now[13]||ly>.6?'down':'';
+    let fire='';if(dir!==PAD.nav){PAD.nav=dir;PAD.navT=tn+380;fire=dir;}else if(dir&&tn>=PAD.navT){PAD.navT=tn+140;fire=dir;}      /* held: repeats, like a key */
+    if(fire)padDir(fire);
+    if(down(0))padOK();if(down(1))padBack();if(down(4))padShoulder(-1);if(down(5))padShoulder(1);
+    if(!rv&&!padSheet()){if(down(2)&&state==='garage')padKeyTap('x');if(down(3)&&(state==='garage'||state==='shop'))padKeyTap('v');if(down(8)&&(state==='garage'||state==='pause'))padKeyTap('o');}
+    if(down(9)){if(rv)padKeyTap('enter');else if(padSheet())padKeyTap('escape');else if(state==='pause')resume();else padKeyTap('enter');}}
+  PAD.b=now;}
+/* the keyboard or the mouse takes over the hints again */
+window.addEventListener('keydown',e=>{if(e.isTrusted&&PAD.active)padMode(false);},true);
+window.addEventListener('pointermove',e=>{if(e.isTrusted&&PAD.active&&(Math.abs(e.movementX)+Math.abs(e.movementY)>2))padMode(false);});
 /* ---------- debug + capture API: window.__sora (used by tools/shot.mjs; does nothing unless called) ---------- */
 const DBG=(function(){
   let resolveReady;const ready=new Promise(r=>resolveReady=r);
@@ -7562,6 +7654,8 @@ const DBG=(function(){
     /** stage a near miss: the player at 70 m/s in lane 1, a van 26 m ahead in lane 2 at 34 m/s; then step(1/60) n times in real-time steps. Returns the replay state along the way. */
     nearDemo(n,s0,o){o=o||{};api.race({s:s0||300,v:o.v||70,x:LANES[1]+2.1,auto:false});api.frozen=false;step(1/60);      /* the jump makes stepTraffic lay the traffic out afresh: let it, then stage ours */traffic.forEach(t=>{t.on=false;});TR.fms.length=0;slowCd=0;slowT=0;const t=traffic[o.i||0],fm={s:wrap(player.s+(o.d||26)),v:34,cv:34,n:1,len:0};TR.fms.push(fm);Object.assign(t,{on:true,nm:0,pre:0,fm,off:0,s:fm.s,lane:LANES[2],v:34,fade:1,exit:0});
       keys.w=true;api.frozen=false;const log=[];for(let i=0;i<(n||0);i++){if(wdiff(t.s,player.s)>-t.hl-3){t.lane=player.x+(o.dx||3.4);if(!o.wander)player.psi=0;}      /* the test car wanders: keep the van a near-miss width away until it has been passed */step(1/60);if(i%(o.every||6)===0)log.push(o.cam?[+TS.toFixed(2),+cineK.toFixed(2),+wdiff(t.s,player.s).toFixed(1),+camera.position.distanceTo(player.g.position).toFixed(2),+(camera.position.y-player.g.position.y).toFixed(2),+camera.fov.toFixed(1)]:[+slowT.toFixed(2),+TS.toFixed(2),+cineK.toFixed(2),+slowU.toFixed(2),+wdiff(t.s,player.s).toFixed(1),+player.v.toFixed(0),+t.v.toFixed(0),t.hl,+(t.lane-player.x).toFixed(1),t.on?1:0,t.nm]);}api.frozen=true;log.push(slowBox);return log;},
+    /** padFake({b:{7:1,0:1},ax:[x,y],id}): a made-up controller for tests (b = pressed buttons, ax = left stick); padFake(null) unplugs it. Polls once and returns the pad's state. */
+    padFake(o){PAD.fake=o?{id:o.id||'Fake pad (STANDARD GAMEPAD)',connected:true,mapping:'standard',axes:[(o.ax||[0,0])[0],(o.ax||[0,0])[1],0,0],buttons:Array.from({length:17},(_,i)=>{const v=o.b&&o.b[i]?+o.b[i]:0;return {pressed:v>.5,value:v};})}:null;padPoll();return {id:PAD.id,active:PAD.active,ps:PAD.ps,steer:PAD.steer,held:Object.keys(PAD.held).filter(k=>PAD.held[k]),state,focus:PAD.focus?(PAD.focus.id||PAD.focus.textContent.trim().slice(0,24)):null,sel,mapSel:typeof mapSel==='number'?mapSel:null,shopTab};},
     /** nm({back:[a,b],up:[a,b],fov,...}): try other numbers for the near-miss replay camera (NM_CAM in 16-draw.js) */
     nm(o){return Object.assign(NM_CAM,o||{});},
     slow(){return {slowT:+slowT.toFixed(2),TS:+TS.toFixed(2),rate:SND.rate==null?null:+SND.rate.toFixed(2),nSrc:SND.src?SND.src.length:0,detune:SND.src&&SND.src[0]?Math.round(SND.src[0].detune.value):null,cineK,slowCd,inT:SND.inT,s:Math.round(player.s),megas:megas.map(m=>m.kind+' '+Math.round(m.s-m.len/2)+'-'+Math.round(m.s+m.len/2))};},
