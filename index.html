@@ -802,7 +802,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 11:49 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 11:51 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -6689,8 +6689,8 @@ function garageMain(){if(tourLive()){tourShow();return;}const c=CARS[sel];if(sav
 let mapSel=MAP_IDS.indexOf(MAP_ID),mapWait=false,mapArm=null;      // mapArm = the locked map that has been picked once: picking it again buys it (so one stray click cannot spend 45,000 credits)
 /* A track's picture. The lap is laid out once per track as a run of short steps (m._th: x, y, road or sky for each), starting at the start line, so that the same
    picture can be drawn whole or only as far as `frac` of the way round: pointing at the map on the front card draws the lap out from the line (mapDraw), the
-   player's idea ("when your mouse is hovering over the map, it draws it out"). Roads are the solid white line, sky lanes the dashed blue one; the start line is a
-   green bar across the track (it was a pink dot). */
+   player's idea ("when your mouse is hovering over the map, it draws it out"). Roads are the solid white line, sky lanes the dashed blue one; the finish line is a
+   chequered bar across the track. */
 function mapLine(m,w,h){if(m._th&&m._th.w===w)return m._th;const cp=m.cp,n=cp.length;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of cp){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[2]);z1=Math.max(z1,p[2]);}
   const sc=Math.min((w-80)/(x1-x0),(h-64)/(z1-z0)),X=p=>w/2+(p[0]-(x0+x1)/2)*sc,Y=p=>h/2+(p[2]-(z0+z1)/2)*sc,mid=(a,b)=>[(X(a)+X(b))/2,(Y(a)+Y(b))/2],pts=[],Q=10;
   for(let i=0;i<n;i++){const a=cp[(i+n-1)%n],b=cp[i],c=cp[(i+1)%n],road=b[3]==='R'&&(a[3]==='R'||c[3]==='R'),m0=mid(a,b),m1=mid(b,c),bx=X(b),by=Y(b);
@@ -6702,7 +6702,10 @@ function drawMapThumb(cv,m,frac,head){const g=cv.getContext('2d'),w=cv.width,h=c
   for(const road of [false,true]){g.beginPath();let open=false;for(let i=0;i<Math.ceil(K);i++){if(P[i][2]!==road){open=false;continue;}if(!open){g.moveTo(P[i][0],P[i][1]);open=true;}const e=at(Math.min(i+1,K));g.lineTo(e[0],e[1]);}
     g.strokeStyle=road?'#fff3f8':'#6ff3ff';g.lineWidth=(road?5:2.5)*k;g.setLineDash(road?[]:[7*k,5*k]);g.lineCap='round';g.lineJoin='round';g.stroke();}
   g.setLineDash([]);
-  {const s0=P[0],L2=11*k;g.strokeStyle='#3df06a';g.lineWidth=4.5*k;g.lineCap='butt';g.beginPath();g.moveTo(s0[0]-T.ty*L2,s0[1]+T.tx*L2);g.lineTo(s0[0]+T.ty*L2,s0[1]-T.tx*L2);g.stroke();}
+  /* the finish line: a chequered bar across the track, the same mark as on the race screen's mini-map (it was a plain green bar; the player: "same for the thumbnail") */
+  {const s0=P[0],L2=12*k,nx=-T.ty*L2,ny=T.tx*L2,ox=T.tx*1.7*k,oy=T.ty*1.7*k,ln=(dx,dy)=>{g.beginPath();g.moveTo(s0[0]-nx+dx,s0[1]-ny+dy);g.lineTo(s0[0]+nx+dx,s0[1]+ny+dy);g.stroke();};g.lineCap='butt';
+    g.strokeStyle='#0b0616';g.lineWidth=9.4*k;ln(0,0);g.strokeStyle='#fff';g.lineWidth=6.8*k;ln(0,0);
+    g.strokeStyle='#0b0616';g.lineWidth=3.4*k;g.setLineDash([4.8*k,4.8*k]);ln(-ox,-oy);g.lineDashOffset=4.8*k;ln(ox,oy);g.lineDashOffset=0;g.setLineDash([]);}
   if(head&&!full){const e=at(K);g.fillStyle='#fff';g.shadowColor='#ff4fa3';g.shadowBlur=14*k;g.beginPath();g.arc(e[0],e[1],5*k,0,6.3);g.fill();g.shadowBlur=0;}}
 /* draw the lap out from the start line, once round in about a second and a half */
 function mapDraw(cv,m){if(cv._an)cancelAnimationFrame(cv._an);const t0=performance.now(),D=1500+Math.min(900,m.km*30);const f=now=>{const u=Math.min(1,(now-t0)/D),e=u<.5?2*u*u:1-2*(1-u)*(1-u);drawMapThumb(cv,m,e,true);cv._an=u<1?requestAnimationFrame(f):0;};cv._an=requestAnimationFrame(f);}
