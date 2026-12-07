@@ -687,6 +687,10 @@ html.goload #titleBg{opacity:0;visibility:hidden;transition:none}      /* under 
 @media (max-width:820px){#scBox{left:auto;right:.5rem;top:3.6rem}#scBox iframe{width:9rem}}
 /* volume sliders in Settings (2026-12-07, the player: "balance music ... or give option to adjust so that sound effects in lobby are loud enough") */
 .vol{display:flex;align-items:center;gap:.9rem}.vol input{flex:1;max-width:16rem;height:1.6rem;margin:0;accent-color:#ff4fa3;cursor:pointer;touch-action:pan-x}.vol b{min-width:3.2em;font-weight:700;font-size:.82rem;letter-spacing:.06em;color:var(--aqua);font-variant-numeric:tabular-nums}
+/* A second loading picture (2026-12-07, the player: "second loading screen"): assets/loading2.webp. The race loading screen takes turns between the two: html.ld2
+   = the second one this time. Which turn it is is kept in sessionStorage ('adld'): loadingOn() moves it on when a track is picked, and the one-line script under
+   #loading reads it when the page comes back, so the picture does not change half way through a load. The title screen keeps the first picture. */
+html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.46),rgba(9,3,20,.46)),url(assets/loading2.webp)}
 </style>
 </head>
 <body>
@@ -876,7 +880,7 @@ html.goload #titleBg{opacity:0;visibility:hidden;transition:none}      /* under 
 <div id="scBox" hidden></div>
 <div id="blackout"></div>
 <div id="loading" aria-hidden="true"><img id="loadLogo" src="assets/logo.webp" alt="" draggable="false"><div id="loadTrack"><i id="loadBar"></i></div></div>
-<script>if(/(?:^|[#&])go(?:&|$)/.test(location.hash))document.documentElement.classList.add('goload');</script>
+<script>try{if(+sessionStorage.getItem('adld')%2)document.documentElement.classList.add('ld2');}catch(e){}if(/(?:^|[#&])go(?:&|$)/.test(location.hash))document.documentElement.classList.add('goload');</script>
 <section id="opts" class="layer sheet" hidden>
   <div class="glass">
     <h2 class="plate">Settings</h2>
@@ -916,7 +920,7 @@ html.goload #titleBg{opacity:0;visibility:hidden;transition:none}      /* under 
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 11:41 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 11:47 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -8280,7 +8284,7 @@ async function boot(){STARTED=true;applyUnit();bindsLoad();acctPaint();Post.setu
   const line=$('loadLine');
   if($('logoImg'))$('logoImg').src=LOGO.src;
   {const e=$('buildTag'),e2=$('buildTag2');if(e)e.textContent='Updated '+BUILD;}      // which build this tab is running (BUILD is written in by build.mjs)
-  {const pre=new Image();pre.src=ASSET_BASE+'loading.webp';}      /* in the cache before a track is picked */
+  for(const f of ['loading.webp','loading2.webp']){const pre=new Image();pre.src=ASSET_BASE+f;}      /* in the cache before a track is picked */
   Core.Loader.onProgress((p,label,done)=>{if($('loadBar'))$('loadBar').style.width=Math.round(p*100)+'%';if(line)line.textContent=done?'':(AUTO_GO?'Loading '+MAP.name+'… ':'Building the city… ')+Math.round(p*100)+'%'+(label&&!AUTO_GO?' · '+label:'');if(state==='garage')refreshGarage();mapsProgress();});
   if(AUTO_GO)setTimeout(loadingOff,90000);      /* whatever happens to the load, the loading screen never stays for good */
   if(AUTO_GO){$('btnEnter').hidden=true;history.replaceState(null,'',location.pathname+location.search+'#map='+MAP_ID);}       // arriving from the track screen: no title, straight to the grid
@@ -8288,7 +8292,8 @@ async function boot(){STARTED=true;applyUnit();bindsLoad();acctPaint();Post.setu
   if(AUTO_GO&&state==='title'){$('btnEnter').hidden=false;sel=Math.max(0,CARS.findIndex(c=>c.id===save.car));startRace();}
   loadingOff();DBG.booted();}
 /* the race loading screen (#loading in shell.html): on = at once, off = fades */
-function loadingOn(){if($('loadBar'))$('loadBar').style.width='0%';document.documentElement.classList.add('goload');}
+function loadingOn(){if($('loadBar'))$('loadBar').style.width='0%';let n=0;try{n=(+sessionStorage.getItem('adld')||0)+1;sessionStorage.setItem('adld',n);}catch(e){n=Math.random()<.5?0:1;}      /* the two loading pictures take turns */
+  document.documentElement.classList.toggle('ld2',n%2===1);document.documentElement.classList.add('goload');}
 function loadingOff(){document.documentElement.classList.remove('goload');}
 /* fonts: the interface faces and every glyph the decals write are fetched before the game starts (or after 1.8 s, whichever comes first); decals drawn before that are painted again */
 const DECAL_CHARS=[...new Set(Object.values(DECALS).map(d=>d.chars||'').join('')+'ラ空')].join('');
