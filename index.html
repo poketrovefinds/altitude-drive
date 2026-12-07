@@ -940,7 +940,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.46),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 12:36 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 12:50 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -6619,8 +6619,13 @@ function audioBuild(){
   const bpRam=filt('bandpass',1100,1.1),gRam=gain(0);chain(noise(1.3),bpRam,gRam,bus);
   const lpRoll=filt('lowpass',260,.5),gRoll=gain(0);chain(noise(.5),lpRoll,gRoll,bus);
   const hpH=filt('highpass',3800,.7),gHiss=gain(0);chain(noise(1.4),hpH,gHiss,bus);                                           // nitrous hiss while boosting on the road
-  const sf=filt('bandpass',1000,2.2),sf2=filt('bandpass',1500,3),sg=gain(0),sk=noise(.7);sk.connect(sf);sk.connect(sf2);sf.connect(sg);sf2.connect(sg);sg.connect(bus);   // tyre screech: two narrow bands
-  return {oscE,drive,lpE,pk1,pk2,gE,bpI,gI,oscP,bpN,gN,oscT,gT,oscS,bpS,gS,gEng,lpJ,gJ,bpR,gR,oscW,oscW2,bpW,gW,oscSub,gSub,bpWd,gWd,bpRam,gRam,gRoll,gHiss,sf,sf2,sg};}
+  /* Tyres in a slide (2026-12-07, third go, after the player sent a Formula Drift recording: "when they drift its not a brush"). The earlier one was wide bands of
+     noise, which is a hiss. A sliding tyre howls: it has a NOTE (here about 650 to 1000 Hz, rising with speed and angle) with a rougher note half as high under it
+     and one half as high again over it, and it judders. So: three narrow resonances fed by noise and by a sawtooth at the same note, the whole thing shaken at about
+     45 times a second (sLfo, stick and slip). sg is its level, set in engUpdate. */
+  const sf=filt('bandpass',760,9),sf2=filt('bandpass',1150,11),sf3=filt('bandpass',380,3.5),sg3=gain(.6),sgA=gain(1),sg=gain(0),sk=noise(1),sqO=osc('sawtooth',760),sqG=gain(.06),sLfo=osc('sawtooth',45),sLfoG=gain(.32);
+  sk.connect(sf);sk.connect(sf2);sk.connect(sf3);sqO.connect(sqG);sqG.connect(sf);sqG.connect(sf2);sf.connect(sgA);sf2.connect(sgA);sf3.connect(sg3);sg3.connect(sgA);sLfo.connect(sLfoG);sLfoG.connect(sgA.gain);sgA.connect(sg);sg.connect(bus);
+  return {oscE,drive,lpE,pk1,pk2,gE,bpI,gI,oscP,bpN,gN,oscT,gT,oscS,bpS,gS,gEng,lpJ,gJ,bpR,gR,oscW,oscW2,bpW,gW,oscSub,gSub,bpWd,gWd,bpRam,gRam,gRoll,gHiss,sf,sf2,sf3,sqO,sLfo,sg};}
 function audioOn(){if(ac||muted)return;try{ac=new (window.AudioContext||window.webkitAudioContext)();eng=audioBuild();E.car=null;}catch(e){ac=null;eng=null;}}
 /* ---- one-shot pieces ---- */
 function sndNoise(t,dur,type,f0,f1,Q,vol,dest,att){const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();n.buffer=SND.nb;{const r=SND.rate||1;if(r<.98){f0*=r;f1*=r;dur/=Math.sqrt(r);n.playbackRate.value=r;}}      /* in slow motion an effect is lower and longer too */f.type=type;f.Q.value=Q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
@@ -6671,16 +6676,23 @@ function sfxPop(t,vol){sndNoise(t,.035,'bandpass',1500,700,1.5,vol,SND.bus,.002)
 function setEngine(sp){const f=typeof save!=='undefined'&&save.fit&&save.fit[sp.id],iid=f&&f.intake,it=iid&&typeof ITEM==='function'?ITEM(iid):null;E.car=sp.id;E.tier=it?it.rar:-1;E.kit=it?INTAKES[it.rar]:NO_INTAKE;
   const P=E.prof=ENGINES[sp.model]||ENGINES.evo;eng.oscE.setPeriodicWave(engWave(P,sp.id.length*131+P.cyl));eng.pk1.frequency.value=P.f1;eng.pk2.frequency.value=P.f2;eng.bpI.Q.value=E.kit.q;E.gear=0;E.rpm=P.idle||0;}
 /** I = {v, a (0 road .. 1 sky), on, thr (0..1), bst, vtop (road top speed), skid} at time t, dt seconds after the last call */
+const TYRE_K=2.6,TYRE_MAX=3.2;      /* level of the tyre howl per unit of slide, and its ceiling: set by measurement (__sora.audioTest({skid:.8})), not by ear */
 function engUpdate(t,dt,I){const G=eng,P=E.prof,K=E.kit;if(!G||!P)return;const on=I.on?1:0,air=on*ss(.15,.6,I.a),k=clamp(I.v/V_AIR,0,1.7);
-  const thrT=on?I.thr:0;E.thr+=(thrT-E.thr)*(1-Math.exp(-dt/(thrT>E.thr?.05:.09)));E.bst+=((on&&I.bst?1:0)-E.bst)*(1-Math.exp(-dt/.12));
+  /* A slide on the throttle (the same recording: "the intake restarts multiple times, kind of like the speed up sound the cars make"). In it the engine is not tied to
+     the road speed: the wheels are spinning, so it sits on its rev limiter (measured there: the firing note holds at 330 to 390 Hz), stutters against it about thirteen
+     times a second, and every second or so the driver lifts for a moment: the note falls by a third and comes straight back up, the intake roaring as it does (a
+     turbo car lets go its blow-off each time). E.dzT = seconds to the next lift, E.dzL = seconds left of this one. Not for electric cars, not in the air. */
+  const dr=on&&!P.ev&&(I.skid||0)>.3&&air<.3&&I.thr>0;
+  if(dr){const h=Math.abs(Math.sin(t*127.1)*43758.5453)%1,h2=Math.abs(Math.sin(t*269.5)*18397.13)%1;if(E.dzL>0)E.dzL-=dt;else{E.dzT=(E.dzT==null?.6:E.dzT)-dt;if(E.dzT<=0){E.dzL=.12+.07*h;E.dzT=.65+1.15*h2;}}}else{E.dzT=.45;E.dzL=0;}
+  const lift=dr&&E.dzL>0,thrT=on&&!lift?I.thr:0;E.thr+=(thrT-E.thr)*(1-Math.exp(-dt/(thrT>E.thr?.05:.09)));E.bst+=((on&&I.bst?1:0)-E.bst)*(1-Math.exp(-dt/.12));
   const load=clamp(lerp(Math.max(E.thr,E.bst),.5+.2*E.thr+.3*E.bst,air),0,1);let frac;
   if(P.ev){const f=110+Math.min(I.v,95)*9+Math.max(0,I.v-95)*3.2+E.thr*30;      /* an electric car's whine: steep on the road, still rising in the air but not out of hearing */G.oscE.frequency.setTargetAtTime(f,t,.04);G.oscP.frequency.setTargetAtTime(f*6,t,.04);frac=clamp(I.v/90,0,1);E.rpm=f;}
   else{const R=[.19,.33,.48,.64,.81,1.02],vt=I.vtop;
     if(E.gear<5&&I.v>.965*vt*R[E.gear]){E.gear++;E.shift=.1;}else if(E.gear>0&&I.v<.76*vt*R[E.gear-1])E.gear--;
-    const road=Math.min(P.red*1.02,Math.max(P.idle+E.thr*(I.v<6?P.red*.5:0),P.red*I.v/(vt*R[E.gear]))),fly=Math.min(P.red*1.03,P.red*(.6+.34*clamp(k,0,1.3)+.05*E.thr+.06*E.bst));      /* flying flat out (k = 1) the engine is at 94% of its red line and still climbing; it used to sit at 76% whatever the speed, which is the lazy cruise the players heard */
+    const road=dr?P.red*(lift?.62:1.01):Math.min(P.red*1.02,Math.max(P.idle+E.thr*(I.v<6?P.red*.5:0),P.red*I.v/(vt*R[E.gear]))),fly=Math.min(P.red*1.03,P.red*(.6+.34*clamp(k,0,1.3)+.05*E.thr+.06*E.bst));      /* flying flat out (k = 1) the engine is at 94% of its red line and still climbing; it used to sit at 76% whatever the speed, which is the lazy cruise the players heard */
     const rpmT=lerp(road,fly,air);E.rpm+=(rpmT-E.rpm)*(1-Math.exp(-dt/(rpmT>E.rpm?.06:.1)));frac=clamp((E.rpm-P.idle)/(P.red-P.idle),0,1.05);
     const fc=E.rpm/120;G.oscE.frequency.setTargetAtTime(fc,t,.02);G.oscP.frequency.setTargetAtTime(fc*P.cyl,t,.02);}
-  E.shift=Math.max(0,E.shift-dt);const eg=on*lerp(1,.5,air)*P.vol*(E.shift>0?.35:1);
+  E.shift=Math.max(0,E.shift-dt);const onLim=dr&&!lift&&E.rpm>P.red*.955,eg=on*lerp(1,.5,air)*P.vol*(E.shift>0?.35:1)*(onLim&&Math.sin(t*81.7)<0?.5:1);      /* 81.7 rad/s = 13 cuts a second: the limiter */
   G.drive.gain.setTargetAtTime(.5+1.7*load,t,.03);G.lpE.frequency.setTargetAtTime(220+1700*load*(.35+.65*frac)+700*frac,t,.03);
   G.gE.gain.setTargetAtTime(eg*(.2+.5*load)*(.55+.45*frac)*.42,t,.03);
   G.bpI.frequency.setTargetAtTime((P.f2*.55+P.f2*.75*frac)*K.f,t,.03);G.gI.gain.setTargetAtTime(eg*load*load*(.3+.7*frac)*.7*K.gain*(P.rasp||1),t,.03);
@@ -6700,12 +6712,9 @@ function engUpdate(t,dt,I){const G=eng,P=E.prof,K=E.kit;if(!G||!P)return;const o
   G.bpWd.frequency.setTargetAtTime(500+1900*k,t,.08);G.gWd.gain.setTargetAtTime(on*Math.pow(k,1.4)*.09*(I.a>.5?1:.7)+on*Math.pow(clamp(I.v/80,0,1.3),1.5)*.03,t,.08);      /* the wind: three times as much on the road at speed, more in the air */
   G.gRam.gain.setTargetAtTime(K.ram?on*clamp(I.v/75,0,1.6)*.075*(.5+.5*load):0,t,.08);
   G.gRoll.gain.setTargetAtTime(on*(1-air)*clamp(I.v/70,0,1.3)*.065,t,.08);G.gHiss.gain.setTargetAtTime(on*(1-air)*E.bst*.03,t,.05);
-  /* 2026-12-07, the players: "no drifting sounds". There was one, at a level (.055) that nobody could hear under the engine. The first fix (three and a half times that) was still nothing: measured with
-     __sora.audioTest({skid:.8,thr:1}), a slide added 0 dB to the engine at full throttle, and the player said so ("I still cant hear the drifting"). The screech is two
-     narrow bands of noise, so a number that looks large passes very little. Now the bands are twice as wide and the level is about twenty times the original:
-     measured, a slide adds about 3 dB over the engine at full throttle and is the main sound off the throttle. It comes in faster than it dies and wavers a little. */
-  {const sk=(I.skid||0),w=1+.12*Math.sin(t*23)+.07*Math.sin(t*37.3);G.sg.gain.setTargetAtTime(Math.min(1.25,sk*1.05*w),t,sk>.05?.03:.09);}
-  G.sf.frequency.setTargetAtTime(780+I.v*7+(I.beta||0)*300,t,.08);G.sf2.frequency.setTargetAtTime(1180+I.v*9+(I.beta||0)*420,t,.08);
+  /* the tyres (see audioBuild): level from how hard the car is sliding, note from speed and angle, with a slow waver */
+  {const sk=(I.skid||0),w=1+.1*Math.sin(t*23)+.06*Math.sin(t*37.3),f=(620+Math.min(I.v,90)*3.4+(I.beta||0)*230)*(1+.05*Math.sin(t*5.3)+.03*Math.sin(t*8.9));
+    G.sg.gain.setTargetAtTime(Math.min(TYRE_MAX,sk*TYRE_K*w),t,sk>.05?.03:.09);G.sf.frequency.setTargetAtTime(f,t,.05);G.sf2.frequency.setTargetAtTime(f*1.52,t,.05);G.sf3.frequency.setTargetAtTime(f*.5,t,.05);G.sqO.frequency.setTargetAtTime(f,t,.05);G.sLfo.frequency.setTargetAtTime(36+I.v*.3,t,.1);}
   if(on&&I.bst&&!E.wasBst){sndNoise(t,.55,'bandpass',260,2600,.7,.16,SND.bus,.12);sndTone(t,90,240,.4,'sawtooth',.05,SND.bus,.1);}E.wasBst=!!(on&&I.bst);}
 function engineSound(v,a,on){if(!eng)return;const t=ac.currentTime,p=player,sp=p.spec;SND.master.gain.setTargetAtTime(muted?0:RACE_LVL*sfxK(),t,.03);if(E.car!==sp.id||(on&&E.tier!==intakeTier(sp)))setEngine(sp);
   /* inside a megastructure (road tunnel, tower base, arcology) the sound comes back off the walls; the replay's slow motion closes the top of the whole mix */
@@ -6883,7 +6892,7 @@ const LOBBY=(function(){
   const SC={i:0,pos:0,seek:0,fr:null,ui:null,user:false,ready:false,playing:false,tried:false,vol:-1,ask:0,was:false,sent:0,saved:0,shown:''};
   try{const q=JSON.parse(sessionStorage.getItem('adsc')||'null');if(q&&q.i>=0&&q.i<SONGS.length){SC.i=q.i|0;SC.seek=Math.max(0,+q.pos||0);SC.user=!!q.u;}}catch(e){}
   const scSend=(k,v)=>{try{SC.fr.contentWindow.postMessage(JSON.stringify({method:k,value:v}),'https://w.soundcloud.com');}catch(e){}};
-  const scUrl=(auto)=>'https://w.soundcloud.com/player/?url='+encodeURIComponent('https://api.soundcloud.com/tracks/'+SONGS[SC.i].id)+'&auto_play='+(auto?'true':'false')+'&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=false&color=%23ff4fa3';
+  const scUrl=(auto)=>'https://w.soundcloud.com/player/?url='+encodeURIComponent('https://api.soundcloud.com/tracks/'+SONGS[SC.i].id)+'&auto_play='+(auto?'true':'false')+'&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=false&single_active=false&color=%23ff4fa3';
   const scName=()=>SONGS[SC.i].name+' by '+SONGS[SC.i].by;
   const scFmt=ms=>{const t=Math.max(0,Math.floor(ms/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
   /* what the bar shows: song, artist, link, the pause / play picture, how far through */
@@ -6903,7 +6912,7 @@ const LOBBY=(function(){
     window.addEventListener('message',e=>{if(e.origin!=='https://w.soundcloud.com'||!SC.fr||e.source!==SC.fr.contentWindow)return;let d=e.data;try{if(typeof d==='string')d=JSON.parse(d);}catch(x){return;}if(!d||!d.method)return;
       if(d.method==='ready'){SC.ready=true;for(const k of ['play','pause','finish','playProgress'])scSend('addEventListener',k);if(SC.seek>1500){scSend('seekTo',SC.seek);SC.pos=SC.seek;}SC.seek=0;scPaint();if(optsOpen())optsPaint();}
       else if(d.method==='play')SC.playing=true;
-      else if(d.method==='playProgress'){const v=d.value&&d.value.currentPosition;if(v>0){SC.pos=v;SC.playing=!SC.user;scPaint();}}
+      else if(d.method==='playProgress'){const v=d.value&&d.value.currentPosition;if(v>0){if(v!==SC.pos){SC.moved=performance.now();SC.stall=0;}SC.pos=v;SC.playing=!SC.user;scPaint();}}
       else if(d.method==='pause')SC.playing=false;      /* a pause nobody pressed (the real browser reports one now and then): scTick starts it again within a second, unless the player paused it on the bar */
       else if(d.method==='finish'){SC.playing=false;scGo(1);}});}
   /* 2026-12-07, the players: "the music should be perpetual until turned off and adjustable". It no longer stops for a race: it plays on through the countdown, the
@@ -6918,7 +6927,11 @@ const LOBBY=(function(){
     const v=L.scVol();if(want&&v!==SC.vol){SC.vol=v;scSend('setVolume',v);}
     if(now-SC.saved>2000){SC.saved=now;if(SC.playing)scSave();}
     if(now-SC.ask<900)return;
-    const go=want&&!SC.user;if(go&&!SC.playing){SC.ask=SC.sent=now;scSend('play');}else if(!go&&SC.playing){SC.ask=SC.sent=now;scSend('pause');}}
+    const go=want&&!SC.user;if(go&&!SC.playing){SC.ask=SC.sent=now;SC.moved=now;scSend('play');}else if(!go&&SC.playing){SC.ask=SC.sent=now;scSend('pause');}
+    /* Watchdog (2026-12-07, the player, for the third time: "pausing the game, pauses the music too"; never once seen in a test here). Whatever stops the stream, the
+       song's position stops moving. If it should be playing and has not moved for three seconds, ask again; after three asks, load the song afresh at the place it had
+       reached. */
+    else if(go&&SC.playing&&now-(SC.moved||now)>3000){SC.ask=now;SC.moved=now;SC.stall=(SC.stall||0)+1;if(SC.stall>=3){SC.stall=0;SC.seek=SC.pos;SC.ready=false;SC.playing=false;SC.vol=-1;SC.fr.src=scUrl(true);}else scSend('play');}}
   const db=(mode,fn)=>new Promise((res,rej)=>{try{const rq=indexedDB.open('altitude-drive-music',1);rq.onupgradeneeded=()=>rq.result.createObjectStore('f');rq.onerror=()=>rej(rq.error);
       rq.onsuccess=()=>{try{const tx=rq.result.transaction('f',mode),r=fn(tx.objectStore('f'));tx.oncomplete=()=>res(r?r.result:null);tx.onerror=()=>rej(tx.error);}catch(e){rej(e);}};}catch(e){rej(e);}});
   const stop=()=>{if(src){try{src.stop();}catch(e){}src.disconnect();src=null;}if(gain){gain.disconnect();gain=null;}};
@@ -7901,7 +7914,7 @@ window.addEventListener('keydown',e=>{if(acctIsOpen()){if(e.key==='Escape')acctC
   /* raw = the key as pressed (menus and the fixed keys: Enter, Escape, P, M, R). k = during a race, the game's own key for it (keyCanon: the player's bindings);
      anywhere else, the key itself. A key bound to nothing is ignored while racing. */
   const raw=e.key.toLowerCase(),driving=state==='race'||state==='count',kc=driving?keyCanon(raw):(ARROWS[raw]||raw),k=driving?(kc||'none'):raw;if(e.repeat&&k!=='w'&&k!=='a'&&k!=='s'&&k!=='d')return;
-  if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(raw))e.preventDefault();
+  if([' ','arrowup','arrowdown','arrowleft','arrowright','escape'].includes(raw))e.preventDefault();      /* Escape too (2026-12-07): left to the browser it is also "stop loading", which may be what cut the music's stream when the game was paused */
   if(kc)keys[kc]=true;audioOn();
   if(rv){if(raw==='enter'||raw===' '||raw==='escape'){e.preventDefault();if(!e.repeat)revealSkip();}return;}      // a crate is opening: the keys only skip or close it
   if(raw==='enter')confirmKey();
@@ -8264,7 +8277,7 @@ get DMG(){return DMG;},
         for(let len=2;len<=N;len<<=1){const an=-6.283185307/len,wr=Math.cos(an),wi=Math.sin(an);for(let i=0;i<N;i+=len){let cr=1,ci=0;for(let k=0;k<len/2;k++){const a=i+k,b=a+len/2,xr=re[b]*cr-im[b]*ci,xi=re[b]*ci+im[b]*cr;re[b]=re[a]-xr;im[b]=im[a]-xi;re[a]+=xr;im[a]+=xi;const t=cr*wr-ci*wi;ci=cr*wi+ci*wr;cr=t;}}}
         const edges=[0,300,1000,3000,10000],en=[0,0,0,0];let pk=0,pkf=0;for(let k=1;k<N/2;k++){const f=k*sr/N,p=re[k]*re[k]+im[k]*im[k];for(let b=0;b<4;b++)if(f>=edges[b]&&f<edges[b+1])en[b]+=p;if(p>pk){pk=p;pkf=f;}}
         const mx=Math.max(...en),bands=en.map(e=>Math.round(10*Math.log10(e/mx+1e-12)));
-        return {car:sp.id,cyl:E.prof.cyl,peak:+peak.toFixed(3),bad,rms,zc,bands,loudestHz:Math.round(pkf),revs:log.join(' ')};}
+        const out={car:sp.id,cyl:E.prof.cyl,peak:+peak.toFixed(3),bad,rms,zc,bands,loudestHz:Math.round(pkf),revs:log.join(' ')};if(o.pcm){const n=Math.floor(d.length/2),a=new Int16Array(n);for(let i=0;i<n;i++)a[i]=Math.max(-32767,Math.min(32767,Math.round((d[i*2]+d[i*2+1])*.5*32767)));const u=new Uint8Array(a.buffer);let s2='';for(let i=0;i<u.length;i+=8192)s2+=String.fromCharCode.apply(null,u.subarray(i,i+8192));out.pcm=btoa(s2);}return out;}
       finally{SNDT=null;ac=live.ac;eng=live.eng;Object.assign(SND,live.S);Object.assign(E,live.E);}},
     /** test helper: own car i (not saved unless something else stores) and stand at its bay */
     ownCar(i){const c=CARS[i];if(!save.owned.includes(c.id))save.owned.push(c.id);sel=i;return c.id;},sell(id){sellLock=0;return sellPart(id);},sellTry(k,id){sellLock=0;return sellTry(k,id);},sellAnswer(y){sellAskClose(y);return save.credits;},sellAll(id){sellLock=0;return sellMany(id);},sellAllClick(){sellAllClick();return spareWorth();},skip(){revealSkip();return rv?rv.phase:0;},
