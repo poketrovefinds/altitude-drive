@@ -685,6 +685,8 @@ html.goload #titleBg{opacity:0;visibility:hidden;transition:none}      /* under 
 #scBox iframe{display:block;flex:none;width:min(15rem,19vw);height:20px;border:0}
 #scBox a{padding:0 .7rem;font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);text-decoration:none;white-space:nowrap}#scBox a:hover{color:var(--pink)}
 @media (max-width:820px){#scBox{left:auto;right:.5rem;top:3.6rem}#scBox iframe{width:9rem}}
+/* volume sliders in Settings (2026-12-07, the player: "balance music ... or give option to adjust so that sound effects in lobby are loud enough") */
+.vol{display:flex;align-items:center;gap:.9rem}.vol input{flex:1;max-width:16rem;height:1.6rem;margin:0;accent-color:#ff4fa3;cursor:pointer;touch-action:pan-x}.vol b{min-width:3.2em;font-weight:700;font-size:.82rem;letter-spacing:.06em;color:var(--aqua);font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -882,7 +884,8 @@ html.goload #titleBg{opacity:0;visibility:hidden;transition:none}      /* under 
     <div class="optRow"><span class="label">Ghost car</span><div class="seg" data-opt="ghost"><button data-v="lap">Best lap</button><button data-v="race">Best race</button><button data-v="off">Off</button></div><small id="optGhostNote"></small></div>
     <div class="optRow"><span class="label">Camera</span><div class="seg" data-opt="cam"><button data-v="0">Chase</button><button data-v="1">Far chase</button><button data-v="2">Steering wheel</button></div></div>
     <div class="optRow"><span class="label">Sound</span><div class="seg" data-opt="sound"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
-    <div class="optRow"><span class="label">Lobby music</span><div class="seg" data-opt="music"><button data-v="off">Off</button><button data-v="low">Low</button><button data-v="med">Medium</button><button data-v="high">High</button></div><small><span id="lobbyNote"></span> <button type="button" class="link" id="lobbyPick">Choose a song</button> <button type="button" class="link" id="lobbyDrop" hidden>Remove it</button></small><input type="file" id="lobbyFile" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.aac" hidden></div>
+    <div class="optRow"><span class="label">Effects volume</span><div class="vol"><input type="range" id="sfxVol" data-vol="sfx" min="0" max="200" step="5" aria-label="Sound effects volume"><b id="sfxVolN"></b></div></div>
+    <div class="optRow"><span class="label">Lobby music</span><div class="vol"><input type="range" id="musicVol" data-vol="music" min="0" max="100" step="5" aria-label="Lobby music volume"><b id="musicVolN"></b></div><small><span id="lobbyNote"></span> <button type="button" class="link" id="lobbyPick">Choose a song</button> <button type="button" class="link" id="lobbyDrop" hidden>Remove it</button></small><input type="file" id="lobbyFile" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.aac" hidden></div>
     <div class="optRow"><span class="label">Graphics</span><div class="seg" data-opt="gfx"><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high">High</button></div><small id="optGfxNote"></small></div>
     <div class="optRow"><span class="label">Controller</span><small id="optPad" style="grid-column:2"></small></div>
     <div class="optRow keysRow"><span class="label">Keys</span><div id="optKeys"></div><small>Click one, then press the key you want. If that key is in use, the two swap. <button type="button" class="link" id="bindReset">Back to the standard keys</button></small></div>
@@ -913,7 +916,7 @@ html.goload #titleBg{opacity:0;visibility:hidden;transition:none}      /* under 
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 11:39 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 11:41 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -6596,7 +6599,12 @@ function sndTone(t,f0,f1,dur,type,vol,dest,att){{const r=SND.rate||1;if(r<.98){f
   if(type==='square'||type==='sawtooth'){const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=Math.min(7000,Math.max(f0,f1)*4.5);o.connect(f);f.connect(g);}else o.connect(g);
   g.connect(dest||SND.fx);o.start(t);o.stop(t+dur+.02);return g;}
 /** the interface tone: a soft-edged note with a slightly detuned twin, through the echo */
-function blip(freq,dur,type,vol){if(!ac||muted)return;const t=sndT(),v=(vol||.12)*.75;sndTone(t,freq,freq,dur,type||'sine',v);sndTone(t,freq*1.006,freq*1.006,dur*.9,type==='sine'||!type?'triangle':type,v*.45);}
+/* Effects volume (Settings, save.sfxVol 0 to 200 per cent, 100 = as it was): scales the whole game sound (engine and effects) after the compressor; the lobby music is
+   not part of it. sfxSet() is called every frame so it also holds in the menus, where engineSound does not run. Menu clicks are 1.6 times what they were: with a
+   song playing in the lobby they could not be heard. */
+const sfxK=()=>{const v=typeof save==='object'&&save?save.sfxVol:null;return (typeof v==='number'&&v>=0&&v<=200?v:100)/100;};
+function sfxSet(){if(ac&&SND.master&&!(state==='race'||state==='count'||state==='pause'))SND.master.gain.setTargetAtTime(muted?0:.5*sfxK(),ac.currentTime,.05);}
+function blip(freq,dur,type,vol){if(!ac||muted)return;const t=sndT(),v=(vol||.12)*.75*(state==='race'||state==='count'?1:1.6);sndTone(t,freq,freq,dur,type||'sine',v);sndTone(t,freq*1.006,freq*1.006,dur*.9,type==='sine'||!type?'triangle':type,v*.45);}
 /** hard = 0..1: a thump you feel, the crunch of the hit, and a ring of bent metal */
 /* something has broken (14b-damage.js): a clank, a falling whine and a cough of noise. A spin: tyres howling for as long as it lasts, falling in pitch as the car slows */
 function sfxBreak(){if(!ac||muted)return;const t=sndT();sndTone(t,196,61,.5,'sawtooth',.09,SND.bus);sndTone(t+.02,740,520,.09,'triangle',.08);sndTone(t+.09,523,392,.12,'triangle',.06);sndNoise(t+.05,.42,'bandpass',1300,380,1.2,.12);}
@@ -6660,7 +6668,7 @@ function engUpdate(t,dt,I){const G=eng,P=E.prof,K=E.kit;if(!G||!P)return;const o
   G.gRoll.gain.setTargetAtTime(on*(1-air)*clamp(I.v/70,0,1.3)*.05,t,.08);G.gHiss.gain.setTargetAtTime(on*(1-air)*E.bst*.03,t,.05);
   G.sg.gain.setTargetAtTime((I.skid||0)*.055,t,.06);G.sf.frequency.setTargetAtTime(780+I.v*7+(I.beta||0)*300,t,.08);G.sf2.frequency.setTargetAtTime(1180+I.v*9+(I.beta||0)*420,t,.08);
   if(on&&I.bst&&!E.wasBst){sndNoise(t,.55,'bandpass',260,2600,.7,.16,SND.bus,.12);sndTone(t,90,240,.4,'sawtooth',.05,SND.bus,.1);}E.wasBst=!!(on&&I.bst);}
-function engineSound(v,a,on){if(!eng)return;const t=ac.currentTime,p=player,sp=p.spec;SND.master.gain.setTargetAtTime(muted?0:.5,t,.03);if(E.car!==sp.id||(on&&E.tier!==intakeTier(sp)))setEngine(sp);
+function engineSound(v,a,on){if(!eng)return;const t=ac.currentTime,p=player,sp=p.spec;SND.master.gain.setTargetAtTime(muted?0:.5*sfxK(),t,.03);if(E.car!==sp.id||(on&&E.tier!==intakeTier(sp)))setEngine(sp);
   /* inside a megastructure (road tunnel, tower base, arcology) the sound comes back off the walls; the replay's slow motion closes the top of the whole mix */
   {const inT=on&&megas.some(m=>(m.kind==='tunnel'||m.kind==='tower'||m.kind==='arcology')&&Math.abs(wdiff(p.s,m.s))<m.len/2+6);SND.inT=inT;SND.gTun.gain.setTargetAtTime(inT?.6:.03,t,inT?.12:.35);SND.slowLP.frequency.setTargetAtTime(TS<.9?1700:20000,t,TS<.9?.05:.12);
     /* 2026-12-06, the player: "when the slow mo happens the audio also slows ... for the near miss". The whole sound drops in pitch with the picture, like a tape
@@ -6834,7 +6842,7 @@ const LOBBY=(function(){
   function scTick(want,level){const box=$('scBox');if(want&&!SC.tried)scMake();if(!SC.fr)return;
     const show=SC.ready&&want;if(box.hidden===show)box.hidden=!show;if(!SC.ready)return;const now=performance.now();
     if(want&&!SC.was)SC.hold=false;SC.was=want;
-    const v=Math.round(clamp(level/LV.high,0,1)*80);if(want&&v!==SC.vol){SC.vol=v;scSend('setVolume',v);}
+    const v=L.scVol();if(want&&v!==SC.vol){SC.vol=v;scSend('setVolume',v);}
     if(now-SC.ask<900)return;
     if(want&&!SC.playing&&!SC.hold){SC.ask=SC.sent=now;scSend('play');}else if(!want&&SC.playing){SC.ask=SC.sent=now;scSend('pause');}}
   const db=(mode,fn)=>new Promise((res,rej)=>{try{const rq=indexedDB.open('altitude-drive-music',1);rq.onupgradeneeded=()=>rq.result.createObjectStore('f');rq.onerror=()=>rej(rq.error);
@@ -6842,7 +6850,11 @@ const LOBBY=(function(){
   const stop=()=>{if(src){try{src.stop();}catch(e){}src.disconnect();src=null;}if(gain){gain.disconnect();gain=null;}};
   const L={
     name:()=>name,error:()=>err,has:()=>!!enc,playing:()=>!!src,sc:()=>({tried:SC.tried,ready:SC.ready,playing:SC.playing,vol:SC.vol,hold:SC.hold}),
-    level:()=>{const v=typeof save==='object'&&save?save.music:null;return LV[v]==null?LV.med:LV[v];},
+    /* 2026-12-07, the player: "balance music so that ... sound effects in lobby are loud enough": the music was far too loud against the menu sounds (SoundCloud's
+       player at 47 of 100). The level is now a slider, save.musicVol 0 to 100 (default 30), on a curve so the bottom half is the useful half: 30 is about a sixth of
+       what "Medium" used to be. vol() = 0 to 1 as set, level() = the gain for a file of the player's own, scVol() = what SoundCloud's player is told (0 to 60). */
+    vol:()=>{const v=typeof save==='object'&&save?save.musicVol:null;return (typeof v==='number'&&v>=0&&v<=100?v:30)/100;},
+    level:()=>.5*Math.pow(L.vol(),1.6),scVol:()=>Math.round(60*Math.pow(L.vol(),1.6)),
     async boot(){try{const r=await db('readonly',s=>s.get('lobby'));if(r&&r.data){enc=r.data;name=r.name||'your song';}}catch(e){}},
     async set(file){err='';try{const data=await file.arrayBuffer();stop();buf=null;off=0;enc=data;name=file.name.replace(/\.[a-z0-9]{2,5}$/i,'');try{await db('readwrite',s=>s.put({name,data},'lobby'));}catch(e){err='It will play now, but this browser would not keep it for next time.';}}catch(e){err='That file could not be read.';}},
     async clear(){stop();enc=null;buf=null;name='';off=0;err='';try{await db('readwrite',s=>s.delete('lobby'));}catch(e){}},
@@ -6980,14 +6992,15 @@ function bindsPaint(){const K=a=>'<kbd>'+actName(a)+'</kbd>',h=$('help');
 function bindKey(k){const a=bindWait;if(!a)return;if(k==='escape'){bindWait=null;bindsPaint();return;}if(BIND_NO.includes(k)){blip(140,.15,'sawtooth',.08);return;}bindWait=null;bindSet(a,k);blip(660,.08,'triangle',.08);bindsPaint();}
 const optsOpen=()=>{const e=$('opts');return !!e&&!e.hidden;};
 function optsPaint(){if($('lobbyNote')){$('lobbyNote').textContent=LOBBY.error()||(LOBBY.has()?'Playing in the menus: '+LOBBY.name()+' (your own file).':LOBBY.sc().ready?'Playing in the menus: Celestia by Exodia, streamed from SoundCloud. Or use a song file of your own.':'Celestia by Exodia plays in the menus from SoundCloud where the page is allowed to load it. Or use a song file of your own.');$('lobbyPick').textContent=LOBBY.has()?'Choose another':'Choose a song';$('lobbyDrop').hidden=!LOBBY.has();}
+  {const mv=Math.round(LOBBY.vol()*100),sv=Math.round(sfxK()*100);if($('musicVol')){if(+$('musicVol').value!==mv)$('musicVol').value=mv;$('musicVolN').textContent=mv?mv+'%':'Off';}if($('sfxVol')){if(+$('sfxVol').value!==sv)$('sfxVol').value=sv;$('sfxVolN').textContent=sv+'%';}}
   if($('optPad'))$('optPad').textContent=PAD.id?'Connected'+(PAD.ps?' (PlayStation layout)':'')+'. '+padSay()+'. In the menus: D-pad to move, '+padBtnName(0)+' to choose, '+padBtnName(1)+' to go back.':PAD.blocked?'This page is not allowed to read controllers here. Open the game at its own address instead.':'Plug in an Xbox or PlayStation controller (USB or Bluetooth) and press any button on it.';
-  const cur={unit:isMph()?'mph':'kmh',ghost:ghostMode(),cam:String(camMode),sound:muted?'off':'on',music:['off','low','med','high'].includes(save.music)?save.music:'med',gfx:save.gfx&&GFX[save.gfx]?save.gfx:gfxTier()};
+  const cur={unit:isMph()?'mph':'kmh',ghost:ghostMode(),cam:String(camMode),sound:muted?'off':'on',gfx:save.gfx&&GFX[save.gfx]?save.gfx:gfxTier()};
   if($('optGfxNote'))$('optGfxNote').textContent={low:'Fastest. No glow, no sun shadow, softer picture, simpler city and cars.',medium:'In between: a slightly softer picture and lighter shadows and reflections.',high:'Everything on, sharpest picture.'}[cur.gfx]+(cur.gfx!==gfxTier()?' The rest of this change comes in when the game next loads.':'');
   document.querySelectorAll('#opts .seg').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===cur[sg.dataset.opt])));
   $('optGhostNote').textContent={lap:'A see-through copy of your car drives your fastest single lap on the track you are racing. It starts again from the line each time you cross it.',race:'A see-through copy of your car drives your fastest whole race on the track you are racing, from the start lights to the flag.',off:'No ghost car. Your laps and races are still recorded, so it has something to show when you switch it back on.'}[cur.ghost]+' '+(cur.ghost==='off'?'':'On '+MAP.name+': '+ghostSay(cur.ghost).split(' · ')[0]+'.');}
 function optsShow(){$('opts').hidden=false;bindWait=null;optsPaint();bindsPaint();}
 function optsClose(){$('opts').hidden=true;bindWait=null;if(state==='garage')refreshGarage();}
-function optsPick(opt,v){if(opt==='unit'){save.unit=v==='mph'?'mph':'kmh';store();applyUnit();}else if(opt==='ghost')ghostSet(v);else if(opt==='cam'){camMode=clamp(+v|0,0,CAMS.length-1);roadCam2D=false;save.cam=camMode;store();}else if(opt==='sound'){muted=v==='off';if(!muted)audioOn();}else if(opt==='music'){save.music=v;store();audioOn();}
+function optsPick(opt,v){if(opt==='unit'){save.unit=v==='mph'?'mph':'kmh';store();applyUnit();}else if(opt==='ghost')ghostSet(v);else if(opt==='cam'){camMode=clamp(+v|0,0,CAMS.length-1);roadCam2D=false;save.cam=camMode;store();}else if(opt==='sound'){muted=v==='off';if(!muted)audioOn();}else if(opt==='musicVol'){save.musicVol=clamp(Math.round(+v),0,100);store();audioOn();optsPaint();return;}else if(opt==='sfxVol'){save.sfxVol=clamp(Math.round(+v),0,200);store();audioOn();optsPaint();return;}
   else if(opt==='gfx'&&GFX[v]){if(v===(save.gfx||gfxTier())){optsPaint();return;}save.gfx=v;store();gfxApply(v);      /* glow, shadow, sharpness and reflections change at once ... */
     if(state==='garage'||state==='title'){optsPaint();document.body.classList.remove('in');setTimeout(()=>location.reload(),450);return;}}      /* ... and from the locker room the game reloads, so the city and the cars are rebuilt for the level too. In a race that waits for the next load. */
   blip(520,.05,'square',.04);optsPaint();}
@@ -7774,7 +7787,7 @@ function tuneDpr(ms){if(DBG.frozen||document.hidden||state!=='race'||ms>250){dpr
   if(dprAvg>19.5)dprSlow+=ms/1000;else dprSlow=Math.max(0,dprSlow-ms/500);
   if(dprSlow>1.5&&dprNow>1){dprNow=Math.max(1,dprNow-.25);dprSlow=0;dprAvg=16;renderer.setPixelRatio(dprNow);resize();}}
 function tick(now){requestAnimationFrame(tick);const raw=now-last,dt=Math.max(0,Math.min(.05,raw/1000));last=now;tuneDpr(raw);step(dt);}
-function step(dt){padPoll();MUSIC.tick();LOBBY.tick();if(DBG.frozen)dt=0;DBG.frameStart();tAll+=dt;
+function step(dt){padPoll();sfxSet();MUSIC.tick();LOBBY.tick();if(DBG.frozen)dt=0;DBG.frameStart();tAll+=dt;
   /* the near-miss replay runs the race slow; menus, messages and the camera move itself stay on real time */
   REAL_DT=dt;if(state==='race'){
     if(slowT>0){slowT=Math.max(0,slowT-dt);slowAge+=dt;const r=slowRef,ds=r&&r.on?wdiff(r.s,player.s):-99;
@@ -7836,7 +7849,8 @@ window.addEventListener('pointerdown',()=>{introSkip();});      // a click or a 
 window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;pause();});
 $('btnEnter').onclick=()=>{audioOn();toGarage();};$('btnPrev').onclick=()=>pick(-1);$('btnNext').onclick=()=>pick(1);$('btnMain').onclick=()=>{audioOn();garageMain();};
 $('btnMapBack').onclick=()=>{if(!mapWait)toGarage();};$('btnTracks').onclick=toMaps;$('btnShop').onclick=()=>{audioOn();toShop();};$('carKit').onclick=e=>{const b=e.target.closest('button');if(!b)return;audioOn();toShop();setShopTab(b.dataset.tab);};$('btnAlbum').onclick=()=>{audioOn();toAlbum('garage');};
-$('lobbyPick').onclick=e=>{e.stopPropagation();audioOn();$('lobbyFile').click();};$('lobbyFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;await LOBBY.set(f);if(save.music==='off'){save.music='med';store();}optsPaint();};$('lobbyDrop').onclick=async e=>{e.stopPropagation();await LOBBY.clear();optsPaint();};
+$('lobbyPick').onclick=e=>{e.stopPropagation();audioOn();$('lobbyFile').click();};$('lobbyFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;await LOBBY.set(f);if(LOBBY.vol()<=0){save.musicVol=30;store();}optsPaint();};$('lobbyDrop').onclick=async e=>{e.stopPropagation();await LOBBY.clear();optsPaint();};
+$('opts').addEventListener('input',e=>{const r=e.target;if(r&&r.dataset&&r.dataset.vol)optsPick(r.dataset.vol==='music'?'musicVol':'sfxVol',r.value);});$('sfxVol').addEventListener('change',()=>blip(520,.08,'triangle',.06));      /* a click at the new level when the effects slider is let go */
 $('btnOpts').onclick=()=>{audioOn();optsShow();};$('btnPauseOpts').onclick=optsShow;$('optClose').onclick=optsClose;$('opts').addEventListener('click',e=>{const kb=e.target.closest('.bindBtn');if(kb){bindWait=bindWait===kb.dataset.bind?null:kb.dataset.bind;blip(520,.05,'square',.04);bindsPaint();return;}if(e.target.closest('#bindReset')){bindWait=null;bindsReset();blip(440,.08,'triangle',.06);return;}const b=e.target.closest('.seg button');if(b)optsPick(b.parentNode.dataset.opt,b.dataset.v);else if(e.target===$('opts'))optsClose();});
 $('sellNo').onclick=()=>sellAskClose(false);$('sellYes').onclick=()=>sellAskClose(true);$('btnCredits').onclick=()=>{$('creditsSheet').hidden=false;};$('creditsClose').onclick=()=>{$('creditsSheet').hidden=true;};
 $('btnResume').onclick=resume;$('btnRestart').onclick=()=>{if(!tourRace)startRace();};$('btnQuit').onclick=quitRace;$('btnAgain').onclick=againMain;$('btnTour').onclick=()=>{audioOn();tourShow();};$('tourGo').onclick=tourMain;$('tourAlt').onclick=tourAlt;$('tourBack').onclick=tourClose;$('btnBack').onclick=toGarage;
