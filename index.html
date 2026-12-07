@@ -685,6 +685,7 @@ html.goload #titleBg{opacity:0;visibility:hidden;transition:none}      /* under 
 #scBox.tuck{opacity:0;pointer-events:none}
 #scBox iframe{display:block;flex:none;width:min(15rem,19vw);height:20px;border:0}
 #scBox a{padding:0 .7rem;font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);text-decoration:none;white-space:nowrap}#scBox a:hover{color:var(--pink)}
+#scNext{flex:none;height:20px;padding:0 .55rem;margin:0;border:0;border-left:1px solid var(--edge);background:rgba(255,255,255,.07);color:var(--ink);font-size:.7rem;line-height:1;transform:none;font-style:normal;letter-spacing:-.1em;cursor:pointer;pointer-events:auto}#scNext:hover{background:var(--pink)}
 @media (max-width:820px){#scBox{left:auto;right:.5rem;top:3.6rem}#scBox iframe{width:9rem}}
 /* volume sliders in Settings (2026-12-07, the player: "balance music ... or give option to adjust so that sound effects in lobby are loud enough") */
 .vol{display:flex;align-items:center;gap:.9rem}.vol input{flex:1;max-width:16rem;height:1.6rem;margin:0;accent-color:#ff4fa3;cursor:pointer;touch-action:pan-x}.vol b{min-width:3.2em;font-weight:700;font-size:.82rem;letter-spacing:.06em;color:var(--aqua);font-variant-numeric:tabular-nums}
@@ -921,7 +922,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.46),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 12:12 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 12:20 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -3139,7 +3140,11 @@ const Car=(function(){
       const L={body:[],wheels:{},calipers:{}};
       for(const ch of root.children){const meshes=[];ch.traverse(o=>{if(o.isMesh)meshes.push(o);});let m;
         if((m=/^wheel_(fl|fr|rl|rr)/.exec(ch.name))){let r=.33;for(const q of meshes){q.geometry.computeBoundingBox();const b=q.geometry.boundingBox;r=Math.max(r,(b.max.y-b.min.y)/2,(b.max.z-b.min.z)/2);}
-          let hw=.1;for(const q of meshes){const b=q.geometry.boundingBox;hw=Math.max(hw,b.max.x,-b.min.x);}L.wheels[m[1]]={pos:ch.position.clone(),meshes,radius:r,halfW:hw};}
+          /* half the wheel's width, measured at the TYRE (points more than three quarters of the radius from the axle). It used to be the widest point of anything in
+             the wheel's group: on the anniversary Countach the two left wheels carry a piece that reaches 1.6 m along the axle, so a fitted rim (which stands at
+             this distance) hung in the air 1.6 m outside the car and the wheel arch was empty (2026-12-07, the player: "the countach glitches for specific tires"). */
+          let hw=0;{const r2=r*r*.5625;for(const q of meshes){const P=q.geometry.attributes.position;for(let i=0;i<P.count;i++){const y=P.getY(i),z=P.getZ(i);if(y*y+z*z>=r2){const x=Math.abs(P.getX(i));if(x>hw)hw=x;}}}if(hw<.05){hw=.1;for(const q of meshes){const b=q.geometry.boundingBox;hw=Math.max(hw,Math.min(.3,b.max.x),Math.min(.3,-b.min.x));}}}
+          L.wheels[m[1]]={pos:ch.position.clone(),meshes,radius:r,halfW:hw};}
         else if((m=/^caliper_(fl|fr|rl|rr)/.exec(ch.name)))L.calipers[m[1]]={meshes};
         else L.body.push(...meshes);}                           // body and driver
       /* Fewer draws per car (2026-12-03): within the body, a wheel or a calliper, the meshes that share a material become one. A car was 30-60 draws,
@@ -3260,7 +3265,7 @@ const Car=(function(){
   function tyreOnly(geo,cut){const key='tyre'+cut.toFixed(3);if(geo.userData[key]!==undefined)return geo.userData[key];const P=geo.attributes.position,I=geo.index,n=I?I.count:P.count,keep=[],c2=cut*cut,far=i=>{const y=P.getY(i),z=P.getZ(i);return y*y+z*z>=c2;};
     for(let t=0;t<n;t+=3){const a=I?I.getX(t):t,b=I?I.getX(t+1):t+1,c=I?I.getX(t+2):t+2;if(far(a)||far(b)||far(c))keep.push(a,b,c);}
     if(!keep.length)return geo.userData[key]=null;const g2=new THREE.BufferGeometry();for(const k in geo.attributes)g2.setAttribute(k,geo.attributes[k]);g2.setIndex(keep);g2.boundingBox=geo.boundingBox;g2.boundingSphere=geo.boundingSphere;return geo.userData[key]=g2;}
-  function applyWheels(g){const w=(g.userData.look||{}).wheel,sp=g.userData.spec,fx=g.userData.padFx;for(const r of g.userData.rims||[]){r.visible=!!w;if(w){r.geometry=w.geo;r.material=w.mat;}for(const m of r.userData.stock||[])m.visible=!w;for(const m of r.userData.tyre||[])m.visible=!!w;for(const m of r.userData.cal||[])m.position.x=w?-r.userData.side*.06:0;}      /* the calliper moves 6 cm inboard, behind the new spokes (it stood where the car's own, shallower rim had room for it) */
+  function applyWheels(g){const w=(g.userData.look||{}).wheel,sp=g.userData.spec,fx=g.userData.padFx;for(const r of g.userData.rims||[]){r.visible=!!w;if(w){r.geometry=w.geo;r.material=w.mat;}for(const m of r.userData.stock||[])m.visible=!w;for(const m of r.userData.tyre||[])m.visible=!!w;for(const m of r.userData.cal||[])m.position.x=w?-r.userData.side*(r.userData.calIn||.06):0;}      /* the calliper moves 6 cm inboard, behind the new spokes (it stood where the car's own, shallower rim had room for it) */
     if(fx&&sp){const col=w&&w.pad!=null?w.pad:sp.accent;fx.glow.color.copy(hdr(col,2.4));fx.ring.color.copy(hdr(col,3.2));}}
   function setLook(g,look){g.userData.look=look;applyLook(g);}
   /* ---- intakes (2026-12-04; the player: "parts that give different intakes"): the Intake part shows on the car. Six kinds, one per tier: a small scoop with a red filter,
@@ -3495,7 +3500,10 @@ const Car=(function(){
          Each of the wheel's own meshes gets a twin with everything inside the rim's radius cut away: the tyre alone. With a wheel item fitted the twins are
          drawn instead, and the item's rim (lip, barrel, spokes, hub, brake disc: src/game/11a-wheels.js) sits in the hole, its face a little inside the tyre wall. */
       {const RR=w.radius*.73,rim=new THREE.Mesh(rimGeo,rimIdle);rim.scale.setScalar(RR);rim.position.x=side*(w.halfW-.012);rim.rotation.y=side*Math.PI/2;rim.visible=false;if(opt.layer!=null)rim.layers.set(opt.layer);spin.add(rim);(g.userData.rims||(g.userData.rims=[])).push(rim);
-        rim.userData.stock=stock;rim.userData.cal=cal;rim.userData.side=side;rim.userData.tyre=[];for(const m of stock){const tg=tyreOnly(m.geometry,RR);if(!tg)continue;const t=new THREE.Mesh(tg,m.material);t.layers.mask=m.layers.mask;t.castShadow=m.castShadow;t.renderOrder=m.renderOrder;t.visible=false;spin.add(t);rim.userData.tyre.push(t);}}
+        rim.userData.stock=stock;rim.userData.cal=cal;rim.userData.side=side;rim.userData.tyre=[];
+        /* how far the car's own calliper moves in behind a fitted rim: far enough that its outer face is 17.5 cm behind the rim's face, which clears the deepest dish.
+           It was a flat 6 cm, and on the Countach the big yellow calliper came through the face of the deep-dish and disc rims. */
+        {let out=-1e9;for(const m of cal){if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();const b=m.geometry.boundingBox;out=Math.max(out,side>0?b.max.x:-b.min.x);}rim.userData.calIn=cal.length?clamp(out-(w.halfW-.012-.175),.06,.22):.06;}for(const m of stock){const tg=tyreOnly(m.geometry,RR);if(!tg)continue;const t=new THREE.Mesh(tg,m.material);t.layers.mask=m.layers.mask;t.castShadow=m.castShadow;t.renderOrder=m.renderOrder;t.visible=false;spin.add(t);rim.userData.tyre.push(t);}}
       // hover pad: a soft disc of light and a bright ring on the wheel's outer face (which points down once the wheel has folded)
       const pad=new THREE.Group();pad.position.x=side*(w.halfW+.03);pad.rotation.y=side*Math.PI/2;pad.visible=false;hub.add(pad);
       const disc=new THREE.Mesh(padGeo,glow);disc.renderOrder=4;pad.add(disc);const ring=new THREE.Mesh(ringGeo,ringM);ring.position.z=-.03;ring.renderOrder=4;pad.add(ring);
@@ -6839,20 +6847,37 @@ const LOBBY=(function(){
      that player with window messages (play, pause, setVolume, seekTo: the same messages SoundCloud's widget script sends). It is made the first time a menu needs
      music after the player has clicked or pressed something, never before; if the player never reports "ready" (the claude.ai page does not allow the frame) nothing
      shows. A file of the player's own, if one is chosen, plays instead. */
-  const SC={track:'https://api.soundcloud.com/tracks/941699935',fr:null,ready:false,playing:false,tried:false,vol:-1,ask:0,hold:false,was:false,sent:0};
+  /* The songs (2026-12-07: first Celestia, then "more songs" with two more links). All three are all-rights-reserved on SoundCloud with embedding allowed for
+     everyone, so each is played by SoundCloud's own player, never copied. They take turns: when one ends the next begins (the frame is pointed at the next track), and
+     the >> button on the bar skips on. Which song and how far in is kept in sessionStorage ('adsc') every couple of seconds, because picking another track reloads
+     the page: the music then carries on from where it was instead of starting over. To add a song: its track id, its page and its name here. */
+  const SONGS=[{id:941699935,page:'https://soundcloud.com/3xod1a/exodia-celestia',name:'Celestia',by:'Exodia'},
+    {id:2358288656,page:'https://soundcloud.com/celeswav/vertigo',name:'Vertigo',by:'celes.wav'},
+    {id:2293000043,page:'https://soundcloud.com/dark-jesus/hydro-castcadia-4',name:'Hydro [Castcadia]',by:'shvchuk'}];
+  const SC={i:0,pos:0,seek:0,fr:null,link:null,ready:false,playing:false,tried:false,vol:-1,ask:0,was:false,sent:0,saved:0};
+  try{const q=JSON.parse(sessionStorage.getItem('adsc')||'null');if(q&&q.i>=0&&q.i<SONGS.length){SC.i=q.i|0;SC.seek=Math.max(0,+q.pos||0);}}catch(e){}
   const scSend=(k,v)=>{try{SC.fr.contentWindow.postMessage(JSON.stringify({method:k,value:v}),'https://w.soundcloud.com');}catch(e){}};
+  const scUrl=(auto)=>'https://w.soundcloud.com/player/?url='+encodeURIComponent('https://api.soundcloud.com/tracks/'+SONGS[SC.i].id)+'&auto_play='+(auto?'true':'false')+'&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=false&color=%23ff4fa3';
+  const scName=()=>SONGS[SC.i].name+' by '+SONGS[SC.i].by;
+  function scLabel(){const q=SONGS[SC.i];if(SC.link){SC.link.href=q.page;SC.link.textContent=scName();}if(SC.fr)SC.fr.setAttribute('title',scName()+', playing from SoundCloud');}
+  function scSave(){try{sessionStorage.setItem('adsc',JSON.stringify({i:SC.i,pos:Math.round(SC.pos)}));}catch(e){}}
+  /* on to another song: d = +1 the next, -1 the one before */
+  function scGo(d){if(!SC.fr)return;SC.i=(SC.i+d+SONGS.length)%SONGS.length;SC.pos=0;SC.seek=0;SC.ready=false;SC.playing=false;SC.vol=-1;SC.fr.src=scUrl(true);scLabel();scSave();if(optsOpen())optsPaint();}
   function scMake(){SC.tried=true;const box=$('scBox');if(!box||/claude/i.test(location.hostname))return;      /* the claude.ai page refuses outside frames: do not even ask there */
-    const f=document.createElement('iframe');f.setAttribute('allow','autoplay');f.setAttribute('scrolling','no');f.setAttribute('title','Celestia by Exodia, playing from SoundCloud');
-    f.src='https://w.soundcloud.com/player/?url='+encodeURIComponent(SC.track)+'&auto_play=false&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=false&color=%23ff4fa3';
-    f.addEventListener('load',()=>{for(const e of ['ready','play','pause','finish'])scSend('addEventListener',e);});box.appendChild(f);SC.fr=f;{const a=document.createElement('a');a.href='https://soundcloud.com/3xod1a/exodia-celestia';a.target='_blank';a.rel='noopener';a.textContent='Celestia by Exodia';box.appendChild(a);}      /* the one-line player shows no title: name the song and the artist beside it, linked to the track */
+    const f=document.createElement('iframe');f.setAttribute('allow','autoplay');f.setAttribute('scrolling','no');f.src=scUrl(false);
+    f.addEventListener('load',()=>{for(const e of ['ready','play','pause','finish','playProgress'])scSend('addEventListener',e);});box.appendChild(f);SC.fr=f;
+    {const a=document.createElement('a');a.target='_blank';a.rel='noopener';box.appendChild(a);SC.link=a;      /* the one-line player shows no title: name the song and the artist beside it, linked to the track */
+      const n=document.createElement('button');n.type='button';n.id='scNext';n.setAttribute('aria-label','Next song');n.title='Next song';n.textContent='▸▸';n.addEventListener('click',e=>{e.stopPropagation();scGo(1);});box.appendChild(n);scLabel();}
+    window.addEventListener('pagehide',scSave);
     window.addEventListener('message',e=>{if(e.origin!=='https://w.soundcloud.com'||!SC.fr||e.source!==SC.fr.contentWindow)return;let d=e.data;try{if(typeof d==='string')d=JSON.parse(d);}catch(x){return;}if(!d||!d.method)return;
-      if(d.method==='ready'){SC.ready=true;for(const k of ['play','pause','finish'])scSend('addEventListener',k);if(optsOpen())optsPaint();}
-      else if(d.method==='play'){SC.playing=true;SC.hold=false;}
+      if(d.method==='ready'){SC.ready=true;for(const k of ['play','pause','finish','playProgress'])scSend('addEventListener',k);if(SC.seek>1500){scSend('seekTo',SC.seek);}SC.seek=0;if(optsOpen())optsPaint();}
+      else if(d.method==='play')SC.playing=true;
+      else if(d.method==='playProgress'){const v=d.value&&d.value.currentPosition;if(v>0){SC.pos=v;SC.playing=true;}}
       else if(d.method==='pause')SC.playing=false;      /* 2026-12-07, the player: "music pauses when you pause the game". It did not in any test here, so the cause is
          something the real browser does (the player reporting a pause of its own when the page loses focus or the pause sheet comes up). A pause the game did not ask
          for used to be respected ("hold") and the music then stayed off. Now nothing holds it: if it should be playing and is not, scTick starts it again within a
          second. The way to stop the music is the Music slider at 0 or Sound off. */
-      else if(d.method==='finish'){SC.playing=false;scSend('seekTo',0);scSend('play');}});}
+      else if(d.method==='finish'){SC.playing=false;scGo(1);}});}
   /* 2026-12-07, the players: "the music should be perpetual until turned off and adjustable". It no longer stops for a race: it plays on through the countdown, the
      race, the pause and the results, until the Music slider is at 0, Sound is off, or it is paused on the player itself. The player's bar is only DRAWN in the menus
      and on the pause sheet; during a race it is made invisible (not removed: a removed frame may stop playing). */
@@ -6860,13 +6885,14 @@ const LOBBY=(function(){
     const show=SC.ready&&want,seen=show&&(!!MENUS[state]||state==='pause');if(box.hidden===show)box.hidden=!show;if(box.classList.contains('tuck')===seen)box.classList.toggle('tuck',!seen);if(!SC.ready)return;const now=performance.now();
     SC.was=want;
     const v=L.scVol();if(want&&v!==SC.vol){SC.vol=v;scSend('setVolume',v);}
+    if(now-SC.saved>2000){SC.saved=now;if(SC.playing)scSave();}
     if(now-SC.ask<900)return;
     if(want&&!SC.playing){SC.ask=SC.sent=now;scSend('play');}else if(!want&&SC.playing){SC.ask=SC.sent=now;scSend('pause');}}
   const db=(mode,fn)=>new Promise((res,rej)=>{try{const rq=indexedDB.open('altitude-drive-music',1);rq.onupgradeneeded=()=>rq.result.createObjectStore('f');rq.onerror=()=>rej(rq.error);
       rq.onsuccess=()=>{try{const tx=rq.result.transaction('f',mode),r=fn(tx.objectStore('f'));tx.oncomplete=()=>res(r?r.result:null);tx.onerror=()=>rej(tx.error);}catch(e){rej(e);}};}catch(e){rej(e);}});
   const stop=()=>{if(src){try{src.stop();}catch(e){}src.disconnect();src=null;}if(gain){gain.disconnect();gain=null;}};
   const L={
-    name:()=>name,error:()=>err,has:()=>!!enc,playing:()=>!!src,sc:()=>({tried:SC.tried,ready:SC.ready,playing:SC.playing,vol:SC.vol,hold:SC.hold}),
+    name:()=>name,error:()=>err,has:()=>!!enc,playing:()=>!!src,sc:()=>({tried:SC.tried,ready:SC.ready,playing:SC.playing,vol:SC.vol,i:SC.i,song:scName(),pos:Math.round(SC.pos/1000),n:SONGS.length}),next:()=>scGo(1),
     /* 2026-12-07, the player: "balance music so that ... sound effects in lobby are loud enough": the music was far too loud against the menu sounds (SoundCloud's
        player at 47 of 100). The level is now a slider, save.musicVol 0 to 100 (default 30), on a curve so the bottom half is the useful half: 30 is about a sixth of
        what "Medium" used to be. vol() = 0 to 1 as set, level() = the gain for a file of the player's own, scVol() = what SoundCloud's player is told (0 to 60). */
@@ -7008,7 +7034,7 @@ function bindsPaint(){const K=a=>'<kbd>'+actName(a)+'</kbd>',h=$('help');
 /* the settings sheet is waiting for a key for bindWait: this is that key (lower case). Escape leaves it as it was */
 function bindKey(k){const a=bindWait;if(!a)return;if(k==='escape'){bindWait=null;bindsPaint();return;}if(BIND_NO.includes(k)){blip(140,.15,'sawtooth',.08);return;}bindWait=null;bindSet(a,k);blip(660,.08,'triangle',.08);bindsPaint();}
 const optsOpen=()=>{const e=$('opts');return !!e&&!e.hidden;};
-function optsPaint(){if($('lobbyNote')){$('lobbyNote').textContent=LOBBY.error()||(LOBBY.has()?'Playing: '+LOBBY.name()+' (your own file). It plays on through races until you turn it down to 0.':LOBBY.sc().ready?'Playing: Celestia by Exodia, streamed from SoundCloud, through menus, races and pauses. To stop it, drag this to 0. Or use a song file of your own.':'Celestia by Exodia plays from SoundCloud where the page is allowed to load it. Or use a song file of your own.');$('lobbyPick').textContent=LOBBY.has()?'Choose another':'Choose a song';$('lobbyDrop').hidden=!LOBBY.has();}
+function optsPaint(){if($('lobbyNote')){$('lobbyNote').textContent=LOBBY.error()||(LOBBY.has()?'Playing: '+LOBBY.name()+' (your own file). It plays on through races until you turn it down to 0.':LOBBY.sc().ready?'Playing: '+LOBBY.sc().song+', one of '+LOBBY.sc().n+' songs streamed from SoundCloud in turn, through menus, races and pauses. To stop it, drag this to 0. Or use a song file of your own.':'Songs play from SoundCloud where the page is allowed to load them. Or use a song file of your own.');$('lobbyPick').textContent=LOBBY.has()?'Choose another':'Choose a song';$('lobbyDrop').hidden=!LOBBY.has();}
   {const mv=Math.round(LOBBY.vol()*100),sv=Math.round(sfxK()*100);if($('musicVol')){if(+$('musicVol').value!==mv)$('musicVol').value=mv;$('musicVolN').textContent=mv?mv+'%':'Off';}if($('sfxVol')){if(+$('sfxVol').value!==sv)$('sfxVol').value=sv;$('sfxVolN').textContent=sv+'%';}}
   if($('optPad'))$('optPad').textContent=PAD.id?'Connected'+(PAD.ps?' (PlayStation layout)':'')+'. '+padSay()+'. In the menus: D-pad to move, '+padBtnName(0)+' to choose, '+padBtnName(1)+' to go back.':PAD.blocked?'This page is not allowed to read controllers here. Open the game at its own address instead.':'Plug in an Xbox or PlayStation controller (USB or Bluetooth) and press any button on it.';
   const cur={unit:isMph()?'mph':'kmh',ghost:ghostMode(),cam:String(camMode),sound:muted?'off':'on',gfx:save.gfx&&GFX[save.gfx]?save.gfx:gfxTier()};
@@ -8098,6 +8124,7 @@ const DBG=(function(){
     /** say(big,small,sec,where): put a message on the race screen (toast) */
     say(a,b,c,d){toast(a,b,c,d);return $('fxToast').textContent+' | '+$('toast').textContent;},
     music(){return MUSIC.state();},
+    songNext(){LOBBY.next();return LOBBY.sc();},
     /** lobby(): the player's own lobby song. lobbyTest(sec): makes a short tone as a WAV file, sets it as the song and reports */
     lobby(){return {has:LOBBY.has(),name:LOBBY.name(),playing:LOBBY.playing(),err:LOBBY.error(),level:LOBBY.level(),state,sc:LOBBY.sc(),box:!$('scBox').hidden};},
     async lobbyTest(sec){const sr=22050,n=Math.floor(sr*(sec||2)),b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.sin(i/sr*6.2832*330)*9000,true);
