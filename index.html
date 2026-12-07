@@ -640,7 +640,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 /* The loading screen for a race (2026-12-07): the player's own artwork (assets/loading.webp, from tools/assets/loading-src) full screen, the logo in the middle, a thin
    bar along the bottom that fills as the track loads. It is up from the first paint when the page opens straight into a race (html.goload, set by the one-line script
    under the element) and the moment a track that needs loading is picked; it fades away when the race is on the grid. The title screen's own black opening is as it was. */
-#loading{position:fixed;inset:0;z-index:85;display:grid;place-items:center;background:linear-gradient(rgba(9,3,20,.46),rgba(9,3,20,.46)),#0b0616 url(assets/loading.webp) center/cover no-repeat;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .55s ease,visibility 0s .55s}
+#loading{position:fixed;inset:0;z-index:85;display:grid;place-items:center;background:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,.37)),#0b0616 url(assets/loading.webp) center/cover no-repeat;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .55s ease,visibility 0s .55s}
 html.goload #loading{opacity:1;visibility:visible;pointer-events:auto;transition:none}
 #loadLogo{display:block;width:min(58vw,62rem);max-width:92vw;height:auto;filter:drop-shadow(0 .7rem 1.8rem rgba(8,2,18,.75)) drop-shadow(0 0 .25rem rgba(8,2,18,.6))}
 #loadTrack{position:absolute;left:0;right:0;bottom:0;height:.45rem;background:rgba(8,2,18,.55)}
@@ -675,7 +675,7 @@ html.goload #loading{opacity:1;visibility:visible;pointer-events:auto;transition
 @media (prefers-reduced-motion:reduce){#fxToast{transition:none}#fxToast.pop,#fxToast i.bump{animation:none}}
 /* The player's artwork behind the title screen too (2026-12-07, "update loading/menu image"): #titleBg lies over the 3D room while the title is up (html.attitle, set
    in show()) and fades away when the locker room opens. The small lines at the bottom get a dark strip so they can be read on it. */
-#titleBg{position:fixed;inset:0;z-index:0;background:linear-gradient(rgba(9,3,20,.46),rgba(9,3,20,.46)),#0b0616 url(assets/loading.webp) center/cover no-repeat;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .7s ease,visibility 0s .7s}
+#titleBg{position:fixed;inset:0;z-index:0;background:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,.37)),#0b0616 url(assets/loading.webp) center/cover no-repeat;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .7s ease,visibility 0s .7s}
 html.attitle #titleBg{opacity:1;visibility:visible;transition:none}
 html.attitle #title{background:none}
 html.goload #titleBg{opacity:0;visibility:hidden;transition:none}      /* under the race loading screen it is switched off at once, so it is not still fading over the grid when that lifts */
@@ -756,7 +756,7 @@ html.goload #titleBg{opacity:0;visibility:hidden;transition:none}      /* under 
 /* A second loading picture (2026-12-07, the player: "second loading screen"): assets/loading2.webp. The race loading screen takes turns between the two: html.ld2
    = the second one this time. Which turn it is is kept in sessionStorage ('adld'): loadingOn() moves it on when a track is picked, and the one-line script under
    #loading reads it when the page comes back, so the picture does not change half way through a load. The title screen keeps the first picture. */
-html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.46),rgba(9,3,20,.46)),url(assets/loading2.webp)}
+html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,.37)),url(assets/loading2.webp)}
 </style>
 </head>
 <body>
@@ -988,7 +988,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.46),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 4:13 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 4:14 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
