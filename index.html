@@ -613,13 +613,14 @@ html.goload #loading{opacity:1;visibility:visible;pointer-events:auto;transition
 /* Boost and bonus words (2026-12-07, after the player's mock-up: a huge flat pink "20% / BOOST+" standing along the left wall of the road): #fxToast, on the left of
    the race screen, two heavy lines turned to run away towards the middle of the picture, so the near end is big and the far end small. No box, no glow, no outline.
    What goes here: boost from pads and drifts, drift chains, near misses, slipstream, rings (toast() in 14-state.js). Damage, the countdown, lap and camera messages
-   stay in the middle on #toast, where they were. */
-#fxToast{position:absolute;left:2.6%;top:16%;font-family:"Jost","Futura","Avenir Next","Avenir",sans-serif;font-weight:900;-webkit-text-stroke:.018em #ff7ad9;letter-spacing:0;font-size:clamp(3.4rem,12.6vw,17rem);line-height:.82;color:#ff7ad9;text-transform:uppercase;white-space:nowrap;
-  transform-origin:0 50%;transform:perspective(3.3em) rotateY(40deg) rotateZ(14deg);opacity:0;transition:opacity .28s;pointer-events:none}
+   stay in the middle on #toast, where they were.
+   Same day: "the text to the right a little less skewed": the turn was perspective 3.3em / 40 degrees (the far end 58% of the near end's height); now 5.2em / 31 (about 73%). */
+#fxToast{position:absolute;left:2.6%;top:16%;font-family:"Jost","Futura","Avenir Next","Avenir",sans-serif;font-weight:900;-webkit-text-stroke:.018em #ff7ad9;letter-spacing:0;font-size:clamp(3.2rem,11vw,15rem);line-height:.82;color:#ff7ad9;text-transform:uppercase;white-space:nowrap;
+  transform-origin:0 50%;transform:perspective(5.2em) rotateY(31deg) rotateZ(13deg);opacity:0;transition:opacity .28s;pointer-events:none}
 #fxToast span{display:block}#fxToast span+span{margin-left:.02em}
 #fxToast small{display:block;margin:.5em 0 0 .06em;font-size:.2em;line-height:1.1;font-weight:800;letter-spacing:.04em;color:#ffd9f4;text-transform:uppercase}
 #fxToast.pop{animation:fxPop .32s cubic-bezier(.2,1.5,.4,1)}
-@keyframes fxPop{from{transform:perspective(3.3em) rotateY(40deg) rotateZ(14deg) scale(1.25);filter:brightness(1.8)}}
+@keyframes fxPop{from{transform:perspective(5.2em) rotateY(31deg) rotateZ(13deg) scale(1.25);filter:brightness(1.8)}}
 #hud.intro #fxToast{visibility:hidden}
 @media (max-width:820px){#fxToast{top:26%;font-size:clamp(2.6rem,15vw,7rem)}}
 @media (prefers-reduced-motion:reduce){#fxToast{transition:none}#fxToast.pop{animation:none}}
@@ -824,7 +825,7 @@ html.attitle #title{background:none}
     <div class="optRow"><span class="label">Ghost car</span><div class="seg" data-opt="ghost"><button data-v="lap">Best lap</button><button data-v="race">Best race</button><button data-v="off">Off</button></div><small id="optGhostNote"></small></div>
     <div class="optRow"><span class="label">Camera</span><div class="seg" data-opt="cam"><button data-v="0">Chase</button><button data-v="1">Far chase</button><button data-v="2">Steering wheel</button></div></div>
     <div class="optRow"><span class="label">Sound</span><div class="seg" data-opt="sound"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
-    <div class="optRow" hidden><span class="label">Music</span><div class="seg" data-opt="music"><button data-v="off">Off</button><button data-v="low">Low</button><button data-v="med">Medium</button><button data-v="high">High</button></div></div>
+    <div class="optRow"><span class="label">Lobby music</span><div class="seg" data-opt="music"><button data-v="off">Off</button><button data-v="low">Low</button><button data-v="med">Medium</button><button data-v="high">High</button></div><small><span id="lobbyNote"></span> <button type="button" class="link" id="lobbyPick">Choose a song</button> <button type="button" class="link" id="lobbyDrop" hidden>Remove it</button></small><input type="file" id="lobbyFile" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.aac" hidden></div>
     <div class="optRow"><span class="label">Graphics</span><div class="seg" data-opt="gfx"><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high">High</button></div><small id="optGfxNote"></small></div>
     <div class="optRow"><span class="label">Controller</span><small id="optPad" style="grid-column:2"></small></div>
     <div class="optRow keysRow"><span class="label">Keys</span><div id="optKeys"></div><small>Click one, then press the key you want. If that key is in use, the two swap. <button type="button" class="link" id="bindReset">Back to the standard keys</button></small></div>
@@ -855,7 +856,7 @@ html.attitle #title{background:none}
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 10:35 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 10:37 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -6739,6 +6740,33 @@ const MUSIC=(function(){
     /** play it into an offline context: mode 'menu' or 'race' (a race cued to drop after `lead` seconds). Resolves to the rendered AudioBuffer. */
     render(sec,mode,lead){const sr=44100,C=new OfflineAudioContext(2,Math.floor(sr*sec),sr),pl=player(C,C.destination);pl.G.vol.gain.value=1;if(mode==='race')pl.cue(0,lead==null?4.2:lead);else pl.next=.05;pl.until(sec);return C.startRendering();}};
   return M;})();
+/* ---------- lobby music from the player's own file (2026-12-07) ----------
+   The player: "can you put celestia as the lobby music". That song is somebody else's recording: it cannot be shipped inside a game that is public, and it is not
+   mine to download for them. What CAN be done, and is done here: Settings > Lobby music > "Choose a song" takes any audio file from the player's own computer (one they
+   have bought or been given). The file never leaves the machine: it is kept in this browser (IndexedDB, per address, so the local page and the public page each
+   remember their own) and played, looped, in the menus: title, locker room, track picker, workshop, collection, results. It fades out when a race starts and picks
+   up where it left off afterwards. It is decoded with the page's own audio engine (no blob: address, which the claude.ai page refuses).
+   Level = the Music setting (save.music: off / low / med / high). M and Sound Off silence it. LOBBY.tick() runs every frame. */
+const LOBBY=(function(){
+  const LV={off:0,low:.13,med:.26,high:.44},MENUS={title:1,garage:1,maps:1,shop:1,album:1,results:1};
+  let enc=null,name='',buf=null,busy=false,src=null,gain=null,at=0,off=0,quiet=0,err='';
+  const db=(mode,fn)=>new Promise((res,rej)=>{try{const rq=indexedDB.open('altitude-drive-music',1);rq.onupgradeneeded=()=>rq.result.createObjectStore('f');rq.onerror=()=>rej(rq.error);
+      rq.onsuccess=()=>{try{const tx=rq.result.transaction('f',mode),r=fn(tx.objectStore('f'));tx.oncomplete=()=>res(r?r.result:null);tx.onerror=()=>rej(tx.error);}catch(e){rej(e);}};}catch(e){rej(e);}});
+  const stop=()=>{if(src){try{src.stop();}catch(e){}src.disconnect();src=null;}if(gain){gain.disconnect();gain=null;}};
+  const L={
+    name:()=>name,error:()=>err,has:()=>!!enc,playing:()=>!!src,
+    level:()=>{const v=typeof save==='object'&&save?save.music:null;return LV[v]==null?LV.med:LV[v];},
+    async boot(){try{const r=await db('readonly',s=>s.get('lobby'));if(r&&r.data){enc=r.data;name=r.name||'your song';}}catch(e){}},
+    async set(file){err='';try{const data=await file.arrayBuffer();stop();buf=null;off=0;enc=data;name=file.name.replace(/\.[a-z0-9]{2,5}$/i,'');try{await db('readwrite',s=>s.put({name,data},'lobby'));}catch(e){err='It will play now, but this browser would not keep it for next time.';}}catch(e){err='That file could not be read.';}},
+    async clear(){stop();enc=null;buf=null;name='';off=0;err='';try{await db('readwrite',s=>s.delete('lobby'));}catch(e){}},
+    tick(){if(!enc||!ac)return;
+      if(!buf){if(!busy){busy=true;ac.decodeAudioData(enc.slice(0)).then(b=>{buf=b;busy=false;if(optsOpen())optsPaint();},()=>{busy=false;enc=null;err='This browser cannot play that kind of file. Try an MP3, M4A, WAV or FLAC.';name='';if(optsOpen())optsPaint();});}return;}
+      const now=ac.currentTime,want=MENUS[state]&&!muted?L.level():0;
+      if(want>0&&!src&&ac.state==='running'){src=ac.createBufferSource();src.buffer=buf;src.loop=true;gain=ac.createGain();gain.gain.value=0;src.connect(gain);gain.connect(ac.destination);src.start(0,off%buf.duration);at=now-off;quiet=0;}
+      if(!src)return;gain.gain.setTargetAtTime(want,now,want>0?.5:.22);
+      if(want>0)quiet=0;else if((quiet+=REAL_DT||.016)>1.5){off=(now-at)%buf.duration;stop();}}};      /* silent for a while (a race is on): stop, and remember the place */
+  return L;})();
+LOBBY.boot();
 /* ---------- state ---------- */
 let state='title',sel=Math.max(0,CARS.findIndex(c=>c.id===save.car)),roadCam2D=false,auto=false;
 /* Looking round the car in the locker room and the workshop (2026-12-03): drag on the picture to turn the car (ang) and to raise or lower the camera
@@ -6864,7 +6892,8 @@ function bindsPaint(){const K=a=>'<kbd>'+actName(a)+'</kbd>',h=$('help');
 /* the settings sheet is waiting for a key for bindWait: this is that key (lower case). Escape leaves it as it was */
 function bindKey(k){const a=bindWait;if(!a)return;if(k==='escape'){bindWait=null;bindsPaint();return;}if(BIND_NO.includes(k)){blip(140,.15,'sawtooth',.08);return;}bindWait=null;bindSet(a,k);blip(660,.08,'triangle',.08);bindsPaint();}
 const optsOpen=()=>{const e=$('opts');return !!e&&!e.hidden;};
-function optsPaint(){if($('optPad'))$('optPad').textContent=PAD.id?'Connected'+(PAD.ps?' (PlayStation layout)':'')+'. '+padSay()+'. In the menus: D-pad to move, '+padBtnName(0)+' to choose, '+padBtnName(1)+' to go back.':PAD.blocked?'This page is not allowed to read controllers here. Open the game at its own address instead.':'Plug in an Xbox or PlayStation controller (USB or Bluetooth) and press any button on it.';
+function optsPaint(){if($('lobbyNote')){$('lobbyNote').textContent=LOBBY.error()||(LOBBY.has()?'Playing in the menus: '+LOBBY.name()+'.':'Plays a song of your own in the menus. The file stays on this computer.');$('lobbyPick').textContent=LOBBY.has()?'Choose another':'Choose a song';$('lobbyDrop').hidden=!LOBBY.has();}
+  if($('optPad'))$('optPad').textContent=PAD.id?'Connected'+(PAD.ps?' (PlayStation layout)':'')+'. '+padSay()+'. In the menus: D-pad to move, '+padBtnName(0)+' to choose, '+padBtnName(1)+' to go back.':PAD.blocked?'This page is not allowed to read controllers here. Open the game at its own address instead.':'Plug in an Xbox or PlayStation controller (USB or Bluetooth) and press any button on it.';
   const cur={unit:isMph()?'mph':'kmh',ghost:ghostMode(),cam:String(camMode),sound:muted?'off':'on',music:['off','low','med','high'].includes(save.music)?save.music:'med',gfx:save.gfx&&GFX[save.gfx]?save.gfx:gfxTier()};
   if($('optGfxNote'))$('optGfxNote').textContent={low:'Fastest. No glow, no sun shadow, softer picture, simpler city and cars.',medium:'In between: a slightly softer picture and lighter shadows and reflections.',high:'Everything on, sharpest picture.'}[cur.gfx]+(cur.gfx!==gfxTier()?' The rest of this change comes in when the game next loads.':'');
   document.querySelectorAll('#opts .seg').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===cur[sg.dataset.opt])));
@@ -7648,7 +7677,7 @@ function tuneDpr(ms){if(DBG.frozen||document.hidden||state!=='race'||ms>250){dpr
   if(dprAvg>19.5)dprSlow+=ms/1000;else dprSlow=Math.max(0,dprSlow-ms/500);
   if(dprSlow>1.5&&dprNow>1){dprNow=Math.max(1,dprNow-.25);dprSlow=0;dprAvg=16;renderer.setPixelRatio(dprNow);resize();}}
 function tick(now){requestAnimationFrame(tick);const raw=now-last,dt=Math.max(0,Math.min(.05,raw/1000));last=now;tuneDpr(raw);step(dt);}
-function step(dt){padPoll();MUSIC.tick();if(DBG.frozen)dt=0;DBG.frameStart();tAll+=dt;
+function step(dt){padPoll();MUSIC.tick();LOBBY.tick();if(DBG.frozen)dt=0;DBG.frameStart();tAll+=dt;
   /* the near-miss replay runs the race slow; menus, messages and the camera move itself stay on real time */
   REAL_DT=dt;if(state==='race'){
     if(slowT>0){slowT=Math.max(0,slowT-dt);slowAge+=dt;const r=slowRef,ds=r&&r.on?wdiff(r.s,player.s):-99;
@@ -7710,6 +7739,7 @@ window.addEventListener('pointerdown',()=>{introSkip();});      // a click or a 
 window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;pause();});
 $('btnEnter').onclick=()=>{audioOn();toGarage();};$('btnPrev').onclick=()=>pick(-1);$('btnNext').onclick=()=>pick(1);$('btnMain').onclick=()=>{audioOn();garageMain();};
 $('btnMapBack').onclick=()=>{if(!mapWait)toGarage();};$('btnTracks').onclick=toMaps;$('btnShop').onclick=()=>{audioOn();toShop();};$('carKit').onclick=e=>{const b=e.target.closest('button');if(!b)return;audioOn();toShop();setShopTab(b.dataset.tab);};$('btnAlbum').onclick=()=>{audioOn();toAlbum('garage');};
+$('lobbyPick').onclick=e=>{e.stopPropagation();audioOn();$('lobbyFile').click();};$('lobbyFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;await LOBBY.set(f);if(save.music==='off'){save.music='med';store();}optsPaint();};$('lobbyDrop').onclick=async e=>{e.stopPropagation();await LOBBY.clear();optsPaint();};
 $('btnOpts').onclick=()=>{audioOn();optsShow();};$('btnPauseOpts').onclick=optsShow;$('optClose').onclick=optsClose;$('opts').addEventListener('click',e=>{const kb=e.target.closest('.bindBtn');if(kb){bindWait=bindWait===kb.dataset.bind?null:kb.dataset.bind;blip(520,.05,'square',.04);bindsPaint();return;}if(e.target.closest('#bindReset')){bindWait=null;bindsReset();blip(440,.08,'triangle',.06);return;}const b=e.target.closest('.seg button');if(b)optsPick(b.parentNode.dataset.opt,b.dataset.v);else if(e.target===$('opts'))optsClose();});
 $('sellNo').onclick=()=>sellAskClose(false);$('sellYes').onclick=()=>sellAskClose(true);$('btnCredits').onclick=()=>{$('creditsSheet').hidden=false;};$('creditsClose').onclick=()=>{$('creditsSheet').hidden=true;};
 $('btnResume').onclick=resume;$('btnRestart').onclick=()=>{if(!tourRace)startRace();};$('btnQuit').onclick=quitRace;$('btnAgain').onclick=againMain;$('btnTour').onclick=()=>{audioOn();tourShow();};$('tourGo').onclick=tourMain;$('tourAlt').onclick=tourAlt;$('tourBack').onclick=tourClose;$('btnBack').onclick=toGarage;
@@ -7936,6 +7966,10 @@ const DBG=(function(){
       keys.w=true;api.frozen=false;const log=[];for(let i=0;i<(n||0);i++){if(wdiff(t.s,player.s)>-t.hl-3){t.lane=player.x+(o.dx||3.4);if(!o.wander)player.psi=0;}      /* the test car wanders: keep the van a near-miss width away until it has been passed */step(1/60);if(i%(o.every||6)===0)log.push(o.cam?[+TS.toFixed(2),+cineK.toFixed(2),+wdiff(t.s,player.s).toFixed(1),+camera.position.distanceTo(player.g.position).toFixed(2),+(camera.position.y-player.g.position.y).toFixed(2),+camera.fov.toFixed(1)]:[+slowT.toFixed(2),+TS.toFixed(2),+cineK.toFixed(2),+slowU.toFixed(2),+wdiff(t.s,player.s).toFixed(1),+player.v.toFixed(0),+t.v.toFixed(0),t.hl,+(t.lane-player.x).toFixed(1),t.on?1:0,t.nm]);}api.frozen=true;log.push(slowBox);return log;},
     /** music: MUSIC.state(). musicTest({sec,mode,lead,pcm}): renders the music offline; returns peak, level per bar (rms), and with pcm:1 the left channel as base64 16-bit at 22.05 kHz */
     music(){return MUSIC.state();},
+    /** lobby(): the player's own lobby song. lobbyTest(sec): makes a short tone as a WAV file, sets it as the song and reports */
+    lobby(){return {has:LOBBY.has(),name:LOBBY.name(),playing:LOBBY.playing(),err:LOBBY.error(),level:LOBBY.level(),state};},
+    async lobbyTest(sec){const sr=22050,n=Math.floor(sr*(sec||2)),b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i));};w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);for(let i=0;i<n;i++)v.setInt16(44+i*2,Math.sin(i/sr*6.2832*330)*9000,true);
+      await LOBBY.set(new File([b],'Test tone.wav',{type:'audio/wav'}));return api.lobby();},
     async musicTest(o){o=o||{};const b=await MUSIC.render(o.sec||20,o.mode||'race',o.lead),L=b.getChannelData(0),Rr=b.getChannelData(1),n=L.length,sr=b.sampleRate,bar=Math.floor(MUSIC.BAR*sr);let peak=0,clip=0,dc=0;const rms=[];for(let i=0;i<n;i++){const v=Math.abs(L[i]);if(v>peak)peak=v;if(v>=1)clip++;dc+=L[i];}
       for(let s=0;s+bar<=n;s+=bar){let e=0;for(let i=s;i<s+bar;i++)e+=L[i]*L[i]+Rr[i]*Rr[i];rms.push(+Math.sqrt(e/bar/2).toFixed(3));}
       const out={peak:+peak.toFixed(3),clip,dc:+(dc/n).toFixed(5),bars:rms.length,rms};if(o.pcm){const m=Math.floor(n/2),a=new Int16Array(m);for(let i=0;i<m;i++)a[i]=Math.max(-32767,Math.min(32767,Math.round((L[i*2]+L[i*2+1])*.5*32767)));const u=new Uint8Array(a.buffer);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));out.pcm=btoa(s);}return out;},
