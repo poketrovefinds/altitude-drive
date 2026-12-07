@@ -988,7 +988,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.46),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 3:12 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 3:43 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -1995,6 +1995,39 @@ function megaBoxHit(a,m){m=m||0;for(const b of megaBoxes){const dx=b.cx-a.cx,dz=
   runs(i=>T.isRoad[i]===1).forEach(([a,len])=>{if(T.py[(a+(len>>1))%N]>150)add(a,len,.5,'tower',180,125);else{add(a,len,.44,'tunnel',120,120);add(a,len,.8,'tunnel',160,130);}});
   runs(i=>T.air[i]>.995).forEach(([a,len])=>{if(len*DS>1500){add(a,len,.22,'ring',40,120);add(a,len,.52,'arcology',190,240);add(a,len,.82,'twins',100,210);}else add(a,len,.5,'ring',40,120);});
 })();
+/* ---- turbine halls (2026-12-07; the hall itself is built in 06b-turbines.js, the driving rules are in 15-sim.js) ----
+   TURB = the halls on this map, at most two: the straightest 420 m of plain road that no megastructure stands on and no other part of the lap passes near,
+   250 m or more after the start line. Each has three fans: {s, w = radians a second (the middle one turns the other way), ph = where it stood at time 0}.
+   Inside a hall the road has no barriers and its edges curve up into the walls. A car's place across the road, x, runs on past the flat (TURB_X0) round a
+   quarter pipe of TURB_RW m: wallMap(x) gives where that really is (WM.X across, WM.Y up) and how far the car is rolled over.
+   turbK(s) = 0 outside a hall, rising to 1 over the first TURB_RAMP m and falling again over the last: how much of the wall may be used there.
+   turbMargin(fan,x,t) = how far (radians, seen from the hub) a car at x is from the nearest blade t seconds from now: below 0 it is under one.
+   turbCross(car,s0) = the fan the car has just driven through (it was at s0 a moment ago) and its margin there. turbDodge(car) = the lane to be in for the next fan. */
+const TURB=[],TURB_X0=ROAD_HW-1.6,TURB_RW=11,TURB_TH=1.35,TURB_ARC=TURB_RW*TURB_TH,TURB_HUB=10.5,TURB_R=23.4,TURB_RAMP=45,TURB_LEN=420,TURB_NB=3,TURB_G=18;
+let turbT=0;
+(function planTurbines(){const n=Math.round(TURB_LEN/DS),cand=[];
+  for(let i=Math.ceil(250/DS);i+n<N-Math.ceil(140/DS);i+=4){let ok=true,bend=0;
+    for(let k=-14;k<=n+14&&ok;k++){const j=i+k;if(j<0||j>=N||T.air[j]>.001)ok=false;else bend=Math.max(bend,Math.abs(T.kap[j])+Math.abs(T.ty[j])*.02);}
+    if(!ok||bend>.0026)continue;const c=(i+n/2)*DS,near=m=>Math.abs(wdiff(m.s,c))<m.len/2+TURB_LEN/2+60;if(megas.some(m=>m.kind!=='tunnel'&&near(m)))continue;bend+=megas.filter(near).length*.0002;      /* a road tunnel in the way is given up for the hall (below); anything else is not */
+    let cross=false;for(let k=0;k<=n&&!cross;k+=6){const j=i+k,x=T.px[j],z=T.pz[j];for(let m=0;m<N;m+=4){const dm=Math.abs(m-j);if(Math.min(dm,N-dm)*DS<TURB_LEN+200)continue;if(Math.hypot(T.px[m]-x,T.pz[m]-z)<lerp(46,90,T.air[m])){cross=true;break;}}}
+    if(!cross)cand.push({i,bend});}
+  cand.sort((a,b)=>a.bend-b.bend);const take=[];for(const c of cand){if(take.length>=2)break;if(take.every(q=>Math.abs(q.i-c.i)*DS>1500))take.push(c);}
+  take.sort((a,b)=>a.i-b.i).forEach((c,zi)=>{const s0=c.i*DS,z={s0,len:TURB_LEN,i0:c.i,i1:c.i+n,fans:[]};
+    for(let m=megas.length-1;m>=0;m--)if(megas[m].kind==='tunnel'&&Math.abs(wdiff(megas[m].s,s0+TURB_LEN/2))<megas[m].len/2+TURB_LEN/2+60){megas.splice(m,1);foot.splice(m,1);}      /* megas and foot are still in step here (the landmarks' circles are added after this) */
+    [[120,.95],[210,-.8],[300,1.1]].forEach((q,k)=>z.fans.push({s:s0+q[0],w:q[1],ph:(zi*1.7+k*2.3)%6.283}));TURB.push(z);megas.push({s:s0+TURB_LEN/2,kind:'turbine',len:TURB_LEN});
+    for(let k=0;k<=n;k+=15){const j=c.i+k,tl=Math.hypot(T.tx[j],T.tz[j])||1;foot.push({x:T.px[j],z:T.pz[j],r:48});megaBoxes.push({cx:T.px[j],cz:T.pz[j],ox:T.tx[j]/tl,oz:T.tz[j]/tl,hu:34,hv:32,kind:'turbine'});}});
+})();
+const turbK=s=>{for(const z of TURB){const d=wdiff(s,z.s0+z.len/2)+z.len/2;if(d>0&&d<z.len)return Math.min(1,d/TURB_RAMP,(z.len-d)/TURB_RAMP);}return 0;};
+const turbIdx=(j,pad)=>{for(const z of TURB)if(j>=z.i0-(pad||0)&&j<=z.i1+(pad||0))return true;return false;};
+const WM={X:0,Y:0,roll:0};
+function wallMap(x){const ax=Math.abs(x);if(ax<=TURB_X0){WM.X=x;WM.Y=0;WM.roll=0;return WM;}const sg=x<0?-1:1,th=Math.min((ax-TURB_X0)/TURB_RW,1.5);WM.X=sg*(TURB_X0+TURB_RW*Math.sin(th));WM.Y=TURB_RW*(1-Math.cos(th));WM.roll=-sg*th;return WM;}
+const turbBladeW=r=>lerp(3.9,2.75,clamp((r-2.4)/(TURB_R-2.4),0,1));
+function turbMargin(f,x,t){wallMap(x);const rx=WM.X,ry=WM.Y+.7-TURB_HUB,r=Math.hypot(rx,ry);if(r<4)return -1;const phi=Math.atan2(rx,-ry),b0=f.ph+f.w*(turbT+(t||0)),half=(turbBladeW(r)/2+1.15)/r;let m=9;
+  for(let k=0;k<TURB_NB;k++){let d=(phi-b0-k*6.283185/TURB_NB)%6.283185;if(d>Math.PI)d-=6.283185;if(d<-Math.PI)d+=6.283185;m=Math.min(m,Math.abs(d)-half);}return m;}
+function turbCross(c,s0){for(const z of TURB)for(const f of z.fans){const d0=wdiff(f.s,s0),d1=wdiff(f.s,c.s);if(d0>=0&&d1<0&&d0<60)return {f,m:turbMargin(f,c.x)};}return null;}
+/* of the places across the flat road that the car can still get to before the fan (it moves sideways at about `rate` m/s), the one with the most room; ties go to the nearest */
+function turbDodge(c,rate){for(const z of TURB)for(const f of z.fans){const ds=wdiff(f.s,c.s);if(ds<=0||ds>190)continue;const t=ds/Math.max(c.v,12),reach=(rate||13)*t+.6;let best=c.x,bs=-9;
+    for(let x=-TURB_X0+.4;x<=TURB_X0-.39;x+=1.1){const far=Math.abs(x-c.x),sc=Math.min(turbMargin(f,x,t),.26)-.004*far-(far>reach?.5+.05*(far-reach):0);if(sc>bs){bs=sc;best=x;}}return best;}return null;}
 const LAND=[['pagoda',-350,250,95],['pagoda',760,-520,95],['zig',180,-330,260],['halo',900,500,60],['halo',-800,-600,60],['halo',-620,720,60],['halo',1020,-180,60],
             ['spire',300,820,50],['spire',-950,200,50],['spire',-300,-850,50],['spire',1250,-320,50],['holo',0,930,40],['holo',-1050,-1020,40],['holo',620,180,40],['holo',-420,-350,40]]
   .filter(l=>trackDist(l[1],l[2])>l[3]+95&&!foot.some(f=>Math.hypot(f.x-l[1],f.z-l[2])<f.r+l[3]+10));
@@ -2812,6 +2845,79 @@ const beams=[];
       [64,104,144].forEach((y,k)=>{box(g,0,y,(k-1)*30,152,9,15,dark);glowBox(M,0,y-5,(k-1)*30,152,.7,15.4,NEON[k%2]);});}});
 })();
 
+/* ---------- turbine halls (2026-12-07) ----------
+   The player: "improve the assets and include obstacles like giant spinning turbines, like three in a row, and they're giant. You're in a tunnel, maybe, and then
+   you can drive ... against a wall and avoid the spinning wheels."
+   A hall is a 420 m tube over a straight piece of road (planned in 04a-cityplan.js, TURB). Inside it the barriers are gone and the road's edges curve up into the
+   walls: a quarter pipe of TURB_RW m radius on each side that the car can drive up (15-sim.js; wallMap() below says where a car that far across the road really
+   is, and how far it is rolled over). Three turbines stand in the hall, 90 m apart, each a hub in the middle of the tube TURB_HUB m above the road with three
+   blades long enough to sweep the road AND the walls. They turn at different speeds, the middle one the other way. A blade is a wall for whoever is under it as
+   they cross: steer for the gap, or go up the wall to get round it.
+   Here: the hall's shell and the turbines themselves. The rules are in 04a-cityplan.js (turbMargin, turbCross, turbDodge) and 15-sim.js. */
+const TURBF=[];
+(function turbineHalls(){if(!TURB.length)return;
+  /* the tube's inner outline, across the road: up the right-hand quarter pipe, over the roof, down the left one */
+  const prof=[],A=16,RX=TURB_X0+TURB_RW,RY=13.5,B=30;
+  for(let k=0;k<=A;k++){const th=Math.PI/2*k/A;prof.push([TURB_X0+TURB_RW*Math.sin(th),TURB_RW*(1-Math.cos(th))+.03]);}
+  for(let k=1;k<B;k++){const ph=Math.PI*k/B;prof.push([RX*Math.cos(ph),TURB_RW+RY*Math.sin(ph)]);}
+  for(let k=A;k>=0;k--){const th=Math.PI/2*k/A;prof.push([-(TURB_X0+TURB_RW*Math.sin(th)),TURB_RW*(1-Math.cos(th))+.03]);}
+  const cum=[0];for(let k=1;k<prof.length;k++)cum.push(cum[k-1]+Math.hypot(prof[k][0]-prof[k-1][0],prof[k][1]-prof[k-1][1]));const PL=cum[cum.length-1],uRide=TURB_ARC/PL;
+  const OX=27,OT=28,OB=-4,box=[[OX,OB],[OX,OT],[-OX,OT],[-OX,OB]],CY=TURB_RW;
+  /* lining: dark panels; the part a car can drive on is paler with arrows, and ends at a lit line. A strip of light crosses the roof every 14 m. */
+  const TW=2048,TH=256,ux=u=>u*TW;
+  const map=canvasTex(TW,TH,(g,w,h)=>{g.fillStyle='#211c2b';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=64){g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x,0,2,h);g.fillStyle='rgba(255,255,255,.05)';g.fillRect(x+2,0,1,h);}
+    g.fillStyle='rgba(0,0,0,.4)';g.fillRect(0,0,w,3);g.fillRect(0,h/2,w,2);
+    for(const [a,b,dir] of [[0,uRide,1],[1-uRide,1,-1]]){g.fillStyle='#3a3742';g.fillRect(ux(a),0,ux(b)-ux(a),h);g.strokeStyle='rgba(255,255,255,.2)';g.lineWidth=5;
+      for(let x=ux(a)+26;x<ux(b)-20;x+=64){g.beginPath();g.moveTo(x-dir*14,h*.3);g.lineTo(x+dir*14,h*.5);g.lineTo(x-dir*14,h*.7);g.stroke();}}});
+  const glow=canvasTex(TW,TH,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);g.fillStyle='#6ff3ff';g.fillRect(ux(uRide)-4,0,8,h);g.fillStyle='#ff4fa3';g.fillRect(ux(1-uRide)-4,0,8,h);
+    g.fillStyle='#fff2d8';g.fillRect(ux(uRide)+40,h-12,ux(1-uRide)-ux(uRide)-80,10);g.fillStyle='rgba(255,255,255,.55)';for(const x of [ux(uRide*.5),ux(1-uRide*.5)])g.fillRect(x-2,h*.1,4,h*.25);});
+  for(const t of [map,glow]){t.wrapS=THREE.ClampToEdgeWrapping;t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;}
+  const liner=new THREE.MeshStandardMaterial({map,emissive:0xffffff,emissiveMap:glow,emissiveIntensity:2.2,roughness:.5,metalness:.55,envMapIntensity:.5,side:THREE.DoubleSide});
+  const hull=new THREE.MeshStandardMaterial({color:0x17131f,roughness:.85,metalness:.2,envMapIntensity:.15,side:THREE.DoubleSide});
+  const metal=new THREE.MeshStandardMaterial({color:0x4b4a55,roughness:.4,metalness:.8,envMapIntensity:.7});
+  /* a blade: steel with hazard stripes toward the tip, and both edges lit orange so its place can be read from a long way off, in the dark too */
+  const bMap=canvasTex(128,1024,(g,w,h)=>{g.fillStyle='#8f9099';g.fillRect(0,0,w,h);for(let y=0;y<h;y+=64){g.fillStyle='rgba(0,0,0,.18)';g.fillRect(0,y,w,2);}
+    g.save();g.beginPath();g.rect(0,0,w,h*.22);g.clip();g.fillStyle='#f2b21d';g.fillRect(0,0,w,h*.22);g.fillStyle='#16131a';for(let y=-w;y<h*.22+w;y+=44){g.beginPath();g.moveTo(0,y);g.lineTo(w,y+w*.7);g.lineTo(w,y+w*.7+20);g.lineTo(0,y+20);g.fill();}g.restore();});
+  const bGlow=canvasTex(128,1024,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);g.fillStyle='#ff8a1e';g.fillRect(0,0,12,h);g.fillRect(w-12,0,12,h);g.fillRect(0,0,w,10);});
+  const blade=new THREE.MeshStandardMaterial({map:bMap,emissive:0xffffff,emissiveMap:bGlow,emissiveIntensity:2.6,roughness:.45,metalness:.65,envMapIntensity:.6});
+  const warn=new THREE.MeshBasicMaterial({color:hdr(0xff8a1e,3)}),slotM=new THREE.MeshBasicMaterial({color:0x040207});
+  const bladeGeo=(()=>{const g=new THREE.BoxGeometry(1,1,1,1,8,1),p=g.attributes.position;
+    for(let i=0;i<p.count;i++){const f=.5-p.getY(i),hw=lerp(2.25,1.45,f),pt=lerp(.5,.15,f),x0=p.getX(i)*2*hw,z0=p.getZ(i)*.6;p.setXYZ(i,x0*Math.cos(pt)+z0*Math.sin(pt),-(2.4+f*(TURB_R-2.4)),-x0*Math.sin(pt)+z0*Math.cos(pt));}
+    g.computeVertexNormals();return g;})();
+  const V=new V3(),Rv=new V3(),Zv=new V3(),basis=(j,m)=>{Rv.set(T.rx[j],0,T.rz[j]).normalize();Zv.crossVectors(Rv,UP).normalize();return m.makeBasis(Rv,UP,Zv).setPosition(T.px[j],T.py[j],T.pz[j]);};
+  /* a line of light along the tube's outline (the two mouths, and a hazard ring at each turbine) */
+  const outline=(M,rad,mat,z)=>{const c=new THREE.CatmullRomCurve3(prof.map(q=>new V3(q[0],q[1],z||0))),o=new THREE.Mesh(new THREE.TubeGeometry(c,96,rad,6,false),mat);o.matrixAutoUpdate=false;o.matrix.copy(M);world.add(o);return o;};
+  TURB.forEach((z,zi)=>{const n=z.i1-z.i0,pos=[],uv=[],idx=[],hp=[],hi=[],P=prof.length;
+    for(let k=0;k<=n;k++){const j=z.i0+k,x=T.px[j],y=T.py[j],zz=T.pz[j],rx=T.rx[j],rz=T.rz[j],v=k*DS/14;
+      for(let q=0;q<P;q++){pos.push(x+rx*prof[q][0],y+prof[q][1],zz+rz*prof[q][0]);uv.push(cum[q]/PL,v);}
+      for(const b of box)hp.push(x+rx*b[0],y+b[1],zz+rz*b[0]);
+      if(k){const a=(k-1)*P,b=k*P;for(let q=0;q<P-1;q++)idx.push(a+q,b+q,a+q+1,a+q+1,b+q,b+q+1);const c=(k-1)*4,d=k*4;for(let q=0;q<3;q++)hi.push(c+q,c+q+1,d+q,c+q+1,d+q+1,d+q);}}
+    const mk=(p,u,ix,m)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));if(u)g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex(ix);g.computeVertexNormals();const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.name='turbine hall';world.add(o);return o;};
+    mk(pos,uv,idx,liner).receiveShadow=true;mk(hp,null,hi,hull);
+    /* outside: a line of light along each top edge and round the hall's waist, so that from the air it reads as a building and not a dark slab */
+    for(const [bx,by,col] of [[OX+.2,OT+.2,NEON[0]],[-OX-.2,OT+.2,NEON[1]],[OX+.25,CY+2,NEON[2]],[-OX-.25,CY+2,NEON[2]]]){const rp=[],ri=[];
+      for(let k=0;k<=n;k++){const j=z.i0+k,x=T.px[j],y=T.py[j],zz=T.pz[j],rx=T.rx[j],rz=T.rz[j];rp.push(x+rx*bx,y+by-.45,zz+rz*bx,x+rx*bx,y+by+.45,zz+rz*bx);if(k){const a=(k-1)*2;ri.push(a,a+1,a+2,a+1,a+3,a+2);}}
+      mk(rp,null,ri,new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide}));}
+    /* the two end walls: from the tube's outline out to the box round it, and a strip under the road */
+    [z.i0,z.i1].forEach((j,e)=>{const M=basis(j,new THREE.Matrix4()),cp=[],ci=[];
+      prof.forEach((q,k)=>{const dx=q[0],dy=q[1]-CY,t=Math.min(OX/Math.max(1e-3,Math.abs(dx)),dy>0?(OT-CY)/dy:(CY-OB)/Math.max(1e-3,-dy));cp.push(q[0],q[1],0,dx*t,CY+dy*t,0);if(k){const a=(k-1)*2;ci.push(a,a+1,a+2,a+1,a+3,a+2);}});
+      const b0=cp.length/3;cp.push(-OX,OB,0,OX,OB,0,OX,-.4,0,-OX,-.4,0);ci.push(b0,b0+1,b0+2,b0,b0+2,b0+3);
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(cp,3));g.setIndex(ci);g.computeVertexNormals();const o=new THREE.Mesh(g,hull);o.matrixAutoUpdate=false;o.matrix.copy(M);world.add(o);
+      outline(M,.42,new THREE.MeshBasicMaterial({color:NEON[e?0:1]}),e?-.3:.3);});
+    /* the three turbines */
+    z.fans.forEach((f,k)=>{const j=Math.round(f.s/DS),M=basis(j,new THREE.Matrix4()),g=new THREE.Group();g.matrixAutoUpdate=false;g.matrix.copy(M);g.name='turbine';world.add(g);
+      const rotor=new THREE.Group();rotor.position.set(0,TURB_HUB,0);g.add(rotor);
+      for(let b=0;b<TURB_NB;b++){const m=new THREE.Mesh(bladeGeo,blade);m.rotation.z=b*Math.PI*2/TURB_NB;m.castShadow=true;rotor.add(m);}
+      const hub=new THREE.Mesh(new THREE.CylinderGeometry(2.7,2.7,2.6,28),metal);hub.rotation.x=Math.PI/2;rotor.add(hub);
+      const nose=new THREE.Mesh(new THREE.ConeGeometry(2.7,3.6,28),metal);nose.rotation.x=Math.PI/2;nose.position.z=3.1;rotor.add(nose);
+      const band=new THREE.Mesh(new THREE.TorusGeometry(2.75,.16,8,40),warn);band.position.z=1.3;rotor.add(band);
+      const py=new THREE.Mesh(new THREE.BoxGeometry(2.6,TURB_RW+RY-TURB_HUB-2,1.8),metal);py.position.set(0,TURB_HUB+2+(TURB_RW+RY-TURB_HUB-2)/2,-1.6);g.add(py);
+      const slot=new THREE.Mesh(new THREE.PlaneGeometry((ROAD_HW+.6)*2,2.2),slotM);slot.rotation.x=-Math.PI/2;slot.position.y=.035;g.add(slot);
+      for(const sz of [-1.1,1.1]){const e=new THREE.Mesh(new THREE.BoxGeometry((ROAD_HW+.6)*2,.05,.14),warn);e.position.set(0,.05,sz);g.add(e);}
+      outline(M,.3,warn,0);TURBF.push({f,rotor});});});
+})();
+/* turn every turbine to where the clock says it is (the clock, turbT, is what the collision test reads too) */
+function turbTick(dt){if(!TURB.length)return;turbT+=dt;for(const q of TURBF)q.rotor.rotation.z=q.f.ph+q.f.w*turbT;}
 /* road ribbons, rails, pillars, gates
    Districts job: when the Hong Kong kit is there (HK.active), the Loader task 'Deck' at the end of this part gives the expressway a
    structure seen from the street and from the air: a concrete box girder with cantilevered wings and an edge fascia under the road
@@ -2881,10 +2987,10 @@ const gates=[],PIERS={n:0,moved:0,dropped:0,was:[]};      // PIERS: how many sup
   const pil=[],hkRuns=[],hkPil=[];let i=0;while(i<N&&T.air[i]<.85)i++;      // start scanning from inside an air stretch
   for(let n=0;n<N;){while(n<N&&T.air[(i+n)%N]>=.85)n++;if(n>=N)break;const a=n;while(n<N&&T.air[(i+n)%N]<.85)n++;
     const pos=[],uv=[],idx=[],pl=[],pr=[],wl=[],wr=[],wu=[],wv=[];
-    for(let k=a;k<n;k++){const j=(i+k)%N,hw=ROAD_HW+.6,x=T.px[j],y=T.py[j],z=T.pz[j],u=(k-a)*DS/26;
+    for(let k=a;k<n;k++){const j=(i+k)%N,hw=ROAD_HW+.6,x=T.px[j],y=T.py[j],z=T.pz[j],u=(k-a)*DS/26,bh=turbIdx(j)?0:1.25,bt=turbIdx(j)?0:1.42;      /* no barrier inside a turbine hall (06b-turbines.js): the road's edges curve up into its walls there */
       pos.push(x-T.rx[j]*hw,y,z-T.rz[j]*hw,x+T.rx[j]*hw,y,z+T.rz[j]*hw);uv.push(0,u,1,u);
-      wl.push(x-T.rx[j]*hw,y,z-T.rz[j]*hw,x-T.rx[j]*hw,y+1.25,z-T.rz[j]*hw);wr.push(x+T.rx[j]*hw,y,z+T.rz[j]*hw,x+T.rx[j]*hw,y+1.25,z+T.rz[j]*hw);wu.push((k-a)*DS/13,0,(k-a)*DS/13,1);wv.push(-(k-a)*DS/13,0,-(k-a)*DS/13,1);
-      pl.push(x-T.rx[j]*hw,y+1.25,z-T.rz[j]*hw,x-T.rx[j]*hw,y+1.42,z-T.rz[j]*hw);pr.push(x+T.rx[j]*hw,y+1.25,z+T.rz[j]*hw,x+T.rx[j]*hw,y+1.42,z+T.rz[j]*hw);
+      wl.push(x-T.rx[j]*hw,y,z-T.rz[j]*hw,x-T.rx[j]*hw,y+bh,z-T.rz[j]*hw);wr.push(x+T.rx[j]*hw,y,z+T.rz[j]*hw,x+T.rx[j]*hw,y+bh,z+T.rz[j]*hw);wu.push((k-a)*DS/13,0,(k-a)*DS/13,1);wv.push(-(k-a)*DS/13,0,-(k-a)*DS/13,1);
+      pl.push(x-T.rx[j]*hw,y+bh,z-T.rz[j]*hw,x-T.rx[j]*hw,y+bt,z-T.rz[j]*hw);pr.push(x+T.rx[j]*hw,y+bh,z+T.rz[j]*hw,x+T.rx[j]*hw,y+bt,z+T.rz[j]*hw);
       if(k>a){const b=(k-a)*2;idx.push(b-2,b-1,b,b-1,b+1,b);}
       if((k-a)%22===8){let q=-1;for(const d of [0,3,-3,6,-6,9,-9]){const kk=k+d;if(kk<a||kk>=n)continue;const jj=(i+kk)%N;if(pierClear(jj)){q=jj;if(d)PIERS.moved++;break;}}
         if(q!==j)PIERS.was.push([Math.round(x),Math.round(y),Math.round(z),j*DS]);if(q<0){PIERS.dropped++;}else{PIERS.n++;pil.push(T.px[q],T.py[q],T.pz[q]);hkPil.push(q);}}}
@@ -2906,7 +3012,7 @@ const gates=[],PIERS={n:0,moved:0,dropped:0,was:[]};      // PIERS: how many sup
      the asphalt; black-and-yellow chevron boards on the outside wall of every bend that needs steering; a sign gantry about every 600 m of straight road. ---- */
   {const o=new THREE.Object3D(),L=Core.MAIN_LAYER,add=(geo,mat,list)=>{if(!list.length)return;const im=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((p,i)=>{o.position.set(p[0],p[1],p[2]);o.rotation.set(0,p[3]||0,0);o.scale.set(p[4]||1,p[5]||1,p[6]||1);o.updateMatrix();im.setMatrixAt(i,o.matrix);});im.frustumCulled=false;im.layers.set(L);world.add(im);return im;};
     const poles=[],arms=[],heads=[],pools=[],chL=[],chR=[],gposts=[],gbeams=[],gsigns=[[],[],[]],gvms=[];let sL=20,side=1,sC=0,sG=380;
-    for(let k=0;k<N;k++){if(T.air[k]>0){sL=20;sC=0;continue;}sL+=DS;sC+=DS;sG+=DS;const x=T.px[k],y=T.py[k],z=T.pz[k],rx=T.rx[k],rz=T.rz[k],tx=T.tx[k],tz=T.tz[k],yaw=Math.atan2(tx,tz),kap=T.kap[k];
+    for(let k=0;k<N;k++){if(T.air[k]>0||turbIdx(k,4)){sL=20;sC=0;continue;}sL+=DS;sC+=DS;sG+=DS;const x=T.px[k],y=T.py[k],z=T.pz[k],rx=T.rx[k],rz=T.rz[k],tx=T.tx[k],tz=T.tz[k],yaw=Math.atan2(tx,tz),kap=T.kap[k];
       if(sL>=36){sL=0;side=-side;const px=x+rx*side*14.3,pz=z+rz*side*14.3;poles.push([px,y+5,pz,yaw,1,10,1]);arms.push([px-rx*side*1.7,y+9.9,pz-rz*side*1.7,yaw,3.6,1,1]);heads.push([px-rx*side*3.3,y+9.82,pz-rz*side*3.3,yaw,1,1,1]);pools.push([x+rx*side*6.5,y+.04,z+rz*side*6.5,yaw,1,1,1]);}
       if(Math.abs(kap)>.0052&&sC>=16){sC=0;const os=kap>0?-1:1;(os<0?chL:chR).push([x+rx*os*13.45,y+2.0,z+rz*os*13.45,os<0?Math.atan2(rx,rz):Math.atan2(-rx,-rz),1,1,1]);}
       if(sG>=600&&Math.abs(kap)<.0016&&T.air[(k+60)%N]===0&&T.air[(k-30+N)%N]===0){sG=0;const fy=Math.atan2(-tx,-tz);for(const sd of [-1,1])gposts.push([x+rx*sd*14.4,y+5.6,z+rz*sd*14.4,yaw,1,11.2,1]);gbeams.push([x,y+10.75,z,yaw,1,1,1]);
@@ -6811,7 +6917,7 @@ function engUpdate(t,dt,I){const G=eng,P=E.prof,K=E.kit;if(!G||!P)return;const o
   if(on&&I.bst&&!E.wasBst){sndNoise(t,.55,'bandpass',260,2600,.7,.16,SND.bus,.12);sndTone(t,90,240,.4,'sawtooth',.05,SND.bus,.1);}E.wasBst=!!(on&&I.bst);}
 function engineSound(v,a,on){if(!eng)return;const t=ac.currentTime,p=player,sp=p.spec;SND.master.gain.setTargetAtTime(muted?0:RACE_LVL*sfxK(),t,.03);if(E.car!==sp.id||(on&&E.tier!==intakeTier(sp)))setEngine(sp);
   /* inside a megastructure (road tunnel, tower base, arcology) the sound comes back off the walls; the replay's slow motion closes the top of the whole mix */
-  {const inT=on&&megas.some(m=>(m.kind==='tunnel'||m.kind==='tower'||m.kind==='arcology')&&Math.abs(wdiff(p.s,m.s))<m.len/2+6);SND.inT=inT;SND.gTun.gain.setTargetAtTime(inT?.6:.03,t,inT?.12:.35);SND.slowLP.frequency.setTargetAtTime(TS<.9?1700:20000,t,TS<.9?.05:.12);
+  {const inT=on&&megas.some(m=>(m.kind==='tunnel'||m.kind==='tower'||m.kind==='arcology'||m.kind==='turbine')&&Math.abs(wdiff(p.s,m.s))<m.len/2+6);SND.inT=inT;SND.gTun.gain.setTargetAtTime(inT?.6:.03,t,inT?.12:.35);SND.slowLP.frequency.setTargetAtTime(TS<.9?1700:20000,t,TS<.9?.05:.12);
     /* 2026-12-06, the player: "when the slow mo happens the audio also slows ... for the near miss". The whole sound drops in pitch with the picture, like a tape
        slowed down: every running oscillator and noise loop is detuned by the same amount, following the replay's own time scale (TS, 1 down to .2) as it eases in
        and out. Not the full five times (that is under hearing): rate = TS to the power .6, so the slowest point is about an octave and a third down. */
@@ -7200,7 +7306,7 @@ const WX=(function(){
     tick(dt){time+=dt;const p=cur,driving=state==='race'||state==='count'||state==='pause'||state==='results';skyDome.material.uniforms.time.value=time;
       /* how fast the camera is moving (a cut to another camera is not movement) */
       if(dt>0){tmp.copy(camera.position).sub(camWas);const sp=tmp.length()/dt;if(camOK&&sp<700)camVel.lerp(tmp.multiplyScalar(1/dt),.35);else camVel.set(0,0,0);camWas.copy(camera.position);camOK=true;}
-      const inT=driving&&megas.some(m=>(m.kind==='tunnel'||m.kind==='tower'||m.kind==='arcology')&&Math.abs(wdiff(player.s,m.s))<m.len/2+4);
+      const inT=driving&&megas.some(m=>(m.kind==='tunnel'||m.kind==='tower'||m.kind==='arcology'||m.kind==='turbine')&&Math.abs(wdiff(player.s,m.s))<m.len/2+4);
       rainK+=((p.rain>0&&driving&&!inT?1:0)-rainK)*Math.min(1,dt*4+(dt?0:1));
       if(rainMesh){const on=p.rain>0&&driving&&rainK>.01;rainMesh.visible=on;if(on){const u=rainMesh.material.uniforms,fall=24+6*p.rain;u.time.value=time;u.cam.value.copy(camera.position);u.vel.value.set(p.wind[0],-fall,p.wind[1]);
           /* the car's own speed is only let in by half and the line is kept short: at full strength every drop became a long ray out of the middle of the screen, more hyperspace than rain */
@@ -7785,7 +7891,7 @@ function stepPlayer(dt){
   let W=keys.w,S=keys.s,A=keys.a,D=keys.d,B=keys[' '],H=keys.shift;
   if(p.spin>0)W=S=A=D=B=H=false;      /* spinning (14b-damage.js): nothing the driver does counts until the car has come round */
   if(auto){W=true;S=false;H=false;
-    if(road){const tx=autoLane(p),want=clamp((tx-p.x)*.05,-.22,.22);A=p.psi>want+.025;D=p.psi<want-.025;const vc=cornerV(p.s,ROAD_G*sp.hand*(sp.grip||1))*.94;if(p.v>vc+1){W=false;S=p.v>vc+5;}frame(p.s,F);}
+    if(road){const tq=TURB.length?turbDodge(p):null,tx=tq!==null?tq:autoLane(p),want=clamp((tx-p.x)*.05,-.22,.22);A=p.psi>want+.025;D=p.psi<want-.025;const vc=cornerV(p.s,ROAD_G*sp.hand*(sp.grip||1))*.94;if(p.v>vc+1){W=false;S=p.v>vc+5;}frame(p.s,F);}
     else{const tx=a>.5?ringX(p.s+60)*a*a:autoLane(p);A=p.x>tx+1.5;D=p.x<tx-1.5;if(a>.5){const ty=Math.max(ringY(p.s+60)*a,flyFloor(a,F.p.y)+2);W=p.y<ty-1;S=p.y>ty+1;}}
     B=p.boost>.6*cap;}
   /* The pad timing bar (2026-12-06, the player, third and settled version of "timing boost": "every time you hit a pad its like a timing thing ... on a bar it moves
@@ -7846,12 +7952,19 @@ function stepPlayer(dt){
   spinStep(dt);
   const pt=a>.15?((W?1:0)-(S?1:0)):0;p.th+=(pt*.15-p.th)*Math.min(1,dt*6);
   const hy=AIR_HY*a*a;p.y+=p.v*Math.sin(p.th)*dt*.8;if(p.y>hy)p.y=lerp(p.y,hy,Math.min(1,dt*6));{const lo=flyFloor(a,F.p.y);if(p.y<lo)p.y=lerp(p.y,lo,Math.min(1,dt*6));}
-  const hw=lerp(ROAD_HW-1.6,AIR_HW,a);
-  if(Math.abs(p.x)>hw){const out=Math.sign(p.x);p.x=clamp(p.x,-hw,hw);
+  const hw=lerp(ROAD_HW-1.6,AIR_HW,a),tk=TURB.length?turbK(p.s):0;
+  /* in a turbine hall the road's edge is not a wall but the foot of one: the car drives on up it (wallMap, 04a-cityplan.js), as far as the hall allows there.
+     The higher it is the harder it slides back, so it stays up only while it is steered into the wall. No knock, no damage. */
+  if(tk>0){const ax=Math.abs(p.x);if(ax>hw){const out=Math.sign(p.x),th=Math.min((ax-hw)/TURB_RW,1.5),lim=hw+tk*TURB_ARC;p.x-=out*Math.min(ax-hw,TURB_G*Math.sin(th)*dt);if(Math.abs(p.x)>lim){p.x=out*lim;if(p.psi*out>0)p.psi*=Math.pow(.03,dt);}}}
+  else if(Math.abs(p.x)>hw){const out=Math.sign(p.x);p.x=clamp(p.x,-hw,hw);
     if(a<.4){if(road&&p.psi*out>0){const hit=Math.abs(Math.sin(p.psi));if(hit>.08&&p.hitT<=0){const vin=hit*p.v,sl=p.drift||(Math.abs(p.beta)>.14?Math.sign(p.beta):0);p.v*=1-Math.min(.45,hit*1.1);shake=Math.max(shake,.3+hit*2);sfxHit(.5);p.hitW=(p.hitW||0)+1;if(vin>5)dmgHit('wall');if(sl&&p.v>24)spinOut(sl);}      /* into the wall at more than 5 m/s is a knock that can break something; in a slide it spins the car */p.psi=-p.psi*.25;p.yaw=0;p.drift=0;p.chain=0;}
       else if(road&&p.drift&&p.hitT<=0){const sl=p.drift;p.v*=.78;p.drift=0;p.chain=0;p.driftT=0;p.hitT=.35;shake=Math.max(shake,.7);sfxHit(.5);p.hitW=(p.hitW||0)+1;dmgHit('wall');if(p.v>24)spinOut(sl);}      /* a slide that runs out of road: the wall ends it and its pay-out */
       p.v*=Math.pow(.45,dt);shake=Math.max(shake,.2);}else p.v*=Math.pow(.6,dt);}
   const ps=p.s;p.s+=p.v*Math.cos(p.psi)*dt;p.hitT-=dt;
+  /* a turbine: under a blade as the car goes through is a crash as hard as a freighter; a blade's width away is a near miss */
+  if(TURB.length){const q=turbCross(p,ps);if(q){TURB.passed=(TURB.passed||0)+1;if(q.m<0){p.v*=.3;p.hitT=1;shake=1.5;flash=.5;sfxHit(1);p.crash=(p.crash||0)+1;TURB.hits=(TURB.hits||0)+1;dmgHit('freight');}
+      else{if(ac&&!muted)try{sndNoise(sndT(),.4,'bandpass',700,180,.8,.16);}catch(e){}
+        if(q.m<.11&&state==='race'&&!auto){p.boost=Math.min(cap,p.boost+.06);p.near=(p.near||0)+1;toast('NEAR MISS','+'+nearPayOf()+' CR · +6% boost',.5);sfxNear(false);}}}}
   // traffic on the road
   if(a<.5&&p.hitT<=0)for(const t of traffic){if(!t.on||t.exit>.5)continue;const ds=wdiff(t.s,p.s),dx=Math.abs(t.lane-p.x);if(Math.abs(ds)<t.hl&&dx<2.5){p.v=Math.min(p.v,t.v*.7);p.x+=(p.x>=t.lane?1:-1)*1.6;p.hitT=.7;shake=.9;flash=.35;sfxHit(.9);p.crash=(p.crash||0)+1;t.nm=1;dmgHit('van');break;}
     /* the replay has to begin BEFORE the pass (2026-12-07): when the car's nose is SLOW_LEAD seconds of closing (+1 m) short of the van's tail and, carried on as it is
@@ -7906,9 +8019,11 @@ function stepRivals(dt){const p=player,pp=p.lap*L+p.s,racing=state==='race';
     const vmax=Math.min(lerp(V_ROAD*(sp.road||1),V_AIR*sp.top,Math.pow(a,1.4))*k*(r.boosting?1+(RV.boost-1)*(sp.intake||1):1),vc);      /* rivals slow for the bends like the player has to */
     if(r.v<vmax)r.v=Math.min(vmax,r.v+lerp(24*(1-.72*clamp(r.v/vmax,0,1)),58,ss(.05,.5,a))*sp.acc*(r.boosting?RV.acc:1)*dt);else r.v-=(r.v-vmax)*Math.min(1,dt*(a<.25?2.6:1.6));
     r.shove=Math.max(0,r.shove-dt);r.bumpT=Math.max(0,r.bumpT-dt);
-    const tx=a>.5?(ringX(r.s+40)*.8+Math.sin(r.phase+raceT*.4)*14)*a:autoLane(r),ty=(ringY(r.s+40)*.8+Math.sin(r.phase*2+raceT*.3)*8)*a*a;
-    if(r.shove<=0)r.x+=clamp(tx-r.x,-1,1)*lerp(9,34,a)*dt;r.y+=clamp(Math.max(ty,flyFloor(a,F.p.y))-r.y,-1,1)*18*dt;
+    let tx=a>.5?(ringX(r.s+40)*.8+Math.sin(r.phase+raceT*.4)*14)*a:autoLane(r);if(a<.25&&TURB.length){const q=turbDodge(r);if(q!==null)tx=q;}      /* rivals steer for the gap in the next turbine */
+    const ty=(ringY(r.s+40)*.8+Math.sin(r.phase*2+raceT*.3)*8)*a*a;
+    if(r.shove<=0)r.x+=clamp(tx-r.x,-1,1)*(a<.25&&TURB.length&&turbK(r.s)>0?15:lerp(9,34,a))*dt;      /* a little quicker across the road inside a turbine hall */r.y+=clamp(Math.max(ty,flyFloor(a,F.p.y))-r.y,-1,1)*18*dt;
     const hw=lerp(ROAD_HW-1.6,AIR_HW,a);r.x=clamp(r.x,-hw,hw);r.s+=r.v*dt;
+    if(TURB.length){const q=turbCross(r,s0);if(q&&q.m<0){r.v*=.5;TURB.rivalHits=(TURB.rivalHits||0)+1;}}
     // pads on the road and rings in the sky fill the bar (they are not used up)
     if(a<.3){for(const b of pads){const d0=wdiff(b.s,s0),d1=wdiff(b.s,r.s);if(d0>=0&&d1<0&&Math.abs(b.x-r.x)<(PAD_HW+1.1)*sp.mag){r.boost=Math.min(sp.tank||1,r.boost+.4*RV.gain);break;}}
       for(const t of traffic){if(!t.on||t.exit>.5)continue;const ds=wdiff(t.s,r.s);if(Math.abs(ds)<t.hl&&Math.abs(t.lane-r.x)<CAR_WID){if(ds>0)r.v=Math.min(r.v,t.v*.85);r.x+=(r.x>=t.lane?1:-1)*8*dt;r.shove=.25;break;}}}      // a van is as solid for a rival as for the player
@@ -7973,7 +8088,7 @@ function stepTraffic(dt){const p=player,d=wdiff(p.s,TR.last);TR.last=p.s;
   for(const t of traffic){if(!t.on)continue;const fm=t.fm;t.s=wrap(fm.s+t.off);t.v=fm.cv;fm.n++;t.fade=Math.min(1,t.fade+dt*2);
     if(t.exit>0){t.exit+=dt;if(t.exit>3.7){t.on=false;fm.n--;}continue;}
     if(wdiff(t.s,p.s)<-95){t.on=false;fm.n--;continue;}                      // well behind the camera: taken away unseen
-    frame(t.s+55,F);if(F.air>0)t.exit=.001;}                                 // the road is about to end: lift off and climb away
+    frame(t.s+55,F);if(F.air>0||(TURB.length&&turbK(t.s+110)>0))t.exit=.001;}      /* vans leave the road before a turbine hall as they do before the road ends */                                 // the road is about to end: lift off and climb away
   for(const f of freighters){if(!f.on)continue;f.s=wrap(f.s+f.v*dt);f.fade=Math.min(1,f.fade+dt*(f.exit>0?1.5:.8));frame(f.s,F);
     if(f.exit>0){f.exit+=dt;f.lift=95*ss(0,4.2,f.exit);if(f.exit>4.6)f.on=false;continue;}
     f.y=Math.max(f.y0,flyFloor(F.air,F.p.y)+8);f.lift=70*(1-ss(0,1,f.fade));      // a new freighter comes down into the lane from above, the way it leaves
@@ -8006,8 +8121,9 @@ const CAMT={
   spring:[42,9]        /* ... stiffness and damping of that give */
 };
 function place(g,s,x,y,psi,th,roll){frame(s,F);const wh=g.userData.wheeled,k=wh?ss(.05,.55,F.air):1;
+  let wr=0;if(TURB.length&&Math.abs(x)>TURB_X0&&turbK(s)>0){wallMap(x);x=WM.X;y+=WM.Y;wr=WM.roll;}      /* up the wall of a turbine hall: where that is, and rolled over to stand on it */
   g.position.copy(F.p).addScaledVector(F.r,x).addScaledVector(UP,y+(wh?.6:.7)*k+Math.sin(raceT*3+s*.01)*.1*k);
-  tmpV.copy(F.t).multiplyScalar(Math.cos(psi)).addScaledVector(F.r,Math.sin(psi)).addScaledVector(UP,Math.sin(th));g.lookAt(tgt.copy(g.position).add(tmpV));g.rotateZ(roll*k);return F.air;}
+  tmpV.copy(F.t).multiplyScalar(Math.cos(psi)).addScaledVector(F.r,Math.sin(psi)).addScaledVector(UP,Math.sin(th));g.lookAt(tgt.copy(g.position).add(tmpV));g.rotateZ(roll*k+wr);return F.air;}
 const carSt={v:0,psi:0,air:0,brake:false};
 function drawWorld(dt,t){
   const p=player,a=place(p.g,p.s,p.x,p.y,p.psi+p.beta,p.th,-p.psi*1.5);
@@ -8065,9 +8181,10 @@ function drawWorld(dt,t){
     else if(dt>0){p.cArm+=turn(thT-p.cArm)*Math.min(1,dt*lerp(C.stiff[0],C.stiff[1],a));p.cAim+=turn(thT-p.cAim)*Math.min(1,dt*lerp(C.aim[0],C.aim[1],a));
       const want=clamp((p.v-p.cV)/dt*C.stretch,-C.stretchMax*.5,C.stretchMax);p.cV=p.v;p.cGv+=((want-p.cGive)*C.spring[0]-p.cGv*C.spring[1])*dt;p.cGive=clamp(p.cGive+p.cGv*dt,-C.stretchMax,C.stretchMax);}
     p.cS0=p.s;
-    const len=cd*(1+p.cGive),carX=F.p.x+F.r.x*p.x,carZ=F.p.z+F.r.z*p.x,la=lerp(C.focal[0],C.focal[1],a);
-    pB.set(carX-Math.sin(p.cArm)*len,F3.p.y+p.y*.93+chh,carZ-Math.cos(p.cArm)*len);
-    frame(p.s+la,F2);tgt.set(carX+Math.sin(p.cAim)*la,F2.p.y+p.y*.8+1.2,carZ+Math.cos(p.cAim)*la);}
+    let cxw=p.x,cyw=0;if(TURB.length&&Math.abs(p.x)>TURB_X0&&turbK(p.s)>0){wallMap(p.x);cxw=WM.X-Math.sign(p.x)*WM.Y*.55;cyw=WM.Y*.7;}      /* on a turbine hall's wall the camera goes up with the car and stays off the wall */
+    const len=cd*(1+p.cGive),carX=F.p.x+F.r.x*cxw,carZ=F.p.z+F.r.z*cxw,la=lerp(C.focal[0],C.focal[1],a);
+    pB.set(carX-Math.sin(p.cArm)*len,F3.p.y+p.y*.93+chh+cyw,carZ-Math.cos(p.cArm)*len);
+    frame(p.s+la,F2);tgt.set(carX+Math.sin(p.cAim)*la,F2.p.y+p.y*.8+1.2+cyw*.9,carZ+Math.cos(p.cAim)*la);}
   frame(p.s,F);tmpM.lookAt(pB,tgt,UP);qB.setFromRotationMatrix(tmpM);
   /* the start sequence, fourth version (2026-12-06, the player: "improve the beginning animation so it doesnt have staggered movements"). It used to be three shots: a
      close-up that eased to a stop, a CUT to the front of the grid, a pan that slowed almost to a stop, and then a third move that started from rest. Now it is ONE
@@ -8197,7 +8314,7 @@ function tuneDpr(ms){if(DBG.frozen||document.hidden||state!=='race'||ms>250){dpr
   if(dprAvg>19.5)dprSlow+=ms/1000;else dprSlow=Math.max(0,dprSlow-ms/500);
   if(dprSlow>1.5&&dprNow>1){dprNow=Math.max(1,dprNow-.25);dprSlow=0;dprAvg=16;renderer.setPixelRatio(dprNow);resize();}}
 function tick(now){requestAnimationFrame(tick);const raw=now-last,dt=Math.max(0,Math.min(.05,raw/1000));last=now;tuneDpr(raw);step(dt);}
-function step(dt){padPoll();sfxSet();MUSIC.tick();LOBBY.tick();if(DBG.frozen)dt=0;DBG.frameStart();tAll+=dt;WX.tick(state==='pause'?0:dt*(state==='race'&&typeof TS==='number'?TS:1));
+function step(dt){padPoll();sfxSet();MUSIC.tick();LOBBY.tick();if(DBG.frozen)dt=0;DBG.frameStart();tAll+=dt;WX.tick(state==='pause'?0:dt*(state==='race'&&typeof TS==='number'?TS:1));turbTick(state==='pause'?0:dt*(state==='race'&&typeof TS==='number'?TS:1));
   /* the near-miss replay runs the race slow; menus, messages and the camera move itself stay on real time */
   REAL_DT=dt;if(state==='race'){
     if(slowT>0){slowT=Math.max(0,slowT-dt);slowAge+=dt;const r=slowRef,ds=r&&r.on?wdiff(r.s,player.s):-99;
@@ -8570,6 +8687,9 @@ get DMG(){return DMG;},
     climb(round,t,place){if(round===undefined){climbEnd();return false;}climbShow(round,t,null,place);return {on:CLIMB.on,end:CLIMB.end,cut:CLIMB.cut};},tourMaps(){return tourMaps();},
     /** the weather: wx() = which is on and the list; wx(id) puts one on now; wx(id,{flash:1}) also fires a lightning strike */
     wx(id,o){if(id)WX.set(id);return {id:WX.id,name:WX.name,choice:WX.choice(),ids:WX.IDS};},
+    /** turbine halls: turb() = the halls (start, fans), the clock, and how many fans the player has been through / hit and rivals have hit; turb(x) also gives the margin at x for each fan now */
+    turbAt(t){turbT=t;turbTick(0);return turbT;},
+    turb(x){return {halls:TURB.map(z=>({s0:z.s0,len:z.len,fans:z.fans.map(f=>({s:f.s,w:f.w,m:x===undefined?null:+turbMargin(f,x).toFixed(2)}))})),t:+turbT.toFixed(2),passed:TURB.passed||0,hits:TURB.hits||0,rivalHits:TURB.rivalHits||0,x:+player.x.toFixed(1)};},
     tour(){return save.tour?JSON.parse(JSON.stringify(save.tour)):null;},tourEnter(maps){return tourEnter(maps);},tourGo(){tourGo();return state;},
     tourForce(place){rivals.forEach((r,i)=>{r.lap=i<place-1?LAPS+1:0;r.s=10;});player.lap=LAPS;player.s=20;finish();return {info:finishInfo,tour:save.tour&&JSON.parse(JSON.stringify(save.tour)),credits:save.credits};},
     /** show intake tier t (0-5, -1 = none) on locker-room car i without touching the save */
