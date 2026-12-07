@@ -569,14 +569,16 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 #toast{position:absolute;left:50%;top:26%;transform:translateX(-50%);font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack);font-size:clamp(2rem,8vw,6rem);text-shadow:0 0 40px var(--pink);opacity:0;transition:opacity .25s;white-space:nowrap;text-align:center}
 #toast small{display:block;font-family:var(--body);-webkit-text-stroke-width:0;letter-spacing:normal;font-weight:700;font-style:italic;font-size:.3em;letter-spacing:.2em;color:var(--peach)}
 /* faults (14b-damage.js): one chip per damaged system, to the left of the dial: the part's picture and what it has cost. Deeper red with every level. */
-#dmgRow{position:absolute;right:calc(var(--dial) + .7rem);bottom:var(--pb);display:flex;flex-direction:row-reverse;gap:.35rem}
-.dmgChip{display:flex;align-items:center;gap:.3rem;padding:.2rem .55rem .2rem .25rem;background:rgba(11,6,22,.72);border-bottom:.16rem solid #ffb347;animation:dmgIn .5s ease-out}
-.dmgChip img{width:1.9rem;height:1.9rem;display:block;filter:grayscale(.75) brightness(.95)}.dmgChip b{font-size:.8rem;font-weight:700;font-variant-numeric:tabular-nums;color:#ffb347}
-.dmgChip.l2{border-bottom-color:#ff7a3c}.dmgChip.l2 b{color:#ff7a3c}.dmgChip.l3{border-bottom-color:#ff3b4e}.dmgChip.l3 b{color:#ff3b4e}
-@keyframes dmgIn{0%{transform:scale(1.5);background:#ff3b4e}100%{transform:none}}
+/* the damage column up the right edge, above the dial (14b-damage.js draws it; the player's mock-up). No shadows on anything in it. */
+#dmgCol{position:absolute;right:0;top:10.4rem;width:6.4rem;height:calc(100% - 10.4rem - var(--dial) - 1rem);display:block;overflow:visible}      /* an svg does not stretch between top and bottom: it needs its height said */
+#dmgCol .slot{fill:rgba(16,9,28,.88)}#dmgCol .slot.on{fill:rgba(22,11,34,.94)}
+#dmgCol image{filter:grayscale(.6) brightness(1.05)}
+#dmgCol text{font-family:var(--body);font-weight:700;letter-spacing:.04em;text-anchor:middle;text-shadow:none;filter:none}
+#dmgCol .dmg.just{animation:dmgIn .6s ease-out}
+@keyframes dmgIn{0%{opacity:.2}25%{opacity:1;filter:brightness(2.2)}100%{filter:none}}
 #touch{position:absolute;inset:auto 0 max(16px,env(safe-area-inset-bottom,0px)) 0;display:none;justify-content:center;gap:.5rem}
 #touch button{padding:.9em 1.1em;transform:none}
-@media (pointer:coarse){#touch{display:flex}#paneWrap{bottom:5.5rem}#speedo{bottom:5.5rem}#dmgRow{bottom:6rem}}
+@media (pointer:coarse){#touch{display:flex}#paneWrap{bottom:5.5rem}#speedo{bottom:5.5rem}#dmgCol{height:calc(100% - 10.4rem - var(--dial) - 6.5rem)}}
 
 /* results: the finishing order */
 .stand{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.12rem .7rem;align-items:center;font-size:.82rem;font-variant-numeric:tabular-nums}
@@ -867,7 +869,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.46),rgba(9,3,20,
     <g id="padMark"><line x1="0" y1="-12.5" x2="0" y2="12.5"/></g>
     <text id="padKey" x="310" y="58.6" text-anchor="middle">O</text>
   </svg>
-  <div id="dmgRow" aria-live="polite"></div>
+  <svg id="dmgCol" aria-label="Damage"></svg>
   <div id="toast"></div>
   <div id="fxToast" aria-hidden="true"></div>
   <div id="touch">
@@ -971,7 +973,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.46),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 1:19 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 1:27 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -7490,14 +7492,31 @@ const DMG={
 function dmgReset(){const p=player;p.spec0=Object.assign({},p.spec);p.dmg={};p.dmgN=0;p.wear=0;p.dmgCd=0;p.spin=0;p.spinT=1;p.spinDir=1;p.spinN=1;p.spins=0;dmgHud();}
 function dmgApply(){const p=player;let n=0;for(const st in DMG.sys){const k=p.dmg[st]||0;n+=k;if(k||p.spec[st]!==undefined)p.spec[st]=(p.spec0[st]===undefined?1:p.spec0[st])*(1-DMG.step*k);}p.dmgN=n;
   const cap=p.spec.tank||1;if(p.boost>cap)p.boost=cap;}
-function dmgHud(){const e=$('dmgRow');if(!e)return;const p=player;let h='';for(const st in DMG.sys){const k=p.dmg&&p.dmg[st];if(k)h+='<div class="dmgChip l'+k+'" title="'+DMG.sys[st][0]+'"><img alt="" src="'+partIcon(st,0)+'"><b>−'+Math.round(DMG.step*k*100)+'%</b></div>';}e.innerHTML=h;}
+/* The damage column (2026-12-07, the player's mock-up: four dark plates stacked up the right edge above the dial, an arrow from the old row of chips to them, and
+   "DONT ADD any drop shadow to the text on the right"). The chips used to stand in a row along the bottom, where the music bar now is. The column is one SVG drawn
+   to the pixel: plates between two arcs of a big ring (widest at the top and the bottom, their edges fanned like spokes), four of them, or as many as there are
+   damaged systems if that is more (seven at most). A damaged system takes the next plate from the top: its part picture, the percentage lost in the colour of the
+   level, a bar of that colour down the inner edge. Empty plates stay, dark. Flat text, no shadow, no glow. just = the system that has just been hit (it flashes). */
+function dmgHud(just){const e=$('dmgCol');if(!e)return;const p=player,list=[];for(const st in DMG.sys){const k=p.dmg&&p.dmg[st];if(k)list.push([st,k]);}
+  const r=e.getBoundingClientRect();if(r.height<60){if(!dmgHud.wait){dmgHud.wait=1;requestAnimationFrame(()=>{dmgHud.wait=0;if(state==='race'||state==='count'||state==='pause')dmgHud(just);});}return;}      /* the race screen is not laid out yet (a race is just starting): draw it on the next frame, at its real size */
+  const W=Math.max(40,r.width),H=Math.max(80,r.height),n=Math.max(4,list.length),rem=parseFloat(getComputedStyle(document.documentElement).fontSize)||16;
+  const T=Math.min(rem*1.5,H*.07),D=W*.17,gap=Math.max(3,rem*.32),y0=T,y1=H-T,span=y1-y0,xL=t=>D*Math.sin(Math.PI*t),tilt=t=>T*(1-2*t),COL=['','#ffb347','#ff7a3c','#ff3b4e'],f=v=>v.toFixed(1);
+  let h='';
+  for(let i=0;i<n;i++){const ta=i/n,tb=(i+1)/n,ya=y0+span*ta+(i?gap/2:0),yb=y0+span*tb-(i<n-1?gap/2:0),ua=(ya-y0)/span,ub=(yb-y0)/span,q=list[i];
+    const pts=[[xL(ua),ya],[W,ya-tilt(ua)],[W,yb-tilt(ub)],[xL(ub),yb]];
+    h+='<path class="slot'+(q?' on':'')+'" d="M'+pts.map(v=>f(v[0])+' '+f(v[1])).join('L')+'Z"/>';
+    if(q){const st=q[0],k=q[1],c=COL[k]||COL[3],cy=(ya+yb)/2-(tilt(ua)+tilt(ub))/4,cx=(Math.max(xL(ua),xL(ub))+W)/2,sh=yb-ya,ic=Math.min(W*.46,sh*.5);
+      h+='<g class="dmg'+(st===just?' just':'')+'"><title>'+DMG.sys[st][0]+'</title><path d="M'+f(xL(ua))+' '+f(ya)+'L'+f(xL(ua)+rem*.22)+' '+f(ya-tilt(ua)*.04)+'L'+f(xL(ub)+rem*.22)+' '+f(yb-tilt(ub)*.04)+'L'+f(xL(ub))+' '+f(yb)+'Z" fill="'+c+'"/>'
+        +'<image href="'+partIcon(st,0)+'" x="'+f(cx-ic/2)+'" y="'+f(cy-ic*.78)+'" width="'+f(ic)+'" height="'+f(ic)+'"/><text x="'+f(cx)+'" y="'+f(cy+ic*.62)+'" fill="'+c+'" font-size="'+f(Math.min(rem*.92,sh*.2))+'">−'+Math.round(DMG.step*k*100)+'%</text></g>';}}
+  e.setAttribute('viewBox','0 0 '+f(W)+' '+f(H));e.innerHTML=h;}
+Hooks.on('resize',()=>{if(typeof player==='object'&&player&&player.dmg)dmgHud();});
 /* a knock of this kind has just happened: count it, roll for a fault. force = a stat to break whatever the dice say (test hook). Returns the stat that broke, or null */
 function dmgHit(kind,force){const p=player;if(!force&&(state!=='race'||p.done||p.dmgCd>0||(auto&&!DMG.test)))return null;if(!p.dmg)dmgReset();
   if(!force&&(kind==='rub'||kind==='rival')&&raceT<DMG.grace)return null;      /* the start: the pack is still bunched, bumps between race cars are free */
   const odds=Math.min(DMG.max,DMG.odds[kind]+p.wear);p.wear+=DMG.wear[kind];p.dmgCd=.5;
   if(!force&&Math.random()>=odds)return null;
   const pool=(force?[force]:DMG.pick[kind]).filter(st=>(p.dmg[st]||0)<DMG.levels);if(!pool.length)return null;
-  const st=pool[Math.floor(Math.random()*pool.length)];p.dmg[st]=(p.dmg[st]||0)+1;dmgApply();dmgHud();
+  const st=pool[Math.floor(Math.random()*pool.length)];p.dmg[st]=(p.dmg[st]||0)+1;dmgApply();dmgHud(st);
   toast('−'+Math.round(DMG.step*p.dmg[st]*100)+'% '+DMG.sys[st][1].toUpperCase(),DMG.sys[st][0]+' damaged',1.5,'dmg');sfxBreak();flash=Math.max(flash,.25);return st;}
 /* the odds that the next knock of this kind breaks something (for the test tools) */
 const dmgOdds=kind=>Math.min(DMG.max,DMG.odds[kind]+(player.wear||0));
