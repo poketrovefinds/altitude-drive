@@ -77,6 +77,15 @@ body{background:var(--night);color:var(--ink);font-family:var(--body);-webkit-te
 .head{margin:calc(-1*var(--pt)) 0 0 calc(-1*var(--pl));min-width:0}
 .head .sub{display:block;margin:.6rem 0 0 calc(var(--pl) + .35rem);color:var(--ink);text-shadow:0 1px 6px rgba(10,2,20,.95),0 0 2px rgba(10,2,20,.9)}
 .head .jp{font-family:var(--display);color:var(--pink);letter-spacing:.14em}
+/* the facts under a screen's heading (the track picker: laps, length, prize, best lap, car, licences). It was one line of capitals strung together with middle dots
+   (the player: "make this information more pleasing to look at and take out the dots"). Now a row of small readings on a dark strip that carries on from the
+   heading plate: a quiet label over each figure, a hairline between them, the prize in the sun colour and your best lap in the sky colour. */
+.facts{display:flex;width:max-content;max-width:100vw;box-sizing:border-box;padding:.6rem 2.8rem .65rem calc(var(--pl) + .35rem);background:rgba(14,7,24,.74);clip-path:polygon(0 0,100% 0,calc(100% - 1.25rem) 100%,0 100%)}
+.facts div{display:flex;flex-direction:column;gap:.2rem;padding:0 1.3rem;border-left:1px solid rgba(255,255,255,.13)}.facts div:first-child{padding-left:0;border-left:0}
+.facts span{font-size:.6rem;letter-spacing:.17em;text-transform:uppercase;color:var(--soft);white-space:nowrap}
+.facts b{font-size:1.08rem;line-height:1.1;font-weight:700;font-style:italic;letter-spacing:.02em;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}.facts b small{font-size:.68em;margin-left:.25em;letter-spacing:.06em;color:var(--soft)}
+.facts .win b{color:var(--peach)}.facts .best b{color:var(--aqua)}
+@media (max-width:820px){.facts{flex-wrap:wrap;gap:.4rem 0;clip-path:none}.facts div{padding:0 .8rem}}
 .wallet{margin:calc(-1*var(--pt)) calc(-1*var(--pr)) 0 0;height:3rem;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;padding:.1rem calc(var(--pr) + .5rem) 0 3rem;text-align:right;background:linear-gradient(96deg,#f78f3f,#fba75f);color:#fff;clip-path:polygon(1.7rem 0,100% 0,100% 100%,0 100%);white-space:nowrap}
 .wallet .label{display:block;color:#fff;font-size:.6rem;line-height:1;font-weight:700;letter-spacing:.16em;text-shadow:0 1px 0 rgba(120,48,0,.35)}
 .wallet small{font-size:.58em;margin-left:.4em;letter-spacing:.06em}
@@ -598,7 +607,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 </section>
 
 <section id="maps" class="layer" hidden>
-  <div class="top"><div class="head"><h2 class="plate">Pick a track</h2><span class="label sub"><span id="mapCar"></span></span></div><div class="wallet"><b id="mapCr" aria-label="Credits"></b></div></div>
+  <div class="top"><div class="head"><h2 class="plate">Pick a track</h2><div id="mapFacts" class="facts"></div></div><div class="wallet"><b id="mapCr" aria-label="Credits"></b></div></div>
   <div id="mapCards"></div>
   <div style="display:flex;gap:.8rem;flex-wrap:wrap;align-items:center;justify-content:space-between">
     <button id="btnMapBack">◀ Locker room<kbd>Esc</kbd></button>
@@ -802,7 +811,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 11:51 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 11:52 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -6714,7 +6723,8 @@ function mapDraw(cv,m){if(cv._an)cancelAnimationFrame(cv._an);const t0=performan
 const MAP_FAN=[.31,.555,.765,.976,1.18],mapSpot=d=>{const a=Math.abs(d);if(!a)return [0,0,1];const x=MAP_FAN[Math.min(a,MAP_FAN.length)-1]+(a>MAP_FAN.length?(a-MAP_FAN.length)*.2:0);return [Math.sign(d)*x,-.125+x*x/3.6,.5];};
 function refreshMaps(){const N=MAP_IDS.length,cur=MAPS[MAP_IDS[mapSel]],cbest=save[cur.id==='tokyo'?'best':'best_'+cur.id];
   /* what used to be a line on every card (struck out in the mock-up) is said once, for the track in hand, under the heading */
-  $('mapCar').textContent=cur.laps+' laps · '+cur.km.toFixed(1)+' km a lap · wins '+(Math.round(PRIZES[0]*carPay(CARS[sel])*mapLen(cur)/10)*10).toLocaleString()+' CR'+(cbest?' · best '+fmt(cbest):'')+' · driving the '+CARS[sel].name+' ×'+carPay(CARS[sel])+(venueK()>1?' · venue licences +'+Math.round((venueK()-1)*100)+'%':'');
+  {const f=(k,v,c)=>'<div'+(c?' class="'+c+'"':'')+'><span>'+k+'</span><b>'+v+'</b></div>',win=(Math.round(PRIZES[0]*carPay(CARS[sel])*mapLen(cur)/10)*10).toLocaleString();
+    $('mapFacts').innerHTML=f('Laps',cur.laps)+f('A lap',cur.km.toFixed(1)+'<small>km</small>')+f('First place',win+'<small>CR</small>','win')+(cbest?f('Your best lap',fmt(cbest),'best'):'')+f('Car',CARS[sel].name)+f('Prizes','×'+carPay(CARS[sel]))+(venueK()>1?f('Licences','+'+Math.round((venueK()-1)*100)+'%'):'');}
   const box=$('mapCards');if(!box.children.length){MAP_IDS.forEach((id,i)=>{const m=MAPS[id],b=document.createElement('button');b.className='mapCard';b.dataset.id=id;
     b.innerHTML='<canvas width="800" height="420"></canvas><span class="price"></span><div class="nm"></div><p></p><div class="state"></div>';      /* no Japanese line over the name: the player struck it out (2026-12-06) */
     const cv=b.querySelector('canvas');b.querySelector('.nm').textContent=m.name;b.querySelector('p').textContent=m.blurb;drawMapThumb(cv,m);
