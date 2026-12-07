@@ -116,7 +116,7 @@ button.link{background:none;border:0;padding:.2em 0;transform:none;color:var(--s
 #tourSheet{z-index:41;background:rgba(11,6,22,.6);pointer-events:auto}#tourSheet>div{max-width:36rem}#tourBody p{margin:0 0 .8rem;line-height:1.5}#tourBody p.fine{font-size:.82rem;color:var(--soft);margin:.8rem 0 0}
 .tourLadder{display:grid;grid-template-columns:auto auto 1fr auto;gap:.5rem 1.1rem;align-items:baseline;padding:.8rem 1rem;background:rgba(10,4,20,.45);border:1px solid var(--edge)}
 .tourLadder span:nth-child(4n+1){font-weight:700;letter-spacing:.06em;text-transform:uppercase}.tourLadder span.on{color:var(--aqua)}.tourLadder span.done{color:var(--soft);text-decoration:line-through}.tourLadder span{font-size:.86rem}.tourLadder b{color:var(--peach);text-align:right;white-space:nowrap}
-#tourChip{margin-top:.3rem;padding:.2rem .6rem;font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:rgba(10,4,20,.6);color:var(--peach);border-left:3px solid var(--peach)}#tourChip.ok{color:var(--aqua);border-left-color:var(--aqua)}
+#tourChip{display:inline-block;margin:.3rem -3rem 0 0;padding:.35rem 3.6rem .35rem 1.5rem;font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--plate);clip-path:polygon(.8rem 0,100% 0,100% 100%,0 100%);color:var(--peach)}#tourChip.ok{color:var(--aqua)}
 #creditsSheet{z-index:41;background:rgba(11,6,22,.6);pointer-events:auto}#creditsSheet>div{max-width:40rem;max-height:90vh;overflow:auto}
 /* a key on a button: the letter in pink on a dark chip after the word (no dot between them) */
 button kbd{display:inline-block;margin-left:.55em;padding:.12em .5em;border:0;background:rgba(8,3,16,.78);color:var(--pink);font-style:normal;font-weight:700;letter-spacing:.04em;vertical-align:.04em}
@@ -356,7 +356,7 @@ button.cell.locked:hover .pic{filter:none}
 #rvIcon{display:block;width:6.4rem;height:6.4rem}#rvIcon.decal{width:100%;height:auto}
 #rvRar{font-size:.78rem;letter-spacing:.2em;text-transform:uppercase;font-weight:700;color:var(--rc)}#rvName{font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack);font-weight:400;font-size:1.7rem;line-height:1.1}#rvNote{color:var(--soft);font-size:.85rem;line-height:1.35}
 #hud .tl{flex-wrap:wrap;max-width:24rem}
-#trackName{flex-basis:100%;margin-top:.15rem;font-size:.8rem;letter-spacing:.14em;color:var(--ink);text-shadow:0 1px 6px rgba(0,0,0,.7)}
+#trackName{flex-basis:100%;margin-top:.15rem;font-size:.8rem;letter-spacing:.14em;color:var(--ink);text-shadow:0 1px 6px rgba(0,0,0,.7)}#trackName span{margin-left:1.1em;color:var(--soft)}
 #rvCredits{position:relative;z-index:3;opacity:0;margin-bottom:.5rem;font-size:.85rem;letter-spacing:.12em;color:var(--peach)}#reveal.p3 #rvCredits{opacity:1;transition:opacity .3s}
 .rv-btns{display:flex;gap:.6rem;flex-wrap:wrap;justify-content:center;opacity:0;pointer-events:none;position:relative;z-index:3}.rv-btns button{font-size:.85rem}
 .rv-hint{position:absolute;bottom:.4rem;left:0;right:0;text-align:center;pointer-events:none}
@@ -459,12 +459,18 @@ button.cell.locked:hover .pic{filter:none}
 @media (prefers-reduced-motion:reduce){#mapCards .mapCard{transition:none}}
 
 /* race HUD */
-#hud .tl{position:absolute;left:max(16px,env(safe-area-inset-left,0px));top:max(16px,env(safe-area-inset-top,0px));display:flex;gap:1.4rem}
-#hud .tr{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:max(16px,env(safe-area-inset-top,0px));text-align:right}
+/* The top of the race screen (2026-12-06 late, after the player's mark-up: one arc drawn across the top of the screen, highest in the middle, and "shape it like
+   this"). The three groups lie along that arc: lap, place and track name on the left, tilted up towards the middle; the ROAD / AIR plate level at the top of the
+   arc; time, best lap and ghost on the right, tilted down towards the edge. --arc = the tilt. The sides sit lower than the middle, as the arc does. The plates
+   are flat dark slanted shapes with no outline or glow, and no label uses a middle dot any more ("get rid of the dots"). The place itself is the big yellow figure. */
+#hud{--arc:6deg;--plate:rgba(38,30,78,.9)}
+#hud .tl{position:absolute;left:max(16px,env(safe-area-inset-left,0px));top:calc(max(16px,env(safe-area-inset-top,0px)) + 1.7rem);display:flex;gap:1.4rem;transform:rotate(calc(-1*var(--arc)));transform-origin:0 100%}
+#hud .tr{position:absolute;right:max(1.7rem,env(safe-area-inset-right,0px));top:calc(max(16px,env(safe-area-inset-top,0px)) + 1.7rem);text-align:right;transform:rotate(var(--arc));transform-origin:100% 100%}
 .big{font-weight:700;font-style:italic;font-size:clamp(1.5rem,3.4vw,2.4rem);line-height:1;font-variant-numeric:tabular-nums}
-#mode{position:absolute;left:50%;top:max(16px,env(safe-area-inset-top,0px));transform:translateX(-50%) skewX(-8deg);padding:.4em 1.1em;font-weight:700;font-style:italic;letter-spacing:.14em;white-space:nowrap;font-size:clamp(.8rem,1.6vw,1.05rem)}
-#mode.air{border-color:var(--aqua);color:var(--aqua);box-shadow:0 0 24px rgba(111,243,255,.45)}
-#mode.road{border-color:var(--pink);color:var(--ink);box-shadow:0 0 24px rgba(255,79,163,.45)}
+#hud .tl .label{position:relative;z-index:1}
+#pos b{font-size:1.65em;line-height:.6;color:#ffd21f;margin-right:.04em;text-shadow:0 2px 10px rgba(20,4,30,.55)}
+#mode{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top,0px));transform:translateX(-50%);min-width:9.5rem;box-sizing:border-box;text-align:center;padding:.85em 2.2em .8em;border:0;background:var(--plate);backdrop-filter:none;-webkit-backdrop-filter:none;clip-path:polygon(.9rem 0,100% 0,calc(100% - .9rem) 100%,0 100%);font-weight:700;font-style:italic;letter-spacing:.2em;white-space:nowrap;font-size:clamp(.8rem,1.6vw,1.05rem);color:var(--ink)}
+#mode.air{color:var(--aqua)}
 /* The speedometer (2026-12-06, after the player's own sketches): a quarter of a dial standing in the bottom right corner of the screen. The pivot is the corner itself;
    the scale is an arc from the bottom edge round to the right edge, with long and short ticks across it; the needle runs from the corner out past the scale and ends in
    a point; the speed is written inside in solid pink figures. The boost is the second arc inside the
@@ -503,7 +509,7 @@ button.cell.locked:hover .pic{filter:none}
 html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-size:calc(var(--dial)*.195)}html.standin #speed.d4{font-size:calc(var(--dial)*.15)}
 #speedUnit{position:absolute;right:13%;bottom:10.5%;font-size:calc(var(--dial)*.046);letter-spacing:.2em;color:var(--ink);font-weight:700}
 /* the ghost's line under the clock: which ghost it is (best lap or best race), its time, and how far ahead of or behind it you are right now */
-#ghostChip{display:inline-flex;align-items:center;gap:.6rem;margin-top:.45rem;padding:.3rem .65rem;background:rgba(10,4,20,.72);border-right:.18rem solid #8fd0e8;font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#bfe6f5;white-space:nowrap}
+#ghostChip{display:inline-flex;align-items:center;gap:.6rem;margin:.5rem -3rem 0 0;padding:.5rem 3.6rem .5rem 1.5rem;background:var(--plate);clip-path:polygon(.8rem 0,100% 0,100% 100%,0 100%);font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#bfe6f5;white-space:nowrap}
 #ghostChip b{font-size:1rem;letter-spacing:.02em;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right;color:var(--ink)}#ghostChip b.ahead{color:var(--aqua)}#ghostChip b.behind{color:#ff8fbf}#ghostChip b:empty{display:none}
 /* settings */
 #opts{z-index:41;background:rgba(11,6,22,.6);pointer-events:auto}
@@ -554,7 +560,6 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
   #garage{grid-template-columns:minmax(0,1fr)}
   #help{display:none}
   #hud .tl{gap:.8rem}
-  #mode{top:4.2rem}
 }
 @media (prefers-reduced-motion:reduce){.bar i,.bar u,#toast{transition:none}#reveal *,#reveal::before,#reveal::after{animation:none!important;transition:none!important}#cineBars i{transition:none}.cells>*,.crateCard,.slotCard,.prow{animation:none}.cell,.crateCard,.tab,.kit{transition:none}}
 /* Text boxes (2026-12-06, after the player's sketch): every panel has its bottom right corner cut off on a slant, and its heading sits in a band across the top that
@@ -663,7 +668,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
     <div><div class="label">Place</div><div class="big" id="pos">6/6</div></div>
     <div class="label" id="trackName"></div>
   </div>
-  <div id="mode" class="glass road">ROAD · 道路</div>
+  <div id="mode" class="road">ROAD</div>
   <div class="tr"><div class="label">Time</div><div class="big" id="time">0:00.0</div><div class="label" id="lapBest"></div><div id="ghostChip" hidden><span id="ghLabel"></span><b id="ghGap"></b></div><div id="tourChip" hidden></div></div>
   <div id="paneWrap"><canvas id="pane" width="230" height="200"></canvas></div>
   <div id="speedo">
@@ -777,7 +782,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 10:22 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 10:42 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -6460,7 +6465,7 @@ function ghostDraw(){if(!ghostG)return;const m=ghostMode(),G=ghostSrc(),race=m==
 function ghostGap(G,race,t){const d=G.d,n=d.length/4,DT=race?GHR_DT:GH_DT,S=(race?player.lap*L+player.s:player.s)*10;if(ghI>=n||d[ghI*4]>S)ghI=0;while(ghI<n-1&&d[(ghI+1)*4]<=S)ghI++;
   if(d[0]>S)return t;if(ghI>=n-1)return t-G.t;const s0=d[ghI*4],s1=d[ghI*4+4];return t-(ghI+(s1>s0?(S-s0)/(s1-s0):0))*DT;}
 function ghostHud(m,G,race,t){const el=$('ghostChip');if(!el)return;let lab='',gap='',cls='';
-  if(m!=='off'&&(state==='race'||state==='count'||state==='pause')){lab='Ghost · '+GHOST_NAME[m].toLowerCase()+' '+(G?fmt(G.t):'· none yet');
+  if(m!=='off'&&(state==='race'||state==='count'||state==='pause')){lab='Ghost\u2002'+GHOST_NAME[m].toLowerCase()+'\u2002'+(G?fmt(G.t):'none yet');
     if(G&&state==='race'&&!player.done&&t>1.5){const g=ghostGap(G,race,t);gap=(g>=0?'+':'−')+Math.abs(g).toFixed(1);cls=g>.05?'behind':g<-.05?'ahead':'';}}
   const key=lab+'|'+gap+'|'+cls;if(key===ghChip)return;ghChip=key;el.hidden=!lab;$('ghLabel').textContent=lab;const b=$('ghGap');b.textContent=gap;b.className=cls;}
 const ghostSay=m=>m==='lap'?(GH?'your fastest lap here, '+fmt(GH.t)+' · restarts every lap':'no lap recorded here yet · finish a lap'):m==='race'?(GHR?'your fastest whole race here, '+fmt(GHR.t):'no race recorded here yet · finish a race'):'no ghost car';
@@ -6505,7 +6510,7 @@ let raceT=0,lapT=0,lapBest=0,countT=0,shake=0,flash=0,toastT=0,camBlend=0,gx=0,f
 const keys={};
 const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1);};
 function show(id){$('cineBars').classList.toggle('on',id==='hud'&&state==='count'&&countT>COUNT_LEN);['title','garage','maps','shop','album','hud','pause','results'].forEach(k=>{$(k).hidden=!(k===id||(k==='hud'&&(id==='pause'||id==='results')));});}
-function toast(big,small,t){const e=$('toast');e.innerHTML=big+(small?'<small>'+small+'</small>':'');e.style.opacity=1;toastT=t||1.2;}
+function toast(big,small,t){const e=$('toast'),nd=x=>String(x).replace(/ · /g,'\u2003');      /* no middle dots on the race screen: a wide space instead */e.innerHTML=nd(big)+(small?'<small>'+nd(small)+'</small>':'');e.style.opacity=1;toastT=t||1.2;}
 
 function refreshGarage(){const c=CARS[sel],own=save.owned.includes(c.id);setHiCar(sel);
   $('carName').textContent=c.name;if($('carIdx'))$('carIdx').textContent=(sel+1)+' / '+CARS.length;
@@ -6594,7 +6599,7 @@ function startRace(){
   const ci=CARS.findIndex(c=>c.id===save.car);setHiCar(ci);player.spec=tuned(CARS[ci]);playerCars.forEach((g,i)=>g.visible=i===ci);player.g=playerCars[ci];
   RACE_PAY=carPay(CARS[ci]);RACE_HARD=carHard(CARS[ci]);
   {const T=tourLive();tourRace=null;if(T&&T.car===CARS[ci].id&&MAP_ID===T.maps[T.round]){tourRace=T;T.racing=true;if(!Array.isArray(T.field)||T.field.length!==TOUR[T.round].left-1)T.field=RIVAL_POOL.map((r,k)=>k).sort((a,b)=>RIVAL_POOL[b].skill-RIVAL_POOL[a].skill).slice(0,TOUR[T.round].left-1);store();RACE_HARD+=TOUR_HARD[T.round];}
-    const ch=$('tourChip');if(ch){ch.hidden=!tourRace;if(tourRace){const R=TOUR[T.round];ch.textContent='Cup · '+R.name+' · '+(T.round<3?'top '+R.need+' of '+R.left+' go through':'win it');}}}
+    const ch=$('tourChip');if(ch){ch.hidden=!tourRace;if(tourRace){const R=TOUR[T.round];ch.textContent='Cup\u2002'+R.name+'\u2002'+(T.round<3?'top '+R.need+' of '+R.left+' go through':'win it');}}}
   Object.assign(player,{s:8,x:-5.2,y:0,v:0,psi:0,th:0,lap:0,boost:.3,rings:0,hitT:0,done:false,yaw:0,beta:0,drift:0,driftT:0,chain:0,hold:0,sPrev:false,draft:0,towT:0,near:0,bumps:0,kick:0,slide:0,stv:0,hitW:0,pads:0,crash:0});ghostBuild(player.g);ghRec=[];ghNext=0;ghrRec=[];ghrNext=0;ghI=0;dmgReset();player.padT=null;player.padHits=0;player.oPrev=false;player.padTap=false;
   /* the field: the nine regulars, or in a cup round everyone still in it. Nine line up one behind the other as they always have; a bigger field forms rows of five
      over the same 90 m, the quickest at the front, so the player starts at the back of all of them */
@@ -6605,7 +6610,7 @@ function startRace(){
   tuneRivals();
   resetRings();resetTraffic();raceT=0;lapT=0;lapBest=0;countT=COUNT_LEN+INTRO_LEN;introShot=-1;camBlend=0;finishInfo=null;slowT=0;slowCd=0;TS=1;cineK=0;
   {$('hud').classList.remove('hudIn');$('hud').classList.add('intro');introOn=true;}
-  if($('trackName'))$('trackName').textContent=MAP.name+' · '+LAPS+(LAPS>1?' laps':' lap');state='count';show('hud');Post.view(scene,camera);Hooks.run('raceStart');$('lapBest').textContent=save[BEST_KEY]?'Best lap '+fmt(save[BEST_KEY]):'';}
+  if($('trackName')){const e=$('trackName');e.textContent=MAP.name;const sp=document.createElement('span');sp.textContent=LAPS+(LAPS>1?' laps':' lap');e.appendChild(sp);}state='count';show('hud');Post.view(scene,camera);Hooks.run('raceStart');$('lapBest').textContent=save[BEST_KEY]?'Best lap '+fmt(save[BEST_KEY]):'';}
 /* Every race deals the rivals new upgrade parts (so the field is never the same twice): each of the six slots is empty or holds a part of a random
    tier, rarer the better. A rival's turbine and thruster count for 60% of what the same part gives the player, so a lucky draw is quick, not out of
    reach. The same race number on the same map always deals the same field. */
@@ -6703,7 +6708,7 @@ const DMG={
   pick:{rub:['hand','grip','road'],rival:['road','acc','hand','grip','intake'],wall:['hand','grip','road','tank'],van:['road','acc','hand','grip','intake','tank','top'],freight:['top','acc','intake','tank','hand']},
   /* 2026-12-06 late, the player: "not do much spin when i bounce into the wall". It was a full turn (two at speed) over 1.35 / 1.9 s. Now the tail only kicks out and
      comes back: the car swings to ang[0] radians (about 50 degrees; ang[1], about 75, above `fast` m/s) and straightens again, len s in all, never right round. */
-  spin:{len:[.75,1],ang:[.85,1.3],fast:46,drag:3},
+  spin:{len:[.9,1.15],ang:[1.25,1.85],fast:46,drag:3.5},      /* "a little more spin when I hit a wall" (a few minutes after): was .75/1 s and .85/1.3 rad. Now about 70 degrees, 105 at speed */
   test:false};
 function dmgReset(){const p=player;p.spec0=Object.assign({},p.spec);p.dmg={};p.dmgN=0;p.wear=0;p.dmgCd=0;p.spin=0;p.spinT=1;p.spinDir=1;p.spinN=1;p.spins=0;dmgHud();}
 function dmgApply(){const p=player;let n=0;for(const st in DMG.sys){const k=p.dmg[st]||0;n+=k;if(k||p.spec[st]!==undefined)p.spec[st]=(p.spec0[st]===undefined?1:p.spec0[st])*(1-DMG.step*k);}p.dmgN=n;
@@ -7090,7 +7095,7 @@ function drawPane(){const w=pane.width,h=pane.height,sc=Math.min(w,h-16)*.86/MB.
   pc.setLineDash([]);
   const dot=(s,c,r)=>{const i=Math.floor(wrap(s)/DS)%N;pc.fillStyle=c;pc.beginPath();pc.arc(X(i),Y(i),r,0,6.3);pc.fill();};
   rivals.forEach(r=>dot(r.s,r.dot,rivals.length>12?2.6:4));dot(player.s,'#fff',6.5);dot(player.s,'#ff4fa3',4.5);
-  pc.fillStyle='#e6bcd2';pc.font='10px '+FT;pc.fillText('2D MAP · '+MAP.name.toUpperCase(),8,h-8);}
+  pc.fillStyle='#e6bcd2';pc.font='10px '+FT;pc.fillText(MAP.name.toUpperCase(),8,h-8);}
 /* The dial (shell.html #speedo). The needle lies along the bottom edge at rest and stands straight up at the very top. The scale is in two halves, because the road
    and the sky are very different speeds: the lower half is 0 to DIAL_KNEE (a little over a road car flat out), the upper half runs on to DIAL_TOP (a tuned car
    boosting in a sky lane), so the needle has room to move in both. The boost arc inside the scale: its track is as long as the tank (a standard tank is BOOST_ARC
@@ -7104,8 +7109,8 @@ function drawHud(a){const p=player,D=drawHud;{const n=spdN(p.v);if(D.n!==n){D.n=
     if(D.cap!==cap){D.cap=cap;$('boostTrack').setAttribute('stroke-dasharray',Math.min(100,cap*BOOST_ARC)+' 200');const m=$('boostMark'),an=BOOST_ARC/100*Math.PI/2,c=Math.cos(an),s=Math.sin(an),on=cap>1.01;
       m.setAttribute('x1',190-c*149);m.setAttribute('y1',190-s*149);m.setAttribute('x2',190-c*(on?159:149));m.setAttribute('y2',190-s*(on?159:149));}}
   
-  $('lap').textContent=Math.min(LAPS,p.lap+1)+'/'+LAPS;{const pl=1+rivals.filter(r=>r.lap*L+r.s>p.lap*L+p.s).length;$('pos').textContent=pl+'/'+(rivals.length+1);if(tourRace)$('tourChip').classList.toggle('ok',pl<=TOUR[tourRace.round].need);}$('time').textContent=fmt(raceT);
-  const m=$('mode'),air=a>.5;if(m.classList.contains('air')!==air){m.className='glass '+(air?'air':'road');m.textContent=air?'AIR · 空':'ROAD · 道路';if(state==='race'){toast(air?'TAKEOFF':'TOUCHDOWN',air?keyName(BINDS.gas)+' climb · '+keyName(BINDS.brake)+' dive':keyName(BINDS.gas)+' gas · '+keyName(BINDS.brake)+' brake · '+keyName(BINDS.drift)+' drift',1.1);sfxAir(air);}}
+  $('lap').textContent=Math.min(LAPS,p.lap+1)+'/'+LAPS;{const pl=1+rivals.filter(r=>r.lap*L+r.s>p.lap*L+p.s).length,ps=pl+'/'+(rivals.length+1);if(D.ps!==ps){D.ps=ps;$('pos').innerHTML='<b>'+pl+'</b>/'+(rivals.length+1);}      /* the place itself is the big yellow figure */if(tourRace)$('tourChip').classList.toggle('ok',pl<=TOUR[tourRace.round].need);}$('time').textContent=fmt(raceT);
+  const m=$('mode'),air=a>.5;if(m.classList.contains('air')!==air){m.className=air?'air':'road';m.textContent=air?'AIR':'ROAD';if(state==='race'){toast(air?'TAKEOFF':'TOUCHDOWN',air?keyName(BINDS.gas)+' climb\u2003'+keyName(BINDS.brake)+' dive':keyName(BINDS.gas)+' gas\u2003'+keyName(BINDS.brake)+' brake\u2003'+keyName(BINDS.drift)+' drift',1.1);sfxAir(air);}}
   {const q=p.padT,vis=!!q&&(q.on||q.show>0)&&(state==='race'||state==='pause');if(D.pv!==vis){D.pv=vis;$('padBar').hidden=!vis;}      /* the pad timing bar (15-sim.js) */
     if(vis){const x=(q.pos*100).toFixed(1)+'%';if(D.px!==x){D.px=x;$('padMark').style.left=x;}const c=q.on?'':q.acc<0?'miss':q.perfect?'perfect':'hit';if(D.pc!==c){D.pc=c;$('padBar').className=c;}}}
   drawPane();}
