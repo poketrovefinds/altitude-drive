@@ -571,7 +571,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 /* faults (14b-damage.js): one chip per damaged system, to the left of the dial: the part's picture and what it has cost. Deeper red with every level. */
 /* the damage column up the right edge, above the dial (14b-damage.js draws it; the player's mock-up). No shadows on anything in it. */
 #dmgCol{position:absolute;right:0;top:10.4rem;width:6.4rem;height:calc(100% - 10.4rem - var(--dial) - 1rem);display:block;overflow:visible}      /* an svg does not stretch between top and bottom: it needs its height said */
-#dmgCol .slot{fill:rgba(16,9,28,.88)}#dmgCol .slot.on{fill:rgba(22,11,34,.94)}
+#dmgCol .slot,#dmgCol .slot.on{fill:rgba(11,6,22,.66)}      /* the same see-through dark as the dial's backing (#dial .dBack): the player found the first, nearly solid plates "really dark" */
 #dmgCol image{filter:grayscale(.6) brightness(1.05)}
 #dmgCol text{font-family:var(--body);font-weight:700;letter-spacing:.04em;text-anchor:middle;text-shadow:none;filter:none}
 #dmgCol .dmg.just{animation:dmgIn .6s ease-out}
@@ -973,7 +973,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.46),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 1:27 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 1:29 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
