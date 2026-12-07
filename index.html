@@ -802,7 +802,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 11:40 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 11:49 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -7250,6 +7250,11 @@ function drawPane(){const w=pane.width,h=pane.height,sc=Math.min(w,h-16)*.86/MB.
   for(const road of [false,true]){pc.beginPath();for(let i=0;i<N;i+=6){const on=(T.air[i]<.5)===road;if(on){pc.moveTo(X(i),Y(i));pc.lineTo(X((i+6)%N),Y((i+6)%N));}}
     pc.strokeStyle=road?'#fff3f8':'#6ff3ff';pc.lineWidth=road?5:2;pc.setLineDash(road?[]:[5,4]);pc.stroke();}
   pc.setLineDash([]);
+  /* the finish line (the player: "in the mini map, make sure to include the finish line"): a chequered bar across the track where the lap is counted (place 0 on the lap) */
+  {const x0=X(0),y0=Y(0),dx=X(3)-X(N-3),dy=Y(3)-Y(N-3),dl=Math.hypot(dx,dy)||1,nx=-dy/dl*8,ny=dx/dl*8;pc.lineCap='butt';
+    pc.beginPath();pc.moveTo(x0-nx,y0-ny);pc.lineTo(x0+nx,y0+ny);pc.strokeStyle='#0b0616';pc.lineWidth=6.5;pc.stroke();pc.strokeStyle='#fff';pc.lineWidth=4.5;pc.stroke();
+    pc.strokeStyle='#0b0616';pc.lineWidth=2.25;pc.setLineDash([3.2,3.2]);pc.beginPath();pc.moveTo(x0-nx-dx/dl*1.12,y0-ny-dy/dl*1.12);pc.lineTo(x0+nx-dx/dl*1.12,y0+ny-dy/dl*1.12);pc.stroke();
+    pc.lineDashOffset=3.2;pc.beginPath();pc.moveTo(x0-nx+dx/dl*1.12,y0-ny+dy/dl*1.12);pc.lineTo(x0+nx+dx/dl*1.12,y0+ny+dy/dl*1.12);pc.stroke();pc.lineDashOffset=0;pc.setLineDash([]);}
   const dot=(s,c,r)=>{const i=Math.floor(wrap(s)/DS)%N;pc.fillStyle=c;pc.beginPath();pc.arc(X(i),Y(i),r,0,6.3);pc.fill();};
   rivals.forEach(r=>dot(r.s,r.dot,rivals.length>12?2.6:4));dot(player.s,'#fff',6.5);dot(player.s,'#ff4fa3',4.5);
   pc.fillStyle='#e6bcd2';pc.font='10px '+FT;pc.fillText(MAP.name.toUpperCase(),8,h-8);}
