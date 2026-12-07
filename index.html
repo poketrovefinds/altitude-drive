@@ -695,7 +695,15 @@ html.goload #titleBg{opacity:0;visibility:hidden;transition:none}      /* under 
 #scBox svg{width:.95rem;height:.95rem;fill:currentColor;display:block}
 #scPlay{background:linear-gradient(96deg,#ff4fa3,#f0489b)!important}#scPlay:hover{filter:brightness(1.12)}
 #scPlay .pl{display:none}#scBox.paused #scPlay .pl{display:block}#scBox.paused #scPlay .pa{display:none}
-.scTxt{display:flex;flex-direction:column;justify-content:center;gap:.12rem;min-width:7.5rem;max-width:13rem;padding:0 .9rem;white-space:nowrap;overflow:hidden}
+/* the disc: the song's own cover on a compact disc that turns while the song plays and stands still when it is paused (2026-12-07, the player: "next to the pause
+   and play a spinning, or when paused non spinning, cd of the music and the thumbnail on the cd as like a cd cover"). The picture is set from the song list. */
+#scDisc{position:relative;flex:none;align-self:center;width:2rem;height:2rem;margin:0 0 0 .6rem;border-radius:50%;background:#2a1a3e center/cover no-repeat;box-shadow:0 0 0 1px rgba(255,255,255,.35),0 .1rem .4rem rgba(0,0,0,.6);animation:scSpin 4.5s linear infinite}
+#scDisc::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,#150b22 0 9%,rgba(255,255,255,.92) 10% 14%,rgba(20,10,34,.55) 15% 21%,rgba(255,255,255,0) 22%),conic-gradient(from 30deg,rgba(255,255,255,.34),rgba(255,255,255,0) 16%,rgba(255,255,255,0) 48%,rgba(255,255,255,.24) 57%,rgba(255,255,255,0) 72%)}
+#scBox.paused #scDisc{animation-play-state:paused}
+#scBox.drive #scDisc{width:1.7rem;height:1.7rem}
+@keyframes scSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#scDisc{animation:none}}
+.scTxt{display:flex;flex-direction:column;justify-content:center;gap:.12rem;min-width:7.5rem;max-width:13rem;padding:0 .9rem 0 .7rem;white-space:nowrap;overflow:hidden}
 .scTxt b{font-size:.8rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;line-height:1;overflow:hidden;text-overflow:ellipsis}
 .scTxt span{font-size:.62rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;line-height:1;color:var(--aqua);overflow:hidden;text-overflow:ellipsis}
 #scBox.paused .scTxt span{color:var(--soft)}
@@ -940,7 +948,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.46),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 12:55 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 1:11 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -6888,31 +6896,46 @@ const LOBBY=(function(){
      everyone, so each is played by SoundCloud's own player, never copied. They take turns: when one ends the next begins (the frame is pointed at the next track), and
      the >> button on the bar skips on. Which song and how far in is kept in sessionStorage ('adsc') every couple of seconds, because picking another track reloads
      the page: the music then carries on from where it was instead of starting over. To add a song: its track id, its page and its name here. */
-  const SONGS=[{id:941699935,page:'https://soundcloud.com/3xod1a/exodia-celestia',name:'Celestia',by:'Exodia',dur:447030},
-    {id:2358288656,page:'https://soundcloud.com/celeswav/vertigo',name:'Vertigo',by:'celes.wav',dur:280356},
-    {id:2293000043,page:'https://soundcloud.com/dark-jesus/hydro-castcadia-4',name:'Hydro [Castcadia]',by:'shvchuk',dur:160046}];
+  /* art = the track's own cover on SoundCloud's picture server (the 200 px size), shown on the spinning disc in the bar */
+  const ART='https://i1.sndcdn.com/artworks-',SONGS=[
+    {id:941699935,page:'https://soundcloud.com/3xod1a/exodia-celestia',name:'Celestia',by:'Exodia',dur:447030,art:'FBYjb1RXBRhf07Am-ymDr1g-t200x200.jpg'},
+    {id:2358288656,page:'https://soundcloud.com/celeswav/vertigo',name:'Vertigo',by:'celes.wav',dur:280356,art:'pBPipJHVighTmIsu-WXllfg-t200x200.jpg'},
+    {id:2293000043,page:'https://soundcloud.com/dark-jesus/hydro-castcadia-4',name:'Hydro [Castcadia]',by:'shvchuk',dur:160046,art:'QG6t3ITtBzPF05bL-6jN8ig-t200x200.png'},
+    {id:2362712888,page:'https://soundcloud.com/elleyduhe/money-on-the-dash-407359217',name:'Money on the Dash',by:'Elley Duh\u00e9',dur:145713,art:'n8UzBpEOBr0n-0-t200x200.png'},
+    {id:2332006628,page:'https://soundcloud.com/celeswav/chroematica',name:'Chr\u00f6matica',by:'celes.wav',dur:286126,art:'SPHbMnsWVTbD-0-t200x200.jpg'},
+    {id:1452688570,page:'https://soundcloud.com/camouflybeats/always',name:'Always',by:'camoufly',dur:162452,art:'5ohpokO7slPWzJdn-pRy91w-t200x200.jpg'},
+    {id:188374267,page:'https://soundcloud.com/vantagenoise/5050a',name:'50//50',by:'VANTAGE //',dur:246225,art:'000104900536-9x6x9s-t200x200.jpg'},
+    {id:2160776928,page:'https://soundcloud.com/amirthetrash-music/formula-1',name:'Formula 1',by:'amirthetrash',dur:179686,art:'q7lcjJiYcpXW-0-t200x200.jpg'},
+    {id:2195617079,page:'https://soundcloud.com/yaego/ketamina-slowed-1',name:'Ketamina (slowed)',by:'yaego',dur:303483,art:'kSJVIFisW2L6-0-t200x200.jpg'}];
   /* The music bar (2026-12-07, the player, with a screenshot of SoundCloud's white one-line player sitting against the pink plate: "polish and make the interface of
      the audio look better, sometimes when I click pause it does not pause"). The bar is now the game's own: a pause / play button, the song and the artist, a skip
      button, a thin line that fills as the song goes, and a "SoundCloud" link to the track (the credit SoundCloud asks for). SoundCloud's player is still what plays the
      song, but it is kept out of sight (a few pixels, clear) and driven by messages. Pause was unreliable because the game restarted a paused player within a second
      (that was put in when music was said to stop by itself); now a pause made on THIS button is the player's own choice (SC.user) and nothing restarts it until play or
      skip is pressed, while a stop that nobody asked for is still undone. The choice is remembered with the song across a track load. */
-  const SC={i:0,pos:0,seek:0,fr:null,ui:null,user:false,ready:false,playing:false,tried:false,vol:-1,ask:0,was:false,sent:0,saved:0,shown:''};
-  try{const q=JSON.parse(sessionStorage.getItem('adsc')||'null');if(q&&q.i>=0&&q.i<SONGS.length){SC.i=q.i|0;SC.seek=Math.max(0,+q.pos||0);SC.user=!!q.u;}}catch(e){}
+  const SC={i:0,k:0,order:[],pos:0,seek:0,fr:null,ui:null,user:false,ready:false,playing:false,tried:false,vol:-1,ask:0,was:false,sent:0,saved:0,shown:''};
+  /* Shuffled (2026-12-07, the player, with six more songs: "shuffle them so no start track is the same"). SC.order = the songs in a random order, SC.k = where we
+     are in it. A new order is drawn each time the game is opened, and its first song is never the one the last visit opened with (localStorage 'adscFirst'). When the
+     order runs out another is drawn, not starting with the song that just played. Within one visit the order, the place and the position in the song are kept
+     (sessionStorage 'adsc'), because picking another track reloads the page. */
+  function scShuffle(not){const o=SONGS.map((_,i)=>i);for(let i=o.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)),t=o[i];o[i]=o[j];o[j]=t;}if(o.length>1&&o[0]===not){const j=1+Math.floor(Math.random()*(o.length-1)),t=o[0];o[0]=o[j];o[j]=t;}return o;}
+  {let ok=false;try{const q=JSON.parse(sessionStorage.getItem('adsc')||'null');if(q&&Array.isArray(q.o)&&q.o.length===SONGS.length&&q.o.slice().sort((a,b)=>a-b).every((v,i)=>v===i)&&q.k>=0&&q.k<SONGS.length){SC.order=q.o;SC.k=q.k|0;SC.seek=Math.max(0,+q.pos||0);SC.user=!!q.u;ok=true;}}catch(e){}
+    if(!ok){let last=-1;try{last=+localStorage.getItem('adscFirst');if(!(last>=0))last=-1;}catch(e){}SC.order=scShuffle(last);SC.k=0;try{localStorage.setItem('adscFirst',SC.order[0]);}catch(e){}}
+    SC.i=SC.order[SC.k];}
   const scSend=(k,v)=>{try{SC.fr.contentWindow.postMessage(JSON.stringify({method:k,value:v}),'https://w.soundcloud.com');}catch(e){}};
   const scUrl=(auto)=>'https://w.soundcloud.com/player/?url='+encodeURIComponent('https://api.soundcloud.com/tracks/'+SONGS[SC.i].id)+'&auto_play='+(auto?'true':'false')+'&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=false&single_active=false&color=%23ff4fa3';
   const scName=()=>SONGS[SC.i].name+' by '+SONGS[SC.i].by;
   const scFmt=ms=>{const t=Math.max(0,Math.floor(ms/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
   /* what the bar shows: song, artist, link, the pause / play picture, how far through */
-  function scPaint(){const u=SC.ui,q=SONGS[SC.i];if(!u)return;const key=SC.i+'|'+(SC.user?1:0);if(SC.shown!==key){SC.shown=key;u.name.textContent=q.name;u.by.textContent=q.by;u.via.href=q.page;u.box.classList.toggle('paused',SC.user);u.play.setAttribute('aria-label',SC.user?'Play music':'Pause music');u.play.title=SC.user?'Play':'Pause';if(SC.fr)SC.fr.setAttribute('title',scName()+', playing from SoundCloud');}
+  function scPaint(){const u=SC.ui,q=SONGS[SC.i];if(!u)return;const key=SC.i+'|'+(SC.user?1:0);if(SC.shown!==key){SC.shown=key;u.name.textContent=q.name;u.by.textContent=q.by;u.via.href=q.page;if(u.art!==SC.i){u.art=SC.i;u.disc.style.backgroundImage='url('+ART+q.art+')';}u.box.classList.toggle('paused',SC.user);u.play.setAttribute('aria-label',SC.user?'Play music':'Pause music');u.play.title=SC.user?'Play':'Pause';if(SC.fr)SC.fr.setAttribute('title',scName()+', playing from SoundCloud');}
     u.prog.style.width=(clamp(SC.pos/q.dur,0,1)*100).toFixed(1)+'%';const tm=scFmt(SC.pos)+' / '+scFmt(q.dur);if(u.time.textContent!==tm)u.time.textContent=tm;}
-  function scSave(){try{sessionStorage.setItem('adsc',JSON.stringify({i:SC.i,pos:Math.round(SC.pos),u:SC.user?1:0}));}catch(e){}}
+  function scSave(){try{sessionStorage.setItem('adsc',JSON.stringify({o:SC.order,k:SC.k,pos:Math.round(SC.pos),u:SC.user?1:0}));}catch(e){}}
   /* on to another song: d = +1 the next, -1 the one before. Pressing skip also un-pauses. */
-  function scGo(d,byHand){if(!SC.fr)return;if(byHand)SC.user=false;SC.i=(SC.i+d+SONGS.length)%SONGS.length;SC.pos=0;SC.seek=0;SC.ready=false;SC.playing=false;SC.vol=-1;SC.fr.src=scUrl(!SC.user);scPaint();scSave();if(optsOpen())optsPaint();}
+  function scGo(d,byHand){if(!SC.fr)return;if(byHand)SC.user=false;SC.k+=d;if(SC.k>=SC.order.length){SC.order=scShuffle(SC.i);SC.k=0;}else if(SC.k<0)SC.k=SC.order.length-1;SC.i=SC.order[SC.k];SC.pos=0;SC.seek=0;SC.ready=false;SC.playing=false;SC.vol=-1;SC.fr.src=scUrl(!SC.user);scPaint();scSave();if(optsOpen())optsPaint();}
   function scToggle(){SC.user=!SC.user;SC.ask=SC.sent=performance.now();scSend(SC.user?'pause':'play');scPaint();scSave();}
   function scMake(){SC.tried=true;const box=$('scBox');if(!box||/claude/i.test(location.hostname))return;      /* the claude.ai page refuses outside frames: do not even ask there */
-    box.innerHTML='<button type="button" id="scPlay"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="pa" d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/><path class="pl" d="M4.5 2.2L13 8l-8.5 5.8z"/></svg></button><div class="scTxt"><b id="scName"></b><span id="scBy"></span></div><span id="scTime"></span><button type="button" id="scNext" aria-label="Next song" title="Next song"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.6L8 8l-6 5.4zM8.5 2.6L14.5 8l-6 5.4z"/></svg></button><a id="scVia" target="_blank" rel="noopener">SoundCloud</a><i id="scProg"></i>';
-    SC.ui={box,play:$('scPlay'),name:$('scName'),by:$('scBy'),time:$('scTime'),via:$('scVia'),prog:$('scProg')};
+    box.innerHTML='<button type="button" id="scPlay"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="pa" d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/><path class="pl" d="M4.5 2.2L13 8l-8.5 5.8z"/></svg></button><span id="scDisc" aria-hidden="true"></span><div class="scTxt"><b id="scName"></b><span id="scBy"></span></div><span id="scTime"></span><button type="button" id="scNext" aria-label="Next song" title="Next song"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.6L8 8l-6 5.4zM8.5 2.6L14.5 8l-6 5.4z"/></svg></button><a id="scVia" target="_blank" rel="noopener">SoundCloud</a><i id="scProg"></i>';
+    SC.ui={box,disc:$('scDisc'),art:-1,play:$('scPlay'),name:$('scName'),by:$('scBy'),time:$('scTime'),via:$('scVia'),prog:$('scProg')};
     $('scPlay').addEventListener('click',e=>{e.stopPropagation();scToggle();});$('scNext').addEventListener('click',e=>{e.stopPropagation();scGo(1,true);});
     const f=document.createElement('iframe');f.setAttribute('allow','autoplay');f.setAttribute('scrolling','no');f.setAttribute('tabindex','-1');f.src=scUrl(false);
     f.addEventListener('load',()=>{for(const e of ['ready','play','pause','finish','playProgress'])scSend('addEventListener',e);});box.appendChild(f);SC.fr=f;scPaint();
