@@ -480,6 +480,12 @@ button.cell.locked:hover .pic{filter:none}
 #dial .dBoostTrack{fill:none;stroke:rgba(255,255,255,.22);stroke-width:6}
 #boostArc{fill:none;stroke:var(--aqua);stroke-width:6;filter:drop-shadow(0 0 3px rgba(111,243,255,.7))}
 #boostMark{stroke:#fff;stroke-width:1.6}
+/* the O that comes up when a timed boost is on offer: a key chip in the middle of the screen, low, with a line under it that runs out as the moment does */
+#pbKey{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);display:grid;justify-items:center;gap:.4rem;padding:.5rem .6rem .55rem;border:2px solid #ffe14a;background:rgba(11,6,22,.82);box-shadow:0 0 1.4rem rgba(255,225,74,.55);font-style:normal;cursor:pointer;animation:pbKeyIn .12s ease-out}
+#pbKey:hover{background:rgba(11,6,22,.82)}#pbKey:active:not(:disabled){transform:translateX(-50%) scale(.94)}
+#pbKey kbd{margin:0;padding:.05em .5em;border:0;background:none;color:#ffe14a;font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);font-size:2.3rem;line-height:1;font-weight:400}
+#pbKey i{display:block;width:3.6rem;height:.28rem;background:rgba(255,255,255,.2)}#pbKey u{display:block;height:100%;width:100%;background:#ffe14a}
+@keyframes pbKeyIn{from{transform:translateX(-50%) scale(1.6);opacity:0}}
 /* a timed boost (15-sim.js): while the moment is open the boost arc and its track flash gold; while a perfect boost burns the arc is gold */
 #speedo.pbwin #boostArc,#speedo.pbwin .dBoostTrack{stroke:#ffe14a;animation:pbWin .16s linear infinite alternate}#speedo.pbwin #boostArc{filter:drop-shadow(0 0 5px #ffe14a)}
 #speedo.pb #boostArc{stroke:#ffe14a;filter:drop-shadow(0 0 6px rgba(255,225,74,.95))}
@@ -667,6 +673,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
     </svg>
     <div id="speed" data-v="0">0</div><div class="label" id="speedUnit">km/h</div>
   </div>
+  <button id="pbKey" type="button" hidden aria-label="Press O for a boost"><kbd>O</kbd><i><u id="pbBar"></u></i></button>
   <div id="dmgRow" aria-live="polite"></div>
   <div id="toast"></div>
   <div id="touch">
@@ -762,7 +769,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 8:27 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 8:32 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -6554,7 +6561,7 @@ function startRace(){
   RACE_PAY=carPay(CARS[ci]);RACE_HARD=carHard(CARS[ci]);
   {const T=tourLive();tourRace=null;if(T&&T.car===CARS[ci].id&&MAP_ID===T.maps[T.round]){tourRace=T;T.racing=true;if(!Array.isArray(T.field)||T.field.length!==TOUR[T.round].left-1)T.field=RIVAL_POOL.map((r,k)=>k).sort((a,b)=>RIVAL_POOL[b].skill-RIVAL_POOL[a].skill).slice(0,TOUR[T.round].left-1);store();RACE_HARD+=TOUR_HARD[T.round];}
     const ch=$('tourChip');if(ch){ch.hidden=!tourRace;if(tourRace){const R=TOUR[T.round];ch.textContent='Cup · '+R.name+' · '+(T.round<3?'top '+R.need+' of '+R.left+' go through':'win it');}}}
-  Object.assign(player,{s:8,x:-5.2,y:0,v:0,psi:0,th:0,lap:0,boost:.3,rings:0,hitT:0,done:false,yaw:0,beta:0,drift:0,driftT:0,chain:0,hold:0,sPrev:false,draft:0,towT:0,near:0,bumps:0,kick:0,slide:0,stv:0,hitW:0,pads:0,crash:0});ghostBuild(player.g);ghRec=[];ghNext=0;ghrRec=[];ghrNext=0;ghI=0;dmgReset();player.pbWin=0;player.pb=0;player.pbs=0;player.bPrev=false;
+  Object.assign(player,{s:8,x:-5.2,y:0,v:0,psi:0,th:0,lap:0,boost:.3,rings:0,hitT:0,done:false,yaw:0,beta:0,drift:0,driftT:0,chain:0,hold:0,sPrev:false,draft:0,towT:0,near:0,bumps:0,kick:0,slide:0,stv:0,hitW:0,pads:0,crash:0});ghostBuild(player.g);ghRec=[];ghNext=0;ghrRec=[];ghrNext=0;ghI=0;dmgReset();player.pbWin=0;player.pb=0;player.pbs=0;player.oPrev=false;player.oTap=false;
   /* the field: the nine regulars, or in a cup round everyone still in it. Nine line up one behind the other as they always have; a bigger field forms rows of five
      over the same 90 m, the quickest at the front, so the player starts at the back of all of them */
   {const want=tourRace?tourRace.field:[0,1,2,3,4,5,6,7,8];if(want.length!==rivals.length||want.some((q,k)=>RIVAL_POOL[q]!==rivals[k])){setField(want);dressRivals();}
@@ -6699,7 +6706,7 @@ function spinStep(dt){const p=player;if(p.dmgCd>0)p.dmgCd-=dt;if(!(p.spin>0))ret
    48 m corners the road turned away faster than the steering could follow, which is what "the map is turning my car" was), and the chase camera is on a spring
    (16-draw.js). Do not change these numbers to fix how a bend LOOKS: that is the camera's job. */
 const ROAD_G=27,STEER_ASSIST=.35,DRIFT_MIN_V=24;
-const PB={win:.45,len:1.8,top:1.12,pull:1.3};      /* the timed boost: how long each moment stays open, how long a perfect boost lasts, and what it adds (see stepPlayer) */
+const PB={win:.9,len:1.8,top:1.08,pull:1.2};      /* the timed boost: how long each moment stays open, how long a perfect boost lasts, and what it adds (see stepPlayer) */
 /* Sky lanes carry the car towards the outside of a bend: AIR_DRIFT x curvature x speed squared, at most AIR_DRIFT_MAX m/s. (Until 2026-12-04 it was .33 and 14: every
    bend, however gentle, pushed at the full 14 m/s. Now a wide sweep pushes a little and only a tight one pushes hard.) */
 const AIR_DRIFT=.1,AIR_DRIFT_MAX=11;
@@ -6713,14 +6720,15 @@ function stepPlayer(dt){
     if(road){const tx=autoLane(p),want=clamp((tx-p.x)*.05,-.22,.22);A=p.psi>want+.025;D=p.psi<want-.025;const vc=cornerV(p.s,ROAD_G*sp.hand*(sp.grip||1))*.94;if(p.v>vc+1){W=false;S=p.v>vc+5;}frame(p.s,F);}
     else{const tx=a>.5?ringX(p.s+60)*a*a:autoLane(p);A=p.x>tx+1.5;D=p.x<tx-1.5;if(a>.5){const ty=Math.max(ringY(p.s+60)*a,flyFloor(a,F.p.y)+2);W=p.y<ty-1;S=p.y>ty+1;}}
     B=p.boost>.6*cap;}
-  /* Timed boost (2026-12-06, the player: "timing boost makes you go faster"). There are moments when a boost counts for more: the green light, the instant the car
-     leaves the road for a sky lane, the instant it touches down, and the end of a drift. Each opens a short window (p.pbWin, PB.win s; the boost arc flashes gold).
-     Press boost INSIDE the window, not before it: holding the key through does not count, it has to be a fresh press, and there has to be something in the bar.
-     That is a perfect boost: for PB.len s the boost is PB.top faster and pulls PB.pull harder than an ordinary one. The autopilot does not use it. */
-  {const fresh=B&&!p.bPrev;p.bPrev=B;if(p.pbWin>0){p.pbWin-=dt;if(fresh&&p.boost>0&&state==='race'&&!auto){p.pbWin=0;p.pb=PB.len;p.pbs=(p.pbs||0)+1;toast('PERFECT BOOST','+'+Math.round((PB.top-1)*100)+'% speed',.8);sfxPerfect();flash=Math.max(flash,.2);}}if(p.pb>0)p.pb-=dt;}
-  const boosting=B&&p.boost>0&&state==='race',perfect=boosting&&p.pb>0;p.bst=boosting;p.gas=W?1:S?-1:0;      /* for the engine sound: throttle and boost as the car has them, autopilot included */
+  /* Timed boost (2026-12-06, the player: "timing boost makes you go faster", then, of the first version, which read the boost key itself: "take away the timed
+     boost, or maybe press o when it comes up"). There are moments when a burst is on offer: the green light, the instant the car leaves the road for a sky lane,
+     the instant it touches down, and the end of a drift. Each puts an O on the screen for PB.win s (#pbKey; the boost arc flashes gold). Press O while it is up
+     (or tap it) and the car gets a burst for PB.len s: the pull and top speed of a boost and PB.top more, without taking anything from the boost bar. The boost
+     key has nothing to do with it any more. Miss the O and nothing happens. The autopilot does not use it. */
+  {const O=!!keys.o,fresh=(O&&!p.oPrev)||p.oTap;p.oPrev=O;p.oTap=false;if(p.pbWin>0){p.pbWin-=dt;if(fresh&&state==='race'&&!auto&&!(p.spin>0)){p.pbWin=0;p.pb=PB.len;p.pbs=(p.pbs||0)+1;toast('PERFECT','+'+Math.round((PB.top-1)*100)+'% speed',.7);sfxPerfect();flash=Math.max(flash,.2);}}if(p.pb>0)p.pb-=dt;}
+  const boosting=B&&p.boost>0&&state==='race',perfect=p.pb>0&&state==='race';p.bst=boosting||perfect;p.gas=W?1:S?-1:0;      /* for the engine sound: throttle and boost as the car has them, autopilot included */
   if(boosting)p.boost=Math.max(0,p.boost-dt*.22/(sp.nitro||1));
-  p.kick=Math.max(0,p.kick-dt);p.slide=Math.max(0,p.slide-dt);const surge=boosting||p.kick>0;
+  p.kick=Math.max(0,p.kick-dt);p.slide=Math.max(0,p.slide-dt);const surge=boosting||perfect||p.kick>0;
   const vmax=lerp(V_ROAD*(sp.road||1),V_AIR*sp.top,Math.pow(a,1.4))*(surge?BST:1)*(perfect?PB.top:1)*(1+.07*(p.draft||0));      // sp.road: the gearbox part (road top speed)
   const thr=lerp(W?1:0,1,ss(.15,.6,a));
   const pull=lerp(26*(1-.72*clamp(p.v/vmax,0,1)),62,ss(.05,.5,a))*sp.acc*(surge?1.6:1)*(perfect?PB.pull:1);      // on the road the thrust fades towards top speed
@@ -7056,7 +7064,7 @@ function drawHud(a){const p=player,D=drawHud;{const n=spdN(p.v);if(D.n!==n){D.n=
   
   $('lap').textContent=Math.min(LAPS,p.lap+1)+'/'+LAPS;{const pl=1+rivals.filter(r=>r.lap*L+r.s>p.lap*L+p.s).length;$('pos').textContent=pl+'/'+(rivals.length+1);if(tourRace)$('tourChip').classList.toggle('ok',pl<=TOUR[tourRace.round].need);}$('time').textContent=fmt(raceT);
   const m=$('mode'),air=a>.5;if(m.classList.contains('air')!==air){m.className='glass '+(air?'air':'road');m.textContent=air?'AIR · 空':'ROAD · 道路';if(state==='race'){toast(air?'TAKEOFF':'TOUCHDOWN',air?'W climb · S dive':'W gas · S brake · Shift drift',1.1);sfxAir(air);p.pbWin=PB.win;}}      /* leaving the road and touching down each open a timed-boost moment */
-  {const w=p.pbWin>0&&state==='race',b=p.pb>0&&p.bst;if(D.pw!==w){D.pw=w;$('speedo').classList.toggle('pbwin',w);}if(D.pb!==b){D.pb=b;$('speedo').classList.toggle('pb',!!b);}}
+  {const w=p.pbWin>0&&state==='race'&&!auto,b=p.pb>0&&p.bst;if(D.pw!==w){D.pw=w;$('speedo').classList.toggle('pbwin',w);$('pbKey').hidden=!w;}if(w)$('pbBar').style.width=Math.round(clamp(p.pbWin/PB.win,0,1)*100)+'%';if(D.pb!==b){D.pb=b;$('speedo').classList.toggle('pb',!!b);}}
   drawPane();}
 
 let last=performance.now(),tAll=0;const FRAME_CTX={camera,player,air:0,speed:0,state:''},PRE_CTX={scene:null,camera:null,state:''};
@@ -7083,7 +7091,7 @@ function step(dt){if(DBG.frozen)dt=0;DBG.frameStart();tAll+=dt;
     if(state==='title')gcam.position.set(Math.sin(tAll*.15)*5,3.0,tall?24:17.5);else gcam.position.set(gx+(tall?0:-2.9*oz),1.05+D*Math.sin(el),D*Math.cos(el));
     if(state==='shop'&&tall){gcam.position.set(gx,3.6+19*oz*Math.sin(ORB.p),19*oz*Math.cos(ORB.p));gcam.lookAt(gx,-4.6,0);}else gcam.lookAt(gx+(look&&!tall?-2.0*oz:0),1.05,0);if(typeof garageSpot!=='undefined'){garageSpot.position.x=gx;garageSpot.target.position.x=gx;}DBG.applyCam();Post.fx.garage=true;
   }else{
-    if(state==='count'){countT-=dt;const n=Math.ceil(countT);if(n!==Math.ceil(countT+dt)){if(n>0&&n<4){toast(String(n),'',.8);sfxCount(false);}else if(n<=0){toast('GO','出発',.9);sfxCount(true);state='race';player.pbWin=PB.win;player.bPrev=!!keys[' '];}      /* the green light opens a timed-boost moment; a key already held does not count */}}
+    if(state==='count'){countT-=dt;const n=Math.ceil(countT);if(n!==Math.ceil(countT+dt)){if(n>0&&n<4){toast(String(n),'',.8);sfxCount(false);}else if(n<=0){toast('GO','出発',.9);sfxCount(true);state='race';player.pbWin=PB.win;player.oPrev=!!keys.o;}      /* the green light opens a timed-boost moment; a key already held does not count */}}
     if(state==='race'){const g=dt*TS;raceT+=g;lapT+=g;stepPlayer(g);if(state==='race')ghostRecStep();if(state==='race')stepRivals(g);}
     if(state==='results'){player.v=Math.max(40,player.v-30*dt);player.s=wrap(player.s+player.v*dt);player.psi*=.9;stepRivals(dt);}
     viewScene=scene;viewCam=camera;if(state!=='pause'){const g=state==='race'?dt*TS:dt;stepTraffic(state==='count'&&countT>COUNT_LEN?0:g);DBG.mark('sim');const a=drawWorld(g,tAll);DBG.mark('world');DBG.applyCam();FRAME_CTX.air=a;FRAME_CTX.speed=player.v/V_AIR;FRAME_CTX.state=state;Hooks.run('frame',dt,tAll,FRAME_CTX);DBG.mark('hooks');drawHud(a);engineSound(player.v,a,state==='race'||state==='count');DBG.mark('hud');}
@@ -7136,6 +7144,7 @@ $('btnResume').onclick=resume;$('btnRestart').onclick=()=>{if(!tourRace)startRac
   canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
   canvas.addEventListener('wheel',e=>{if(!on())return;e.preventDefault();ORB.zoom=clamp(ORB.zoom*Math.exp(e.deltaY*.0012),.55,1.5);ORB.used=true;ORB.idle=0;},{passive:false});
   canvas.addEventListener('dblclick',()=>{if(on()){ORB.pitch=0;ORB.zoom=1;}});}
+$('pbKey').addEventListener('pointerdown',e=>{e.preventDefault();player.oTap=true;});      /* the O that comes up for a timed boost can be tapped as well as pressed */
 document.querySelectorAll('#touch button').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();audioOn();if(k==='c'){nextCam();return;}keys[k]=true;});['pointerup','pointerleave','pointercancel'].forEach(n=>b.addEventListener(n,()=>keys[k]=false));});
 
 /* ---------- debug + capture API: window.__sora (used by tools/shot.mjs; does nothing unless called) ---------- */
@@ -7331,7 +7340,7 @@ get DMG(){return DMG;},
     /** the show car in bay i: its kit, size and wheel hubs (model metres), for placing the eye */
     cabin(i,full){const g=showCars[i],u=g.userData,pb=u.paintBox;if(full)return (u.bodyMeshes||[]).map(m=>{m.geometry.computeBoundingBox();const b=m.geometry.boundingBox,r=v=>+v.toFixed(2);return [m.material.name||m.material.type,r(b.min.x),r(b.max.x),r(b.min.y),r(b.max.y),r(b.min.z),r(b.max.z),Math.round((m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3)];});return {kid:u.kid,dims:u.dims,box:pb?{min:pb.min.toArray().map(v=>+v.toFixed(2)),size:pb.size.toArray().map(v=>+v.toFixed(2))}:null,pos:g.position.toArray(),rot:+g.rotation.y.toFixed(3)};},
     /** drive the player by script for `sec` seconds with these keys held (e.g. {w:1,d:1,shift:1}); returns the drift state. For checking the handling. */
-    drive(k,sec){auto=false;api.frozen=false;for(const q of ['w','a','s','d',' ','shift'])keys[q]=!!k[q===' '?'space':q];let n=Math.round(sec*60);const o=[];for(let i=0;i<n;i++){raceT+=1/60;if(k.clear)traffic.forEach(t=>{t.on=false;});stepPlayer(1/60);stepRivals(1/60);if(!k.clear)stepTraffic(1/60);}
+    drive(k,sec){auto=false;api.frozen=false;for(const q of ['w','a','s','d',' ','shift','o'])keys[q]=!!k[q===' '?'space':q];let n=Math.round(sec*60);const o=[];for(let i=0;i<n;i++){raceT+=1/60;if(k.clear)traffic.forEach(t=>{t.on=false;});stepPlayer(1/60);stepRivals(1/60);if(!k.clear)stepTraffic(1/60);}
       const p=player;return {v:+p.v.toFixed(1),x:+p.x.toFixed(1),psi:+p.psi.toFixed(2),beta:+p.beta.toFixed(2),drift:p.drift,chain:p.chain,driftT:+p.driftT.toFixed(2),boost:+p.boost.toFixed(2),s:Math.round(p.s),walls:p.hitW};},
     tab(t){if(state!=='shop')toShop();setShopTab(t);return true;},hover(id){shopHover=id||null;shopDetail();shopLook(false);return true;},own(...ids){for(const id of ids){const it=ITEM(id);if(!it)continue;if(it.type==='part'){save.parts[id]=(save.parts[id]|0)+1;if(!save.seen.includes(id))save.seen.push(id);}else if(!save.inv.includes(id))save.inv.push(id);}if(state==='shop')refreshShop();return save.inv.length;},
     crate(id,n){openCrate(id,n);return rv&&rv.drops?rv.drops.map(x=>x.it.id+':'+x.it.rar):lastDrop&&lastDrop.it.id;},rvState(){return rv?{phase:rv.phase,cls:rv.cls,n:rv.drops?rv.drops.length:1}:null;},
