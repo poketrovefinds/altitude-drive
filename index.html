@@ -155,9 +155,13 @@ button.go kbd{background:#2a0620;color:var(--ink)}
 #garage .top,#maps .top{grid-column:1/-1;display:flex;justify-content:space-between;align-items:flex-start;gap:1rem}
 #card{align-self:start;margin-top:.4rem;padding:1.35rem 1.5rem 1.3rem;display:flex;flex-direction:column;gap:1.05rem;min-width:0;background:rgba(20,9,34,.66);border-color:rgba(255,170,215,.24)}
 /* previous / next car: one arrow each side of the car, at its height (they used to sit under the card) */
-#btnPrev,#btnNext{position:absolute;top:54%;width:3.2rem;height:4.6rem;padding:0;display:grid;place-items:center;gap:.3rem;border:0;transform:translateY(-50%);background:rgba(18,8,30,.62);font-size:1.1rem;font-style:normal}
+/* 2026-12-07, the player (two screenshots: the workshop's car picker and these): "I dont like the second arrow pads, but I like the first, can you adapt it". The locker
+   room's previous / next are now the same thing as the ends of the workshop's picker: a slim dark cell with a hairline edge, a thin chevron, solid pink under the
+   pointer. No key letters on them (the workshop's have none either; A and D still change car). */
+#btnPrev,#btnNext{position:absolute;top:54%;width:2.6rem;height:3.5rem;padding:0;display:grid;place-items:center;border:1px solid var(--edge);transform:translateY(-50%);background:linear-gradient(rgba(255,255,255,.07),rgba(255,255,255,.07)),rgba(10,4,20,.8);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-style:normal;transition:background .15s}
+#btnPrev svg,#btnNext svg{width:1rem;height:1rem;display:block}
 #btnPrev{left:calc(var(--pl) + 25.5rem)}#btnNext{right:var(--pr)}
-#btnPrev:hover,#btnNext:hover{background:rgba(255,79,163,.6)}#btnPrev:active,#btnNext:active{transform:translateY(-50%) scale(.94)!important}
+#btnPrev:hover,#btnNext:hover{background:var(--pink)}#btnPrev:active,#btnNext:active{transform:translateY(-50%) scale(.94)!important}
 #btnPrev kbd,#btnNext kbd{margin:0;font-size:.74rem}
 #carName{font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack);font-size:1.5rem;line-height:1.08;letter-spacing:.012em;overflow-wrap:anywhere;box-sizing:border-box;width:calc(86% + 1.5rem);min-height:3.4rem;display:flex;align-items:center;margin:-1.35rem 0 0 -1.5rem;padding:.75rem 2.6rem .7rem 1.5rem;background:rgba(255,79,163,.2);border-bottom:1px solid var(--edge);clip-path:polygon(0 0,100% 0,calc(100% - 1.7rem) 100%,0 100%)}
 #carJp{color:var(--pink);font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack);letter-spacing:.2em}
@@ -744,7 +748,7 @@ html.attitle #title{background:none}
   <div class="actions">
     <div><button id="btnAcct2" type="button" hidden>Account</button><button id="btnOpts" type="button">Settings<kbd>O</kbd></button><button id="btnAlbum">Collection<kbd>V</kbd></button><button id="btnShop">Workshop<kbd>X</kbd></button><button id="btnTour">Cup<kbd>T</kbd></button><button class="go" id="btnMain">Race</button></div>
   </div>
-  <button id="btnPrev" aria-label="Previous car">◀<kbd>A</kbd></button><button id="btnNext" aria-label="Next car">▶<kbd>D</kbd></button>
+  <button id="btnPrev" aria-label="Previous car"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5L5 8l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="btnNext" aria-label="Next car"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 2.5L11 8l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <div id="help"><kbd>W</kbd><kbd>S</kbd> gas, brake &nbsp; <kbd>A</kbd><kbd>D</kbd> steer &nbsp; <kbd>Shift</kbd> drift &nbsp; <kbd>Space</kbd> boost &nbsp; <kbd>C</kbd> camera &nbsp; <kbd>G</kbd> ghost &nbsp; <kbd>Esc</kbd> pause
   </div>
 </section>
@@ -884,7 +888,7 @@ html.attitle #title{background:none}
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 10:59 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 11:02 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
