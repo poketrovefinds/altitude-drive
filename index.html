@@ -451,8 +451,7 @@ button.cell.locked:hover .pic{filter:none}
 #mapCards .mapCard.side{filter:brightness(.5) saturate(.75)}#mapCards .mapCard.side:hover{filter:brightness(.9)}
 #mapCards .mapCard.far{opacity:0;pointer-events:none}
 .mapCard canvas{display:block;width:100%;height:auto;aspect-ratio:800/420;flex:none;background:rgba(8,3,16,.6)}
-.mapCard .jp{font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);color:var(--pink);letter-spacing:.18em;font-size:.82rem;margin-top:.35rem}
-.mapCard .nm{font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack);font-size:1.5rem;line-height:1.08;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mapCard .nm{flex:none;margin-top:.55rem;font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack);font-size:1.5rem;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}      /* line-height 1.3: at 1.08 the box cut the tails off y and p */
 .mapCard p{margin:.1rem 0 0;flex:1 1 0;min-height:0;overflow:hidden;color:var(--soft);line-height:1.4;font-size:.88rem;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
 .mapCard .state{flex:none;font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:.8rem;line-height:1.2;color:var(--aqua);min-height:1.2em;padding-right:1.2rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #mapCards .mapCard .price{position:absolute;top:1.45rem;right:1.45rem;padding:.2rem .5rem;font-weight:700;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;background:rgba(10,4,20,.82);color:var(--peach);border:1px solid var(--peach)}.mapCard .price:empty{display:none}
@@ -778,7 +777,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 10:17 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 10:20 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -6561,8 +6560,8 @@ function refreshMaps(){const N=MAP_IDS.length,cur=MAPS[MAP_IDS[mapSel]],cbest=sa
   /* what used to be a line on every card (struck out in the mock-up) is said once, for the track in hand, under the heading */
   $('mapCar').textContent=cur.laps+' laps · '+cur.km.toFixed(1)+' km a lap · wins '+(Math.round(PRIZES[0]*carPay(CARS[sel])*mapLen(cur)/10)*10).toLocaleString()+' CR'+(cbest?' · best '+fmt(cbest):'')+' · driving the '+CARS[sel].name+' ×'+carPay(CARS[sel])+(venueK()>1?' · venue licences +'+Math.round((venueK()-1)*100)+'%':'');
   const box=$('mapCards');if(!box.children.length){MAP_IDS.forEach((id,i)=>{const m=MAPS[id],b=document.createElement('button');b.className='mapCard';b.dataset.id=id;
-    b.innerHTML='<canvas width="800" height="420"></canvas><span class="price"></span><div class="jp"></div><div class="nm"></div><p></p><div class="state"></div>';
-    const cv=b.querySelector('canvas');b.querySelector('.jp').textContent=m.jp;b.querySelector('.nm').textContent=m.name;b.querySelector('p').textContent=m.blurb;drawMapThumb(cv,m);
+    b.innerHTML='<canvas width="800" height="420"></canvas><span class="price"></span><div class="nm"></div><p></p><div class="state"></div>';      /* no Japanese line over the name: the player struck it out (2026-12-06) */
+    const cv=b.querySelector('canvas');b.querySelector('.nm').textContent=m.name;b.querySelector('p').textContent=m.blurb;drawMapThumb(cv,m);
     b.onclick=()=>{audioOn();if(mapWait)return;if(mapSel===i)pickMap();else{mapSel=i;mapArm=null;blip(440,.06,'square',.05);refreshMaps();}};      /* a card at the side comes to the front; the front card is the race */
     cv.onmouseenter=()=>{if(mapSel===i)mapDraw(cv,m);};box.appendChild(b);});
     let wl=0;box.addEventListener('wheel',e=>{const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY,now=performance.now();if(Math.abs(d)<8||now-wl<170)return;wl=now;moveMap(d>0?1:-1);},{passive:true});}
