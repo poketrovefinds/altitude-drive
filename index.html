@@ -600,10 +600,12 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 .sheet .plate{--dot:1.4rem}
 /* the highlight a game controller moves from button to button (17a-gamepad.js) */
 .padFocus{outline:3px solid var(--aqua)!important;outline-offset:3px;box-shadow:0 0 0 6px rgba(111,243,255,.22)}
+/* 2026-12-07, the player: "make the background a little darker so the logo pops out": the artwork on the loading screen and behind the title lies under a 46% dark
+   wash (the first layer of each background below). The picture file itself is untouched. */
 /* The loading screen for a race (2026-12-07): the player's own artwork (assets/loading.webp, from tools/assets/loading-src) full screen, the logo in the middle, a thin
    bar along the bottom that fills as the track loads. It is up from the first paint when the page opens straight into a race (html.goload, set by the one-line script
    under the element) and the moment a track that needs loading is picked; it fades away when the race is on the grid. The title screen's own black opening is as it was. */
-#loading{position:fixed;inset:0;z-index:85;display:grid;place-items:center;background:#0b0616 url(assets/loading.webp) center/cover no-repeat;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .55s ease,visibility 0s .55s}
+#loading{position:fixed;inset:0;z-index:85;display:grid;place-items:center;background:linear-gradient(rgba(9,3,20,.46),rgba(9,3,20,.46)),#0b0616 url(assets/loading.webp) center/cover no-repeat;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .55s ease,visibility 0s .55s}
 html.goload #loading{opacity:1;visibility:visible;pointer-events:auto;transition:none}
 #loadLogo{display:block;width:min(58vw,62rem);max-width:92vw;height:auto;filter:drop-shadow(0 .7rem 1.8rem rgba(8,2,18,.75)) drop-shadow(0 0 .25rem rgba(8,2,18,.6))}
 #loadTrack{position:absolute;left:0;right:0;bottom:0;height:.45rem;background:rgba(8,2,18,.55)}
@@ -623,7 +625,7 @@ html.goload #loading{opacity:1;visibility:visible;pointer-events:auto;transition
 @media (prefers-reduced-motion:reduce){#fxToast{transition:none}#fxToast.pop{animation:none}}
 /* The player's artwork behind the title screen too (2026-12-07, "update loading/menu image"): #titleBg lies over the 3D room while the title is up (html.attitle, set
    in show()) and fades away when the locker room opens. The small lines at the bottom get a dark strip so they can be read on it. */
-#titleBg{position:fixed;inset:0;z-index:0;background:#0b0616 url(assets/loading.webp) center/cover no-repeat;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .7s ease,visibility 0s .7s}
+#titleBg{position:fixed;inset:0;z-index:0;background:linear-gradient(rgba(9,3,20,.46),rgba(9,3,20,.46)),#0b0616 url(assets/loading.webp) center/cover no-repeat;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .7s ease,visibility 0s .7s}
 html.attitle #titleBg{opacity:1;visibility:visible;transition:none}
 html.attitle #title{background:none}
 #titleFoot{padding:.3rem .7rem;margin:-.3rem -.7rem;background:rgba(10,4,20,.62)}#loadLine:not(:empty){padding:.3rem .7rem;background:rgba(10,4,20,.62)}
@@ -853,7 +855,7 @@ html.attitle #title{background:none}
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 10:34 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 10:35 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
