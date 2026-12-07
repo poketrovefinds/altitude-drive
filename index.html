@@ -988,7 +988,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.46),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 3:43 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 4:13 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -2021,7 +2021,10 @@ const turbK=s=>{for(const z of TURB){const d=wdiff(s,z.s0+z.len/2)+z.len/2;if(d>
 const turbIdx=(j,pad)=>{for(const z of TURB)if(j>=z.i0-(pad||0)&&j<=z.i1+(pad||0))return true;return false;};
 const WM={X:0,Y:0,roll:0};
 function wallMap(x){const ax=Math.abs(x);if(ax<=TURB_X0){WM.X=x;WM.Y=0;WM.roll=0;return WM;}const sg=x<0?-1:1,th=Math.min((ax-TURB_X0)/TURB_RW,1.5);WM.X=sg*(TURB_X0+TURB_RW*Math.sin(th));WM.Y=TURB_RW*(1-Math.cos(th));WM.roll=-sg*th;return WM;}
-const turbBladeW=r=>lerp(3.9,2.75,clamp((r-2.4)/(TURB_R-2.4),0,1));
+/* a blade's shape (06b-turbines.js builds it from these, and the collision test reads its width from them): f = 0 at the root, 1 at the tip.
+   Like a wind turbine's: a round root, widest a fifth of the way out, then a long taper; twisted, steep at the root and nearly flat at the tip. */
+const TURB_R0=2.2,turbChord=f=>f<.18?lerp(1.7,4.3,ss(0,.18,f)):lerp(4.3,1.25,Math.pow((f-.18)/.82,.9)),turbPitch=f=>lerp(.75,.1,Math.pow(f,.6)),turbThick=f=>f<.18?lerp(.9,.24,ss(0,.18,f)):lerp(.24,.13,(f-.18)/.82);
+const turbBladeW=r=>{const f=clamp((r-TURB_R0)/(TURB_R-TURB_R0),0,1),c=turbChord(f),p=turbPitch(f);return c*Math.cos(p)+c*turbThick(f)*Math.sin(p);};
 function turbMargin(f,x,t){wallMap(x);const rx=WM.X,ry=WM.Y+.7-TURB_HUB,r=Math.hypot(rx,ry);if(r<4)return -1;const phi=Math.atan2(rx,-ry),b0=f.ph+f.w*(turbT+(t||0)),half=(turbBladeW(r)/2+1.15)/r;let m=9;
   for(let k=0;k<TURB_NB;k++){let d=(phi-b0-k*6.283185/TURB_NB)%6.283185;if(d>Math.PI)d-=6.283185;if(d<-Math.PI)d+=6.283185;m=Math.min(m,Math.abs(d)-half);}return m;}
 function turbCross(c,s0){for(const z of TURB)for(const f of z.fans){const d0=wdiff(f.s,s0),d1=wdiff(f.s,c.s);if(d0>=0&&d1<0&&d0<60)return {f,m:turbMargin(f,c.x)};}return null;}
@@ -2036,7 +2039,9 @@ const glow=[];
 function glowBox(pm,x,y,z,w,h,d,col){const m=new THREE.Matrix4().compose(new V3(x,y,z),new THREE.Quaternion(),new V3(w,h,d));if(pm)m.premultiply(pm);glow.push({m,c:col});}
 function flushGlow(){const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshBasicMaterial({color:0xffffff}),glow.length);
   glow.forEach((g,i)=>{im.setMatrixAt(i,g.m);im.setColorAt(i,g.c);});im.frustumCulled=false;im.name='neon';world.add(im);}
-const NEON=[hdr(0xff4fa3,3),hdr(0x6ff3ff,2.6),hdr(0xffb37a,2.8),hdr(0xffffff,2.4),hdr(0xb46bff,3)];
+/* 2026-12-07, the player: "the leds are too bright around the road and tunnels". These five colours light every tunnel frame, megastructure rim and landmark:
+   they were 3, 2.6, 2.8, 2.4 and 3 times full brightness, which the glow pass turned into wide halos. Now about 40% of that: lit, with a thin glow. */
+const NEON=[hdr(0xff4fa3,1.2),hdr(0x6ff3ff,1.05),hdr(0xffb37a,1.15),hdr(0xffffff,1),hdr(0xb46bff,1.2)];
 const CLUSTERS=[[-100,1350,470,430],[300,-1420,470,430],[-1600,-500,400,380],[1350,250,330,480],[0,0,290,800]];
 const TOWER=new V3(MAP.tower[0],0,MAP.tower[1]);
 /* ---------- HK: the Hong Kong districts, built from the kit in assets/hk.json + assets/hk.glb ----------
@@ -2869,21 +2874,41 @@ const TURBF=[];
     g.fillStyle='rgba(0,0,0,.4)';g.fillRect(0,0,w,3);g.fillRect(0,h/2,w,2);
     for(const [a,b,dir] of [[0,uRide,1],[1-uRide,1,-1]]){g.fillStyle='#3a3742';g.fillRect(ux(a),0,ux(b)-ux(a),h);g.strokeStyle='rgba(255,255,255,.2)';g.lineWidth=5;
       for(let x=ux(a)+26;x<ux(b)-20;x+=64){g.beginPath();g.moveTo(x-dir*14,h*.3);g.lineTo(x+dir*14,h*.5);g.lineTo(x-dir*14,h*.7);g.stroke();}}});
-  const glow=canvasTex(TW,TH,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);g.fillStyle='#6ff3ff';g.fillRect(ux(uRide)-4,0,8,h);g.fillStyle='#ff4fa3';g.fillRect(ux(1-uRide)-4,0,8,h);
-    g.fillStyle='#fff2d8';g.fillRect(ux(uRide)+40,h-12,ux(1-uRide)-ux(uRide)-80,10);g.fillStyle='rgba(255,255,255,.55)';for(const x of [ux(uRide*.5),ux(1-uRide*.5)])g.fillRect(x-2,h*.1,4,h*.25);});
+  const glow=canvasTex(TW,TH,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);g.fillStyle='#6ff3ff';g.fillRect(ux(uRide)-2,0,4,h);g.fillStyle='#ff4fa3';g.fillRect(ux(1-uRide)-2,0,4,h);
+    g.fillStyle='#fff2d8';g.fillRect(ux(.5)-170,h-7,340,6);      /* one lamp strip along the crown of the roof, not a ring of light round the whole tube */g.fillStyle='rgba(255,255,255,.55)';for(const x of [ux(uRide*.5),ux(1-uRide*.5)])g.fillRect(x-2,h*.1,4,h*.25);});
   for(const t of [map,glow]){t.wrapS=THREE.ClampToEdgeWrapping;t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;}
-  const liner=new THREE.MeshStandardMaterial({map,emissive:0xffffff,emissiveMap:glow,emissiveIntensity:2.2,roughness:.5,metalness:.55,envMapIntensity:.5,side:THREE.DoubleSide});
+  const liner=new THREE.MeshStandardMaterial({map,emissive:0xffffff,emissiveMap:glow,emissiveIntensity:1.1,roughness:.72,metalness:.25,envMapIntensity:.3,side:THREE.DoubleSide});
   const hull=new THREE.MeshStandardMaterial({color:0x17131f,roughness:.85,metalness:.2,envMapIntensity:.15,side:THREE.DoubleSide});
   const metal=new THREE.MeshStandardMaterial({color:0x4b4a55,roughness:.4,metalness:.8,envMapIntensity:.7});
-  /* a blade: steel with hazard stripes toward the tip, and both edges lit orange so its place can be read from a long way off, in the dark too */
-  const bMap=canvasTex(128,1024,(g,w,h)=>{g.fillStyle='#8f9099';g.fillRect(0,0,w,h);for(let y=0;y<h;y+=64){g.fillStyle='rgba(0,0,0,.18)';g.fillRect(0,y,w,2);}
-    g.save();g.beginPath();g.rect(0,0,w,h*.22);g.clip();g.fillStyle='#f2b21d';g.fillRect(0,0,w,h*.22);g.fillStyle='#16131a';for(let y=-w;y<h*.22+w;y+=44){g.beginPath();g.moveTo(0,y);g.lineTo(w,y+w*.7);g.lineTo(w,y+w*.7+20);g.lineTo(0,y+20);g.fill();}g.restore();});
-  const bGlow=canvasTex(128,1024,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);g.fillStyle='#ff8a1e';g.fillRect(0,0,12,h);g.fillRect(w-12,0,12,h);g.fillRect(0,0,w,10);});
-  const blade=new THREE.MeshStandardMaterial({map:bMap,emissive:0xffffff,emissiveMap:bGlow,emissiveIntensity:2.6,roughness:.45,metalness:.65,envMapIntensity:.6});
-  const warn=new THREE.MeshBasicMaterial({color:hdr(0xff8a1e,3)}),slotM=new THREE.MeshBasicMaterial({color:0x040207});
-  const bladeGeo=(()=>{const g=new THREE.BoxGeometry(1,1,1,1,8,1),p=g.attributes.position;
-    for(let i=0;i<p.count;i++){const f=.5-p.getY(i),hw=lerp(2.25,1.45,f),pt=lerp(.5,.15,f),x0=p.getX(i)*2*hw,z0=p.getZ(i)*.6;p.setXYZ(i,x0*Math.cos(pt)+z0*Math.sin(pt),-(2.4+f*(TURB_R-2.4)),-x0*Math.sin(pt)+z0*Math.cos(pt));}
-    g.computeVertexNormals();return g;})();
+  /* 2026-12-07, the player: "I like the turbines but they don't feel realistic enough". They were three flat grey slabs with glowing orange edges on a hub that
+     floated in the air. Now each is built like a real machine: blades with the shape of a wind turbine's (an aerofoil section all the way out, round at the root,
+     widest a fifth of the way along, a long taper, twisted), painted off-white with two red bands at the tip as real ones are, which is also what makes them easy
+     to read against the dark hall without any lights on them; a spinner with a spiral painted on it, so the turning can be seen from the front; a motor housing
+     behind the hub, held from the roof by three steel struts (up where no car goes); and a painted steel frame round the tube with a few small amber lamps. */
+  const bMap=canvasTex(256,1024,(g,w,h)=>{g.fillStyle='#d8d5cd';g.fillRect(0,0,w,h);
+    for(let i=0;i<260;i++){const y=rnd()*h,x=rnd()*w,l=30+rnd()*160;g.fillStyle='rgba(60,54,48,'+(.02+rnd()*.05)+')';g.fillRect(x,y,2+rnd()*5,l);}      /* streaks of dirt thrown along the blade */
+    for(let y=0;y<h;y+=128){g.fillStyle='rgba(0,0,0,.10)';g.fillRect(0,y,w,2);}
+    g.fillStyle='#b3221c';g.fillRect(0,0,w,h*.14);g.fillRect(0,h*.24,w,h*.06);      /* the tip is the TOP of this picture */
+    const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'rgba(40,36,32,.28)');gr.addColorStop(.08,'rgba(40,36,32,0)');gr.addColorStop(.92,'rgba(40,36,32,0)');gr.addColorStop(1,'rgba(40,36,32,.28)');g.fillStyle=gr;g.fillRect(0,0,w,h);});
+  const blade=new THREE.MeshStandardMaterial({map:bMap,emissive:0xffffff,emissiveMap:bMap,emissiveIntensity:.07,roughness:.5,metalness:.05,envMapIntensity:.5});      /* a trace of its own light, so a blade is never a black shape in the dark */
+  const steel=new THREE.MeshStandardMaterial({color:0x3d3e46,roughness:.55,metalness:.75,envMapIntensity:.6});
+  const spin=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#d2cfc8';g.fillRect(0,0,w,h);g.strokeStyle='#26242a';g.lineWidth=26;for(const o of [-w,0,w]){g.beginPath();g.moveTo(o,h);g.lineTo(o+w,h*.05);g.stroke();}});
+  const spinM=new THREE.MeshStandardMaterial({map:spin,roughness:.45,metalness:.2,envMapIntensity:.5});
+  const haz=canvasTex(256,32,(g,w,h)=>{g.fillStyle='#c79a17';g.fillRect(0,0,w,h);g.fillStyle='#17151a';for(let x=-h;x<w;x+=64){g.beginPath();g.moveTo(x,h);g.lineTo(x+h,0);g.lineTo(x+h+32,0);g.lineTo(x+32,h);g.fill();}});
+  haz.wrapS=haz.wrapT=THREE.RepeatWrapping;haz.repeat.set(24,1);
+  const frame_=new THREE.MeshStandardMaterial({map:haz,roughness:.6,metalness:.4,envMapIntensity:.4}),lamp=new THREE.MeshBasicMaterial({color:hdr(0xffa030,1.5)}),slotM=new THREE.MeshBasicMaterial({color:0x040207}),plate=new THREE.MeshStandardMaterial({color:0x6d6a63,roughness:.5,metalness:.8,envMapIntensity:.5});
+  const bladeGeo=(()=>{const SEC=18,U=[0,.025,.09,.22,.45,.72,1],loop=[];
+    for(const u of U)loop.push([u-.5,1,u]);for(let k=U.length-2;k>0;k--)loop.push([U[k]-.5,-1,U[k]]);
+    const half=u=>5*(.2969*Math.sqrt(u)-.126*u-.3516*u*u+.2843*u*u*u-.1015*u*u*u*u),P=loop.length,pos=[],uv=[],idx=[];
+    for(let k=0;k<=SEC;k++){const f=k/SEC,c=turbChord(f),t=turbThick(f),p=turbPitch(f),r=TURB_R0+f*(TURB_R-TURB_R0),cp=Math.cos(p),sp=Math.sin(p);
+      loop.forEach((q,m)=>{const cx=q[0]*c,cy=q[1]*half(q[2])*t*c;pos.push(cx*cp-cy*sp,-r,cx*sp+cy*cp);uv.push(m/P,f);});
+      if(k){const a=(k-1)*P,b=k*P;for(let m=0;m<P;m++){const n=(m+1)%P;idx.push(a+m,b+m,a+n,a+n,b+m,b+n);}}}
+    const tip=pos.length/3;pos.push(0,-TURB_R-.05,0);uv.push(.5,1);for(let m=0;m<P;m++)idx.push(SEC*P+m,tip,SEC*P+(m+1)%P);
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;})();
+  /* the spinner: an ogive turned on a lathe; the diagonal stripe of its texture comes out as a spiral */
+  const spinGeo=(()=>{const pts=[];for(let k=0;k<=14;k++){const u=k/14;pts.push(new THREE.Vector2(3*Math.sqrt(Math.max(0,1-u*u))+.001,u*5.2));}return new THREE.LatheGeometry(pts,36);})();
+  /* where a line from the hub at this angle from straight up meets the roof */
+  const roofAt=an=>{const dx=Math.sin(an),dy=Math.cos(an);let t=5;for(let k=0;k<60;k++){const x=dx*t,y=TURB_HUB+dy*t;if((x*x)/(RX*RX)+((y-TURB_RW)*(y-TURB_RW))/(RY*RY)>=1)break;t+=.4;}return t;};
   const V=new V3(),Rv=new V3(),Zv=new V3(),basis=(j,m)=>{Rv.set(T.rx[j],0,T.rz[j]).normalize();Zv.crossVectors(Rv,UP).normalize();return m.makeBasis(Rv,UP,Zv).setPosition(T.px[j],T.py[j],T.pz[j]);};
   /* a line of light along the tube's outline (the two mouths, and a hazard ring at each turbine) */
   const outline=(M,rad,mat,z)=>{const c=new THREE.CatmullRomCurve3(prof.map(q=>new V3(q[0],q[1],z||0))),o=new THREE.Mesh(new THREE.TubeGeometry(c,96,rad,6,false),mat);o.matrixAutoUpdate=false;o.matrix.copy(M);world.add(o);return o;};
@@ -2903,21 +2928,34 @@ const TURBF=[];
       prof.forEach((q,k)=>{const dx=q[0],dy=q[1]-CY,t=Math.min(OX/Math.max(1e-3,Math.abs(dx)),dy>0?(OT-CY)/dy:(CY-OB)/Math.max(1e-3,-dy));cp.push(q[0],q[1],0,dx*t,CY+dy*t,0);if(k){const a=(k-1)*2;ci.push(a,a+1,a+2,a+1,a+3,a+2);}});
       const b0=cp.length/3;cp.push(-OX,OB,0,OX,OB,0,OX,-.4,0,-OX,-.4,0);ci.push(b0,b0+1,b0+2,b0,b0+2,b0+3);
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(cp,3));g.setIndex(ci);g.computeVertexNormals();const o=new THREE.Mesh(g,hull);o.matrixAutoUpdate=false;o.matrix.copy(M);world.add(o);
-      outline(M,.42,new THREE.MeshBasicMaterial({color:NEON[e?0:1]}),e?-.3:.3);});
+      outline(M,.26,new THREE.MeshBasicMaterial({color:NEON[e?0:1]}),e?-.3:.3);});
     /* the three turbines */
     z.fans.forEach((f,k)=>{const j=Math.round(f.s/DS),M=basis(j,new THREE.Matrix4()),g=new THREE.Group();g.matrixAutoUpdate=false;g.matrix.copy(M);g.name='turbine';world.add(g);
       const rotor=new THREE.Group();rotor.position.set(0,TURB_HUB,0);g.add(rotor);
-      for(let b=0;b<TURB_NB;b++){const m=new THREE.Mesh(bladeGeo,blade);m.rotation.z=b*Math.PI*2/TURB_NB;m.castShadow=true;rotor.add(m);}
-      const hub=new THREE.Mesh(new THREE.CylinderGeometry(2.7,2.7,2.6,28),metal);hub.rotation.x=Math.PI/2;rotor.add(hub);
-      const nose=new THREE.Mesh(new THREE.ConeGeometry(2.7,3.6,28),metal);nose.rotation.x=Math.PI/2;nose.position.z=3.1;rotor.add(nose);
-      const band=new THREE.Mesh(new THREE.TorusGeometry(2.75,.16,8,40),warn);band.position.z=1.3;rotor.add(band);
-      const py=new THREE.Mesh(new THREE.BoxGeometry(2.6,TURB_RW+RY-TURB_HUB-2,1.8),metal);py.position.set(0,TURB_HUB+2+(TURB_RW+RY-TURB_HUB-2)/2,-1.6);g.add(py);
-      const slot=new THREE.Mesh(new THREE.PlaneGeometry((ROAD_HW+.6)*2,2.2),slotM);slot.rotation.x=-Math.PI/2;slot.position.y=.035;g.add(slot);
-      for(const sz of [-1.1,1.1]){const e=new THREE.Mesh(new THREE.BoxGeometry((ROAD_HW+.6)*2,.05,.14),warn);e.position.set(0,.05,sz);g.add(e);}
-      outline(M,.3,warn,0);TURBF.push({f,rotor});});});
+      for(let b=0;b<TURB_NB;b++){const m=new THREE.Mesh(bladeGeo,blade);m.rotation.z=b*Math.PI*2/TURB_NB;m.castShadow=true;rotor.add(m);
+        const cuff=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.25,1.5,16),steel);cuff.position.set(Math.sin(m.rotation.z)*3.1,-Math.cos(m.rotation.z)*3.1,0);cuff.rotation.z=m.rotation.z;rotor.add(cuff);}      /* the collar each blade is bolted into */
+      const hub=new THREE.Mesh(new THREE.CylinderGeometry(3,3,2.6,36),steel);hub.rotation.x=Math.PI/2;rotor.add(hub);
+      const nose=new THREE.Mesh(spinGeo,spinM);nose.rotation.x=Math.PI/2;nose.position.z=1.3;rotor.add(nose);
+      /* fixed parts: the motor housing behind the hub, three struts up to the roof, a painted frame round the tube, lamps, and the slot the blades pass down through */
+      const nac=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.1,9,28),steel);nac.rotation.x=Math.PI/2;nac.position.set(0,TURB_HUB,-5.8);g.add(nac);
+      const tail=new THREE.Mesh(new THREE.ConeGeometry(2.1,3,28),steel);tail.rotation.x=-Math.PI/2;tail.position.set(0,TURB_HUB,-11.8);g.add(tail);
+      for(const an of [-.85,0,.85]){const len=roofAt(an)+.6,st=new THREE.Mesh(new THREE.BoxGeometry(.7,len,2.2),steel);st.position.set(Math.sin(an)*len/2,TURB_HUB+Math.cos(an)*len/2,-5.2);st.rotation.z=-an;g.add(st);}
+      outline(M,.5,frame_,-.2);
+      for(const q of [A+3,A+9,A+15,A+21,A+27])if(prof[q]){const l=new THREE.Mesh(new THREE.SphereGeometry(.3,10,8),lamp);l.position.set(prof[q][0]*.985,TURB_RW+(prof[q][1]-TURB_RW)*.985,.5);g.add(l);}
+      const slot=new THREE.Mesh(new THREE.PlaneGeometry((ROAD_HW+.6)*2,2),slotM);slot.rotation.x=-Math.PI/2;slot.position.y=.035;g.add(slot);
+      for(const sz of [-1.12,1.12]){const e=new THREE.Mesh(new THREE.BoxGeometry((ROAD_HW+.6)*2,.06,.26),plate);e.position.set(0,.04,sz);g.add(e);}
+      TURBF.push({f,rotor});});});
 })();
-/* turn every turbine to where the clock says it is (the clock, turbT, is what the collision test reads too) */
-function turbTick(dt){if(!TURB.length)return;turbT+=dt;for(const q of TURBF)q.rotor.rotation.z=q.f.ph+q.f.w*turbT;}
+/* turn every turbine to where the clock says it is (the clock, turbT, is what the collision test reads too), and sound the nearest one: a low drone that
+   swells as the car comes up to it and throbs once for each blade going by */
+const TURB_SND={n:null};
+function turbTick(dt){if(!TURB.length)return;turbT+=dt;for(const q of TURBF)q.rotor.rotation.z=q.f.ph+q.f.w*turbT;
+  if(typeof ac!=='object'||!ac||!SND.bus)return;const driving=state==='race'||state==='count';let near=1e9,nf=null;
+  if(driving)for(const q of TURBF){const d=Math.abs(wdiff(q.f.s,player.s));if(d<near){near=d;nf=q.f;}}
+  const S=TURB_SND;if(!S.n){if(near>400)return;try{const o1=ac.createOscillator(),o2=ac.createOscillator(),n=ac.createBufferSource(),bp=ac.createBiquadFilter(),lp=ac.createBiquadFilter(),g=ac.createGain(),gn=ac.createGain();
+      o1.type='sawtooth';o1.frequency.value=43;o2.type='sawtooth';o2.frequency.value=64.7;n.buffer=SND.nb;n.loop=true;bp.type='bandpass';bp.frequency.value=210;bp.Q.value=.6;gn.gain.value=1.6;lp.type='lowpass';lp.frequency.value=360;g.gain.value=0;
+      o1.connect(lp);o2.connect(lp);n.connect(bp);bp.connect(gn);gn.connect(lp);lp.connect(g);g.connect(SND.bus);o1.start();o2.start();n.start();S.n={g,lp};}catch(e){return;}}
+  const lvl=nf&&!muted?.2*Math.exp(-near/70)*(.72+.28*Math.sin((nf.ph+nf.w*turbT)*TURB_NB)):0;S.n.g.gain.setTargetAtTime(lvl,ac.currentTime,.06);S.n.lp.frequency.setTargetAtTime(260+500*Math.exp(-near/50),ac.currentTime,.1);}
 /* road ribbons, rails, pillars, gates
    Districts job: when the Hong Kong kit is there (HK.active), the Loader task 'Deck' at the end of this part gives the expressway a
    structure seen from the street and from the air: a concrete box girder with cantilevered wings and an edge fascia under the road
@@ -2958,7 +2996,7 @@ const gates=[],PIERS={n:0,moved:0,dropped:0,was:[]};      // PIERS: how many sup
   /* roughness: even and matt, a touch smoother in the wheel tracks and on the paint. No patches: those were what looked like leopard skin in the sun */
   const wet=canvasTex(512,8,(g,w,h)=>{g.fillStyle='#e2e2e2';g.fillRect(0,0,w,h);for(const m of [-10.4,-5.2,0,5.2,10.4]){const c=w/2+m*w/27.2;for(const d of [-17,17]){const gr=g.createLinearGradient(c+d-11,0,c+d+11,0);gr.addColorStop(0,'rgba(196,196,196,0)');gr.addColorStop(.5,'rgba(196,196,196,1)');gr.addColorStop(1,'rgba(196,196,196,0)');g.fillStyle=gr;g.fillRect(c+d-11,0,22,h);}}});
   wet.encoding=THREE.LinearEncoding;wet.wrapS=wet.wrapT=THREE.RepeatWrapping;wet.anisotropy=16;
-  const mat=new THREE.MeshStandardMaterial({map:asphalt,normalMap:grain,normalScale:new THREE.Vector2(.04,.04),roughness:1,roughnessMap:wet,metalness:0,envMap:cubeRT.texture,envMapIntensity:.45,emissive:0xffffff,emissiveMap:lane,emissiveIntensity:.22,side:THREE.DoubleSide});world.userData.roadMat=mat;      /* the weather (13c-weather.js) makes it wet */
+  const mat=new THREE.MeshStandardMaterial({map:asphalt,normalMap:grain,normalScale:new THREE.Vector2(.04,.04),roughness:1,roughnessMap:wet,metalness:0,envMap:cubeRT.texture,envMapIntensity:.28,emissive:0xffffff,emissiveMap:lane,emissiveIntensity:.22,side:THREE.DoubleSide});world.userData.roadMat=mat;      /* the weather (13c-weather.js) makes it wet */
   /* barrier: cast concrete in 6.5 m sections with weep holes, rain streaks and scrapes; one sponsor board and one reflector strip per 26 m (the
      wall used to be the logo, repeated every 13 m) */
   const wallTex=canvasTex(2048,128,(g,w,h)=>{g.fillStyle='#8b8780';g.fillRect(0,0,w,h);for(let i=0;i<9000;i++){const v=104+Math.floor(rnd()*62);g.fillStyle='rgba('+v+','+v+','+(v-3)+',.5)';g.fillRect(rnd()*w,rnd()*h,2,2);}
@@ -2973,7 +3011,7 @@ const gates=[],PIERS={n:0,moved:0,dropped:0,was:[]};      // PIERS: how many sup
     g.fillStyle='#17151b';g.fillRect(x,18,bw,bh);g.drawImage(img,x+(bw-lw)/2,18+(bh-lh)/2,lw,lh);g.fillStyle='rgba(30,26,22,.22)';g.fillRect(x,18+bh*.62,bw,bh*.38);wallTex.needsUpdate=true;});
   wallTex.wrapS=THREE.RepeatWrapping;wallTex.anisotropy=16;
   const wallM=new THREE.MeshStandardMaterial({map:wallTex,roughness:.85,metalness:0,side:THREE.DoubleSide});
-  const railL=new THREE.MeshBasicMaterial({color:hdr(0xff4fa3,3),side:THREE.DoubleSide}),railR=new THREE.MeshBasicMaterial({color:hdr(0x6ff3ff,2.6),side:THREE.DoubleSide});
+  const railL=new THREE.MeshBasicMaterial({color:hdr(0xff4fa3,1.15),side:THREE.DoubleSide}),railR=new THREE.MeshBasicMaterial({color:hdr(0x6ff3ff,1),side:THREE.DoubleSide});      /* the light strips on the barriers: were 3 and 2.6 ("the leds are too bright around the road") */
   /* A support column runs from the ground up to its own deck, so wherever another part of the track passes underneath (the lap crossing itself, a road
      under a rooftop road, a sky lane dipping below a deck) it would stand in the middle of that road or lane. pierClear(j) says whether the column under
      track point j misses every other part of the lap: the driving width of a road, the full flying box of a sky lane, plus the column's own radius.
@@ -7287,7 +7325,7 @@ const WX=(function(){
     scene.fog.color.fromArray(p.fogC);scene.fog.density=p.fogD;skySet(skyDome.material.uniforms,p);
     try{scene.environment=envFor(k);}catch(e){console.error('weather env: '+e);}
     if(typeof headLight==='object')headLight.intensity=p.head;
-    {const m=world.userData.roadMat;if(m){if(m.userData.dry===undefined)m.userData.dry=[m.roughness,m.envMapIntensity];m.roughness=m.userData.dry[0]*(1-.66*p.wet);m.envMapIntensity=m.userData.dry[1]+1.1*p.wet;m.color.setScalar(1-.3*p.wet);}}
+    {const m=world.userData.roadMat;if(m){if(m.userData.dry===undefined)m.userData.dry=[m.roughness,m.envMapIntensity];m.roughness=m.userData.dry[0]*(1-.4*p.wet);m.envMapIntensity=m.userData.dry[1]+.42*p.wet;m.color.setScalar(1-.3*p.wet);      /* 2026-12-07 "the road might be too reflective": a wet road was a mirror (roughness x.34, reflections +1.1); now damp asphalt with a sheen */}}
     {const M=world.userData.mountain;if(M)M.forEach((o,i)=>{if(!o.userData.c0)o.userData.c0=o.material.color.clone();const c=i?p.mtCap:p.mt;o.visible=p.mt!==false;if(c)o.material.color.fromArray(c);else o.material.color.copy(o.userData.c0);});}
     if(p.rain>0&&!rainMesh)rainBuild();
     if(typeof Reflect==='object'&&Reflect.refresh)Reflect.refresh();
