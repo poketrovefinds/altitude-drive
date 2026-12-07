@@ -778,7 +778,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 8:40 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 10:12 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -6578,7 +6578,7 @@ function moveMap(d){if(mapWait)return;mapArm=null;mapSel=(mapSel+d+MAP_IDS.lengt
    right the faster it scrolls, but dont make too senstiive". The fan turns towards the pointer once it is a quarter of the screen out from the middle (just
    past the front card), level with the cards. How fast depends on how far out: a card every 1.05 s at the start of that range, rising to one every .27 s at the
    edge of the screen, on a curve that keeps it slow until well out. It waits half a second before the first step, so passing through does nothing. */
-let mapEdge=0,mapEdgeT=0;const MAP_EDGE={from:.25,wait:520,slow:1050,fast:270,curve:1.5};
+let mapEdge=0,mapEdgeT=0;const MAP_EDGE={from:.2,wait:300,slow:700,fast:170,curve:1.1};      /* "more sensitive" (the player, minutes later): was from .25, wait 520, 1050 to 270 ms, curve 1.5 */
 function mapEdgeStep(){mapEdgeT=0;if(state!=='maps'||!mapEdge||mapWait)return;moveMap(mapEdge>0?1:-1);mapEdgeT=setTimeout(mapEdgeStep,lerp(MAP_EDGE.slow,MAP_EDGE.fast,Math.pow(Math.abs(mapEdge),MAP_EDGE.curve)));}
 window.addEventListener('mousemove',e=>{if(state!=='maps'){mapEdge=0;return;}const r=$('mapCards').getBoundingClientRect(),u=e.clientX/window.innerWidth-.5,d=Math.abs(u);
   mapEdge=e.clientY>r.top&&e.clientY<r.bottom&&d>MAP_EDGE.from?Math.sign(u)*Math.min(1,(d-MAP_EDGE.from)/(.5-MAP_EDGE.from)):0;if(mapEdge&&!mapEdgeT)mapEdgeT=setTimeout(mapEdgeStep,MAP_EDGE.wait);});
