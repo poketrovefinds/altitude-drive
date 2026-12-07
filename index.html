@@ -468,7 +468,9 @@ button.cell.locked:hover .pic{filter:none}
 #hud .tl{position:absolute;left:max(16px,env(safe-area-inset-left,0px));top:max(16px,env(safe-area-inset-top,0px));display:flex;gap:1.4rem}
 #hud .tr{position:absolute;right:max(16px,env(safe-area-inset-right,0px));top:max(16px,env(safe-area-inset-top,0px));text-align:right}
 .big{font-weight:700;font-style:italic;font-size:clamp(1.5rem,3.4vw,2.4rem);line-height:1;font-variant-numeric:tabular-nums}
-#pos b{font-weight:inherit}#pos b.p1{color:#ffd21f}#pos b.p2{color:#cfd6e2}#pos b.p3{color:#e39a5c}
+/* the place: larger than the lap beside it, and its own figure larger again (the player: "keep the position 1st etc larger like it was in the image") */
+#hud .tl{align-items:flex-end}#pos{font-size:calc(clamp(1.5rem,3.4vw,2.4rem)*1.3)}#pos b{font-weight:inherit;font-size:1.55em;line-height:.62;margin-right:.03em}#pos b.p1{color:#ffd21f}#pos b.p2{color:#cfd6e2}#pos b.p3{color:#e39a5c}
+#hud .tl .label{position:relative;z-index:1}
 #mode{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top,0px));transform:translateX(-50%);min-width:9.5rem;box-sizing:border-box;text-align:center;padding:.85em 2.2em .8em;border:0;background:var(--plate);backdrop-filter:none;-webkit-backdrop-filter:none;clip-path:polygon(.9rem 0,100% 0,calc(100% - .9rem) 100%,0 100%);font-weight:700;font-style:italic;letter-spacing:.2em;white-space:nowrap;font-size:clamp(.8rem,1.6vw,1.05rem);color:var(--ink)}
 #mode.air{color:var(--aqua)}
 /* The speedometer (2026-12-06, after the player's own sketches): a quarter of a dial standing in the bottom right corner of the screen. The pivot is the corner itself;
@@ -482,20 +484,23 @@ button.cell.locked:hover .pic{filter:none}
 #dial .dUnder{fill:none;stroke:rgba(11,6,22,.7);stroke-width:7}   /* a dark line under the white scale, so it reads against a bright sky */
 #dial .dArc{fill:none;stroke:var(--ink);stroke-width:2.2}
 #dTicks2 line{stroke:var(--ink);stroke-width:2.2;stroke-linecap:round}#dTicks line.u{stroke:rgba(11,6,22,.7);stroke-width:6}
-#dial .dBoostTrack{fill:none;stroke:rgba(255,255,255,.22);stroke-width:6}
-#boostArc{fill:none;stroke:var(--aqua);stroke-width:6;filter:drop-shadow(0 0 3px rgba(111,243,255,.7))}
-#boostMark{stroke:#fff;stroke-width:1.6}
-/* the pad timing bar (15-sim.js): low in the middle of the screen. A track that brightens towards its middle, a dot there, and a marker that runs along it and back.
-   Stopped on the dot the bar turns gold; stopped anywhere else the marker stays where it was caught; run out, it dims. */
-#padBar{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);display:flex;align-items:center;gap:.7rem;padding:.5rem .8rem;background:rgba(11,6,22,.78);pointer-events:auto;touch-action:none;animation:padIn .12s ease-out}
-#padBar kbd{border:0;background:rgba(255,255,255,.14);color:var(--ink);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;padding:.2em .6em}
-.ptTrack{position:relative;width:17rem;height:.7rem;background:linear-gradient(90deg,rgba(255,255,255,.1),rgba(111,243,255,.35) 32%,rgba(111,243,255,.95) 50%,rgba(111,243,255,.35) 68%,rgba(255,255,255,.1))}
-.ptDot{position:absolute;left:50%;top:50%;width:1.15rem;height:1.15rem;margin:-.575rem;border-radius:50%;background:#fff;box-shadow:0 0 .7rem var(--aqua)}
-#padMark{position:absolute;top:-.55rem;bottom:-.55rem;left:0;width:.28rem;margin-left:-.14rem;background:var(--pink);box-shadow:0 0 .6rem var(--pink)}
-#padBar.hit #padMark{background:#fff;box-shadow:0 0 .8rem #fff}
-#padBar.perfect #padMark,#padBar.perfect .ptDot{background:#ffe14a;box-shadow:0 0 1rem #ffe14a}#padBar.perfect .ptTrack{background:linear-gradient(90deg,rgba(255,225,74,.15),#ffe14a 50%,rgba(255,225,74,.15))}
+#dial .dBoostTrack{fill:none;stroke:rgba(255,255,255,.2);stroke-width:17}      /* the boost arc is a broad band lying against the inside of the scale (the player's mark-up, 2026-12-06 late; it was a thin line set in from it) */
+#boostArc{fill:none;stroke:#3fe0d8;stroke-width:17}
+#boostMark{stroke:#150a22;stroke-width:2.4}
+/* the pad timing bar (15-sim.js). 2026-12-06 late, the player's mark-up: an arrow from where it was (low in the middle) to a curved dark band at the top of the
+   screen, under the ROAD plate. It is that band now: a strip bent like the arc the player keeps drawing (radius about two and a half screen widths), with the
+   key on a chip at its left end, the track along its middle brightening towards the dot at the centre, and the marker running along the curve. One drawing,
+   31 rem wide, 20 units to the rem. Stopped on the dot it turns gold; stopped elsewhere the marker stays where it was caught; run out, it dims. */
+#padBar{position:absolute;left:50%;top:8.2rem;width:31rem;height:3.6rem;transform:translateX(-50%);overflow:visible;pointer-events:auto;touch-action:none;animation:padIn .14s ease-out}
+#padBar .pbPlate{fill:rgba(22,14,34,.9)}
+#padBar .pbTrack{fill:none;stroke:url(#pbGrad);stroke-width:11;stroke-linecap:butt}
+#padBar .pbDot{fill:#fff;filter:drop-shadow(0 0 5px var(--aqua))}
+#padMark line{stroke:var(--pink);stroke-width:5;stroke-linecap:round;filter:drop-shadow(0 0 4px var(--pink))}
+#padBar .pbKeyBox{fill:rgba(255,255,255,.14)}#padKey{fill:var(--ink);font-family:var(--body);font-weight:700;font-size:15px;letter-spacing:.06em;text-transform:uppercase}
+#padBar.hit #padMark line{stroke:#fff;filter:drop-shadow(0 0 5px #fff)}
+#padBar.perfect #padMark line{stroke:#ffe14a;filter:drop-shadow(0 0 7px #ffe14a)}#padBar.perfect .pbDot{fill:#ffe14a}#padBar.perfect .pbTrack{stroke:#ffe14a}
 #padBar.miss{opacity:.45}
-@keyframes padIn{from{transform:translateX(-50%) scaleX(.6);opacity:0}}
+@keyframes padIn{from{opacity:0;transform:translateX(-50%) translateY(-.6rem)}}
 /* the needle (2026-12-06, the player: "no arrow instead a speedometer look", "get rid of the pink outline"): a tapered pointer in instrument orange, wide at the pivot and
    running to a point just short of the scale, lit along one side, with a dark hub and a metal cap over the pivot. No glow, no pink, no frame bars. */
 #needle .nSh{fill:none;stroke:rgba(11,6,22,.75);stroke-width:2.6;stroke-linejoin:round}
@@ -675,8 +680,8 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
   <div id="speedo">
     <svg id="dial" viewBox="0 0 204 204" aria-hidden="true">
       <path class="dBack" d="M204 204L18 204L18 190A172 172 0 0 1 190 18L204 18Z"/>
-      <path class="dBoostTrack" id="boostTrack" pathLength="100" d="M36 190A154 154 0 0 1 190 36"/>
-      <path id="boostArc" pathLength="100" d="M36 190A154 154 0 0 1 190 36"/>
+      <path class="dBoostTrack" id="boostTrack" pathLength="100" d="M29 190A161 161 0 0 1 190 29"/>
+      <path id="boostArc" pathLength="100" d="M29 190A161 161 0 0 1 190 29"/>
       <line id="boostMark" x1="0" y1="0" x2="0" y2="0"/>
       <path class="dUnder" d="M18 190A172 172 0 0 1 190 18"/><g id="dTicks"></g>
       <path class="dArc" d="M18 190A172 172 0 0 1 190 18"/>
@@ -686,7 +691,14 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
     </svg>
     <div id="speed" data-v="0">0</div><div class="label" id="speedUnit">km/h</div>
   </div>
-  <div id="padBar" hidden><kbd>O</kbd><div class="ptTrack"><i class="ptDot"></i><u id="padMark"></u></div></div>
+  <svg id="padBar" viewBox="0 0 620 72" hidden aria-hidden="true">
+    <defs><linearGradient id="pbGrad" gradientUnits="userSpaceOnUse" x1="78" y1="0" x2="598" y2="0"><stop offset="0" stop-color="rgba(255,255,255,.1)"/><stop offset=".32" stop-color="rgba(111,243,255,.35)"/><stop offset=".5" stop-color="rgba(111,243,255,.95)"/><stop offset=".68" stop-color="rgba(111,243,255,.35)"/><stop offset="1" stop-color="rgba(255,255,255,.1)"/></linearGradient></defs>
+    <path class="pbPlate" d="M0 15.1A4320 4320 0 0 1 620 15.1L620 63.1A4320 4320 0 0 0 0 63.1Z"/>
+    <rect class="pbKeyBox" x="18" y="25.5" width="44" height="26" transform="rotate(-3.6 40 38.5)"/><text id="padKey" x="40" y="43.8" text-anchor="middle" transform="rotate(-3.6 40 38.5)">O</text>
+    <path class="pbTrack" d="M78 34.2A4320 4320 0 0 1 598 34.2"/>
+    <circle class="pbDot" cx="338" cy="26.3" r="10.5"/>
+    <g id="padMark"><line x1="0" y1="-17" x2="0" y2="17"/></g>
+  </svg>
   <div id="dmgRow" aria-live="polite"></div>
   <div id="toast"></div>
   <div id="touch">
@@ -783,7 +795,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 10:49 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 10:58 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -6494,7 +6506,7 @@ function bindsReset(){delete save.binds;store();bindsLoad();}
 /* everything on screen that names a key */
 function bindsPaint(){const K=a=>'<kbd>'+keyName(BINDS[a])+'</kbd>',h=$('help');
   if(h)h.innerHTML=K('gas')+K('brake')+' gas, brake &nbsp; '+K('left')+K('right')+' steer &nbsp; '+K('drift')+' drift &nbsp; '+K('boost')+' boost &nbsp; '+K('pad')+' pad timing &nbsp; '+K('cam')+' camera &nbsp; '+K('ghost')+' ghost &nbsp; <kbd>Esc</kbd> pause';
-  const pk=document.querySelector('#padBar kbd');if(pk)pk.textContent=keyName(BINDS.pad);
+  const pk=$('padKey');if(pk)pk.textContent=keyName(BINDS.pad);
   const box=$('optKeys');if(box){box.innerHTML=Object.keys(BIND_DEF).map(a=>'<button type="button" class="plain bindBtn'+(bindWait===a?' wait':'')+'" data-bind="'+a+'"><span>'+BIND_NAME[a]+'</span><kbd>'+(bindWait===a?'press a key':keyName(BINDS[a]))+'</kbd></button>').join('');}}
 /* the settings sheet is waiting for a key for bindWait: this is that key (lower case). Escape leaves it as it was */
 function bindKey(k){const a=bindWait;if(!a)return;if(k==='escape'){bindWait=null;bindsPaint();return;}if(BIND_NO.includes(k)){blip(140,.15,'sawtooth',.08);return;}bindWait=null;bindSet(a,k);blip(660,.08,'triangle',.08);bindsPaint();}
@@ -7108,12 +7120,13 @@ function drawHud(a){const p=player,D=drawHud;{const n=spdN(p.v);if(D.n!==n){D.n=
   {const k=dialK(p.v);D.k=D.k==null?k:D.k+(k-D.k)*.35;const deg=Math.round(D.k*900)/10;if(D.deg!==deg){D.deg=deg;$('needle').setAttribute('transform','rotate('+deg+' 190 190)');}}
   {const cap=p.spec.tank||1,f=Math.round(clamp(p.boost,0,cap)*BOOST_ARC*10)/10;if(D.f!==f){D.f=f;$('boostArc').setAttribute('stroke-dasharray',f+' 200');}
     if(D.cap!==cap){D.cap=cap;$('boostTrack').setAttribute('stroke-dasharray',Math.min(100,cap*BOOST_ARC)+' 200');const m=$('boostMark'),an=BOOST_ARC/100*Math.PI/2,c=Math.cos(an),s=Math.sin(an),on=cap>1.01;
-      m.setAttribute('x1',190-c*149);m.setAttribute('y1',190-s*149);m.setAttribute('x2',190-c*(on?159:149));m.setAttribute('y2',190-s*(on?159:149));}}
+      m.setAttribute('x1',190-c*152);m.setAttribute('y1',190-s*152);m.setAttribute('x2',190-c*(on?170:152));m.setAttribute('y2',190-s*(on?170:152));}}
   
   $('lap').textContent=Math.min(LAPS,p.lap+1)+'/'+LAPS;{const pl=1+rivals.filter(r=>r.lap*L+r.s>p.lap*L+p.s).length,ps=pl+'/'+(rivals.length+1);if(D.ps!==ps){D.ps=ps;$('pos').innerHTML='<b class="p'+pl+'">'+pl+'</b>/'+(rivals.length+1);}      /* gold, silver or bronze on the podium (classes p1 to p3), white otherwise */if(tourRace)$('tourChip').classList.toggle('ok',pl<=TOUR[tourRace.round].need);}$('time').textContent=fmt(raceT);
   const m=$('mode'),air=a>.5;if(m.classList.contains('air')!==air){m.className=air?'air':'road';m.textContent=air?'AIR':'ROAD';if(state==='race'){toast(air?'TAKEOFF':'TOUCHDOWN',air?keyName(BINDS.gas)+' climb\u2003'+keyName(BINDS.brake)+' dive':keyName(BINDS.gas)+' gas\u2003'+keyName(BINDS.brake)+' brake\u2003'+keyName(BINDS.drift)+' drift',1.1);sfxAir(air);}}
-  {const q=p.padT,vis=!!q&&(q.on||q.show>0)&&(state==='race'||state==='pause');if(D.pv!==vis){D.pv=vis;$('padBar').hidden=!vis;}      /* the pad timing bar (15-sim.js) */
-    if(vis){const x=(q.pos*100).toFixed(1)+'%';if(D.px!==x){D.px=x;$('padMark').style.left=x;}const c=q.on?'':q.acc<0?'miss':q.perfect?'perfect':'hit';if(D.pc!==c){D.pc=c;$('padBar').className=c;}}}
+  {const q=p.padT,vis=!!q&&(q.on||q.show>0)&&(state==='race'||state==='pause');if(D.pv!==vis){D.pv=vis;$('padBar').toggleAttribute('hidden',!vis);}      /* the pad timing bar (15-sim.js) */
+    if(vis){const x=78+q.pos*520,dx=x-310,y=4344.2-Math.sqrt(4320*4320-dx*dx)+10,tr='translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+(Math.asin(dx/4320)*57.2958).toFixed(2)+')';if(D.px!==tr){D.px=tr;$('padMark').setAttribute('transform',tr);}      /* the marker runs along the curve of the band (shell.html #padBar: a circle of radius 4320 units, the track from x 78 to 598) */
+      const c=q.on?'':q.acc<0?'miss':q.perfect?'perfect':'hit';if(D.pc!==c){D.pc=c;$('padBar').setAttribute('class',c);}}}
   drawPane();}
 
 let last=performance.now(),tAll=0;const FRAME_CTX={camera,player,air:0,speed:0,state:''},PRE_CTX={scene:null,camera:null,state:''};
