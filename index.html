@@ -167,7 +167,7 @@ button.go kbd{background:#2a0620;color:var(--ink)}
 /* workshop, collection: shared pieces */
 button.plain{transform:none;font-style:normal;text-transform:none;letter-spacing:0;font-weight:600;text-align:left;color:var(--ink)}
 button:active:not(:disabled){transform:skewX(-8deg) translateY(1px)}
-button.plain:active:not(:disabled),.mapCard:active:not(:disabled){transform:scale(.98)}
+button.plain:active:not(:disabled){transform:scale(.98)}
 .ico{width:1em;height:1em;flex:none;vertical-align:-.12em}
 .pic{display:block;user-select:none;-webkit-user-drag:none}
 .viewHead{display:flex;align-items:baseline;justify-content:space-between;gap:.4rem 1rem;flex-wrap:wrap}
@@ -432,23 +432,32 @@ button.cell.locked:hover .pic{filter:none}
 @keyframes rvCard{0%{transform:translate(-50%,40%) scale(.1) rotate(-8deg);opacity:0}100%{transform:translate(-50%,-50%) scale(1) rotate(0);opacity:1}}.item.on{outline:2px solid var(--aqua);outline-offset:1px;background:rgba(111,243,255,.14)}
 #maps{display:flex;flex-direction:column;gap:1rem;background:linear-gradient(180deg,rgba(11,6,22,.72),rgba(11,6,22,.5))}
 #carPay{margin-top:.2rem;color:var(--soft)}#carPay b{color:var(--peach);font-size:1.05em;letter-spacing:.04em}
-#mapCards{flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem;align-content:start;min-height:0;overflow:auto}
-/* 2026-12-06, the player: "the top bar cuts off ... it breaks the immersion". The list has no box round it, so cards that scroll away must not end at a hard line in
-   mid-air: they fade out over the first and last 3rem of the list, and the list starts and ends that far in so a resting row is never faded. */
-#mapCards{padding:3rem .3rem;margin:-1.7rem -.3rem;scrollbar-width:none;-webkit-mask-image:linear-gradient(180deg,transparent 0,transparent .7rem,#000 3rem,#000 calc(100% - 3rem),transparent calc(100% - .7rem),transparent 100%);mask-image:linear-gradient(180deg,transparent 0,transparent .7rem,#000 3rem,#000 calc(100% - 3rem),transparent calc(100% - .7rem),transparent 100%)}
-#mapCards::-webkit-scrollbar{display:none}
-.mapCard{pointer-events:auto;cursor:pointer;display:flex;flex-direction:column;gap:.55rem;padding:1rem 1.1rem;text-align:left;transform:none;font-style:normal;text-transform:none;letter-spacing:0;font-weight:400}
-.mapCard canvas{width:100%;height:auto;aspect-ratio:16/10;background:rgba(10,4,20,.55);border:1px solid var(--edge)}
-.mapCard .nm{font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack);font-size:1.35rem;line-height:1.05}
-.mapCard .jp{font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack);color:var(--pink);letter-spacing:.18em;font-size:.8rem}
-.mapCard p{margin:0;color:var(--soft);line-height:1.35;font-size:.78rem}
-.mapCard{padding:.7rem .8rem!important;gap:.35rem!important}.mapCard canvas{aspect-ratio:16/8!important}.mapCard .nm{font-size:1.1rem!important}
-@media (max-width:900px){#mapCards{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.mapCard .meta{font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.78rem;color:var(--peach)}
-.mapCard.sel{outline:2px solid var(--aqua);outline-offset:2px;background:rgba(111,243,255,.12)}
-.mapCard{position:relative}.mapCard .price{position:absolute;top:1.05rem;right:1.15rem;padding:.2rem .5rem;font-weight:700;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;background:rgba(10,4,20,.82);color:var(--peach);border:1px solid var(--peach)}.mapCard .price:empty{display:none}
-.mapCard.premium{border-color:rgba(255,179,122,.55)}.mapCard.locked canvas{filter:saturate(.3) brightness(.55)}.mapCard.locked .nm,.mapCard.locked p{opacity:.72}.mapCard.locked .state{color:var(--peach)}
-.mapCard .state{font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:.78rem;color:var(--aqua);min-height:1.1em}
+/* The track picker (2026-12-06, after the player's mock-up): a fan of cards. The track in hand is the big card in the middle, in front; the others are half-size cards
+   behind it on either side, each one further out and lower than the last, on one arc. --x / --y = where a card's middle is, in card widths from the middle of the
+   fan; --s = its size; --z = what it is in front of (all set per card in refreshMaps). A card is a square with every edge of its contents the same distance in from
+   its own edge, and nothing may run past that. Its outline is a second shape under the first, so it follows the cut corner at one thickness all the way round. */
+#mapCards{flex:1;position:relative;min-height:0;--w:min(31rem,60vh,40vw)}
+#mapCards .mapCard{--cut:1.5rem;--bw:1.5px;--bd:rgba(255,170,215,.5);position:absolute;left:50%;top:48%;width:var(--w);height:var(--w);margin:calc(var(--w)/-2) 0 0 calc(var(--w)/-2);box-sizing:border-box;padding:1.15rem;
+  display:flex;flex-direction:column;gap:.4rem;text-align:left;font-style:normal;text-transform:none;letter-spacing:0;font-weight:400;border:0;cursor:pointer;pointer-events:auto;background:var(--bd);
+  clip-path:polygon(0 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%);z-index:var(--z,0);
+  transform:translate(calc(var(--x,0)*var(--w)),calc(var(--y,0)*var(--w))) scale(var(--s,1));transition:transform .5s cubic-bezier(.2,.85,.25,1),filter .3s,opacity .3s}
+#mapCards .mapCard::before{content:"";position:absolute;inset:var(--bw);--c2:calc(var(--cut) - var(--bw)*.586);background:linear-gradient(180deg,#1c102e,#120821);clip-path:polygon(0 0,100% 0,100% calc(100% - var(--c2)),calc(100% - var(--c2)) 100%,0 100%)}
+#mapCards .mapCard>*{position:relative}
+#mapCards .mapCard:hover{background:var(--bd)}
+#mapCards .mapCard:active:not(:disabled){transform:translate(calc(var(--x,0)*var(--w)),calc(var(--y,0)*var(--w))) scale(calc(var(--s,1)*.985))}
+#mapCards .mapCard:focus-visible{outline:0}
+#mapCards .mapCard.premium{--bd:rgba(255,179,122,.7)}
+#mapCards .mapCard.sel{--bd:var(--aqua);--bw:2px}
+#mapCards .mapCard.side{filter:brightness(.5) saturate(.75)}#mapCards .mapCard.side:hover{filter:brightness(.9)}
+#mapCards .mapCard.far{opacity:0;pointer-events:none}
+.mapCard canvas{display:block;width:100%;height:auto;aspect-ratio:800/420;flex:none;background:rgba(8,3,16,.6)}
+.mapCard .jp{font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);color:var(--pink);letter-spacing:.18em;font-size:.82rem;margin-top:.35rem}
+.mapCard .nm{font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack);font-size:1.5rem;line-height:1.08;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mapCard p{margin:.1rem 0 0;flex:1 1 0;min-height:0;overflow:hidden;color:var(--soft);line-height:1.4;font-size:.88rem;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+.mapCard .state{flex:none;font-weight:700;letter-spacing:.1em;text-transform:uppercase;font-size:.8rem;line-height:1.2;color:var(--aqua);min-height:1.2em;padding-right:1.2rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mapCards .mapCard .price{position:absolute;top:1.45rem;right:1.45rem;padding:.2rem .5rem;font-weight:700;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;background:rgba(10,4,20,.82);color:var(--peach);border:1px solid var(--peach)}.mapCard .price:empty{display:none}
+.mapCard.locked canvas{filter:saturate(.3) brightness(.55)}.mapCard.locked .nm,.mapCard.locked p{opacity:.72}.mapCard.locked .state{color:var(--peach)}
+@media (prefers-reduced-motion:reduce){#mapCards .mapCard{transition:none}}
 
 /* race HUD */
 #hud .tl{position:absolute;left:max(16px,env(safe-area-inset-left,0px));top:max(16px,env(safe-area-inset-top,0px));display:flex;gap:1.4rem}
@@ -536,10 +545,10 @@ html.standin #speed{-webkit-text-stroke-width:.19em;letter-spacing:.17em;font-si
    hairline is a background picture, marked important because these boxes set their colour with the background shorthand (hover and selected states too), which would
    wipe it. Not on the crate card: its glow lies outside the box and a clip would cut it off. */
 :root{--cut:1.25rem}
-.sheet>div,#card,#shopPanel,#albumBody,.mapCard,.sumCard,.carPick,#shopTag,.tourLadder{clip-path:polygon(0 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%);background-image:linear-gradient(to bottom right,transparent calc(50% - 1.5px),var(--edge) calc(50% - 1.5px),var(--edge) 50%,transparent 50%)!important;background-size:var(--cut) var(--cut)!important;background-position:right bottom!important;background-repeat:no-repeat!important;background-origin:border-box!important}
-.mapCard,.sumCard,.carPick,#shopTag,.tourLadder{--cut:.8rem}
-#shopTag{--edge:var(--aqua)}.mapCard.premium{--edge:rgba(255,179,122,.55)}
-.mapCard.sel{outline-offset:-2px}.mapCard:focus-visible,.sumCard:focus-visible{outline-offset:-3px}
+.sheet>div,#card,#shopPanel,#albumBody,.sumCard,.carPick,#shopTag,.tourLadder{clip-path:polygon(0 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%);background-image:linear-gradient(to bottom right,transparent calc(50% - 1.5px),var(--edge) calc(50% - 1.5px),var(--edge) 50%,transparent 50%)!important;background-size:var(--cut) var(--cut)!important;background-position:right bottom!important;background-repeat:no-repeat!important;background-origin:border-box!important}
+.sumCard,.carPick,#shopTag,.tourLadder{--cut:.8rem}
+#shopTag{--edge:var(--aqua)}
+.sumCard:focus-visible{outline-offset:-3px}
 </style>
 </head>
 <body>
@@ -749,7 +758,7 @@ html.standin #speed{-webkit-text-stroke-width:.19em;letter-spacing:.17em;font-si
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 7:38 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 8:14 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -6256,9 +6265,10 @@ function audioBuild(){
   const fx=ac.createGain(),dl=ac.createDelay(.5),fb=ac.createGain(),wet=ac.createGain(),lp=ac.createBiquadFilter();dl.delayTime.value=.105;fb.gain.value=.26;wet.gain.value=.3;lp.type='lowpass';lp.frequency.value=2600;
   fx.connect(bus);fx.connect(dl);dl.connect(lp);lp.connect(fb);fb.connect(dl);lp.connect(wet);wet.connect(bus);
   const nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=nb.getChannelData(0);let q=12345;for(let i=0;i<d.length;i++){q=(q*1103515245+12345)&0x7fffffff;d[i]=q/0x3fffffff-1;}
-  const noise=rate=>{const n=ac.createBufferSource();n.buffer=nb;n.loop=true;if(rate)n.playbackRate.value=rate;n.start();return n;};
+  SND.src=[];      /* every running oscillator and noise loop: the near-miss replay slows them all down together (engineSound) */
+  const noise=rate=>{const n=ac.createBufferSource();n.buffer=nb;n.loop=true;if(rate)n.playbackRate.value=rate;n.start();SND.src.push(n);return n;};
   const filt=(type,f,Q,gain)=>{const b=ac.createBiquadFilter();b.type=type;b.frequency.value=f;if(Q!=null)b.Q.value=Q;if(gain!=null)b.gain.value=gain;return b;};
-  const gain=v=>{const g=ac.createGain();g.gain.value=v||0;return g;},osc=(type,f)=>{const o=ac.createOscillator();o.type=type;o.frequency.value=f;o.start();return o;};
+  const gain=v=>{const g=ac.createGain();g.gain.value=v||0;return g;},osc=(type,f)=>{const o=ac.createOscillator();o.type=type;o.frequency.value=f;o.start();SND.src.push(o);return o;};
   const chain=(...n)=>{for(let i=0;i<n.length-1;i++)n[i].connect(n[i+1]);return n[n.length-1];};
   Object.assign(SND,{comp,master,bus,fx,nb,gTun,slowLP});
   /* ---- the engine ---- */
@@ -6283,9 +6293,9 @@ function audioBuild(){
   return {oscE,drive,lpE,pk1,pk2,gE,bpI,gI,oscP,bpN,gN,oscT,gT,oscS,bpS,gS,gEng,lpJ,gJ,bpR,gR,oscW,oscW2,bpW,gW,oscSub,gSub,bpWd,gWd,bpRam,gRam,gRoll,gHiss,sf,sf2,sg};}
 function audioOn(){if(ac||muted)return;try{ac=new (window.AudioContext||window.webkitAudioContext)();eng=audioBuild();E.car=null;}catch(e){ac=null;eng=null;}}
 /* ---- one-shot pieces ---- */
-function sndNoise(t,dur,type,f0,f1,Q,vol,dest,att){const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();n.buffer=SND.nb;f.type=type;f.Q.value=Q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
+function sndNoise(t,dur,type,f0,f1,Q,vol,dest,att){const n=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();n.buffer=SND.nb;{const r=SND.rate||1;if(r<.98){f0*=r;f1*=r;dur/=Math.sqrt(r);n.playbackRate.value=r;}}      /* in slow motion an effect is lower and longer too */f.type=type;f.Q.value=Q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,vol),t+(att||.004));g.gain.exponentialRampToValueAtTime(.0001,t+dur);n.connect(f);f.connect(g);g.connect(dest||SND.fx);n.start(t,(t*7.13)%1.5);n.stop(t+dur+.02);return g;}
-function sndTone(t,f0,f1,dur,type,vol,dest,att){const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,t);if(f1!==f0)o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
+function sndTone(t,f0,f1,dur,type,vol,dest,att){{const r=SND.rate||1;if(r<.98){f0*=r;f1*=r;dur/=Math.sqrt(r);}}const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f0,t);if(f1!==f0)o.frequency.exponentialRampToValueAtTime(Math.max(20,f1),t+dur);
   g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.0002,vol),t+(att||.004));g.gain.exponentialRampToValueAtTime(.0001,t+dur);
   if(type==='square'||type==='sawtooth'){const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=Math.min(7000,Math.max(f0,f1)*4.5);o.connect(f);f.connect(g);}else o.connect(g);
   g.connect(dest||SND.fx);o.start(t);o.stop(t+dur+.02);return g;}
@@ -6354,7 +6364,11 @@ function engUpdate(t,dt,I){const G=eng,P=E.prof,K=E.kit;if(!G||!P)return;const o
   if(on&&I.bst&&!E.wasBst){sndNoise(t,.55,'bandpass',260,2600,.7,.16,SND.bus,.12);sndTone(t,90,240,.4,'sawtooth',.05,SND.bus,.1);}E.wasBst=!!(on&&I.bst);}
 function engineSound(v,a,on){if(!eng)return;const t=ac.currentTime,p=player,sp=p.spec;SND.master.gain.setTargetAtTime(muted?0:.5,t,.03);if(E.car!==sp.id||(on&&E.tier!==intakeTier(sp)))setEngine(sp);
   /* inside a megastructure (road tunnel, tower base, arcology) the sound comes back off the walls; the replay's slow motion closes the top of the whole mix */
-  {const inT=on&&megas.some(m=>(m.kind==='tunnel'||m.kind==='tower'||m.kind==='arcology')&&Math.abs(wdiff(p.s,m.s))<m.len/2+6);SND.inT=inT;SND.gTun.gain.setTargetAtTime(inT?.6:.03,t,inT?.12:.35);SND.slowLP.frequency.setTargetAtTime(TS<.9?520:20000,t,TS<.9?.05:.12);}
+  {const inT=on&&megas.some(m=>(m.kind==='tunnel'||m.kind==='tower'||m.kind==='arcology')&&Math.abs(wdiff(p.s,m.s))<m.len/2+6);SND.inT=inT;SND.gTun.gain.setTargetAtTime(inT?.6:.03,t,inT?.12:.35);SND.slowLP.frequency.setTargetAtTime(TS<.9?1700:20000,t,TS<.9?.05:.12);
+    /* 2026-12-06, the player: "when the slow mo happens the audio also slows ... for the near miss". The whole sound drops in pitch with the picture, like a tape
+       slowed down: every running oscillator and noise loop is detuned by the same amount, following the replay's own time scale (TS, 1 down to .2) as it eases in
+       and out. Not the full five times (that is under hearing): rate = TS to the power .6, so the slowest point is about an octave and a third down. */
+    const rate=TS<.995?Math.pow(Math.max(.05,TS),.6):1;if(rate!==SND.rate){SND.rate=rate;const c=1200*Math.log2(rate);for(const n of SND.src)if(n.detune)n.detune.setTargetAtTime(c,t,.03);}}
   const dt=clamp(t-E.t,0,.1);E.t=t;const racing=on&&state==='race',thr=state==='count'?(keys.w?1:0):racing?(p.gas>0?1:0):0;
   const skid=racing&&a<.3?Math.max(p.drift?.4+Math.abs(p.beta):0,p.slide>0?.45:0)*clamp(p.v/40,0,1):0;
   engUpdate(t,dt,{v,a,on,thr,bst:racing&&p.bst,vtop:V_ROAD*(sp.road||1)*1.22,skid,beta:Math.abs(p.beta)});}
@@ -6474,22 +6488,42 @@ function garageMain(){if(tourLive()){tourShow();return;}const c=CARS[sel];if(sav
 /* ---- the track screen: the locker room only picks the car; this picks where to race.
    The loaded map starts at once (or as soon as its city has finished building); another map reloads the page straight into its race. */
 let mapSel=MAP_IDS.indexOf(MAP_ID),mapWait=false,mapArm=null;      // mapArm = the locked map that has been picked once: picking it again buys it (so one stray click cannot spend 45,000 credits)
-function drawMapThumb(cv,m){const g=cv.getContext('2d'),w=cv.width,h=cv.height,cp=m.cp;g.clearRect(0,0,w,h);if(!cp)return;
-  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of cp){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[2]);z1=Math.max(z1,p[2]);}
-  const sc=Math.min((w-36)/(x1-x0),(h-30)/(z1-z0)),X=p=>w/2+(p[0]-(x0+x1)/2)*sc,Y=p=>h/2+(p[2]-(z0+z1)/2)*sc,n=cp.length,mid=(a,b)=>[(X(a)+X(b))/2,(Y(a)+Y(b))/2];
-  for(const road of [false,true]){g.beginPath();for(let i=0;i<n;i++){const a=cp[(i+n-1)%n],b=cp[i],c=cp[(i+1)%n],on=(b[3]==='R'&&(a[3]==='R'||c[3]==='R'))===road;if(!on)continue;
-      const m0=mid(a,b),m1=mid(b,c);g.moveTo(m0[0],m0[1]);g.quadraticCurveTo(X(b),Y(b),m1[0],m1[1]);}
-    g.strokeStyle=road?'#fff3f8':'#6ff3ff';g.lineWidth=road?5:2.5;g.setLineDash(road?[]:[7,5]);g.lineCap='round';g.stroke();}
-  g.setLineDash([]);g.fillStyle='#ff4fa3';g.beginPath();g.arc(X(cp[0]),Y(cp[0]),6,0,6.3);g.fill();}
-function refreshMaps(){$('mapCar').textContent='Driving the '+CARS[sel].name+' · prizes ×'+carPay(CARS[sel])+(venueK()>1?' · venue licences +'+Math.round((venueK()-1)*100)+'%':'');
-  const box=$('mapCards');if(!box.children.length)MAP_IDS.forEach((id,i)=>{const m=MAPS[id],b=document.createElement('button');b.className='mapCard glass';b.dataset.id=id;
-    b.innerHTML='<canvas width="400" height="250"></canvas><span class="price"></span><div class="jp"></div><div class="nm"></div><div class="meta"></div><p></p><div class="state"></div>';
-    b.querySelector('.jp').textContent=m.jp;b.querySelector('.nm').textContent=m.name;b.querySelector('p').textContent=m.blurb;drawMapThumb(b.querySelector('canvas'),m);
-    b.onclick=()=>{mapSel=i;audioOn();pickMap();};b.onmouseenter=()=>{if(!mapWait&&mapSel!==i){mapSel=i;mapArm=null;refreshMaps();}};box.appendChild(b);});
+/* A track's picture. The lap is laid out once per track as a run of short steps (m._th: x, y, road or sky for each), starting at the start line, so that the same
+   picture can be drawn whole or only as far as `frac` of the way round: pointing at the map on the front card draws the lap out from the line (mapDraw), the
+   player's idea ("when your mouse is hovering over the map, it draws it out"). Roads are the solid white line, sky lanes the dashed blue one; the start line is a
+   green bar across the track (it was a pink dot). */
+function mapLine(m,w,h){if(m._th&&m._th.w===w)return m._th;const cp=m.cp,n=cp.length;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of cp){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[2]);z1=Math.max(z1,p[2]);}
+  const sc=Math.min((w-80)/(x1-x0),(h-64)/(z1-z0)),X=p=>w/2+(p[0]-(x0+x1)/2)*sc,Y=p=>h/2+(p[2]-(z0+z1)/2)*sc,mid=(a,b)=>[(X(a)+X(b))/2,(Y(a)+Y(b))/2],pts=[],Q=10;
+  for(let i=0;i<n;i++){const a=cp[(i+n-1)%n],b=cp[i],c=cp[(i+1)%n],road=b[3]==='R'&&(a[3]==='R'||c[3]==='R'),m0=mid(a,b),m1=mid(b,c),bx=X(b),by=Y(b);
+    for(let q=0;q<Q;q++){const t=q/Q,u=1-t;pts.push([u*u*m0[0]+2*u*t*bx+t*t*m1[0],u*u*m0[1]+2*u*t*by+t*t*m1[1],road]);}}
+  const st=Q>>1,P=pts.slice(st).concat(pts.slice(0,st)),A=P[P.length-1],B=P[1],tl=Math.hypot(B[0]-A[0],B[1]-A[1])||1;      /* the first control point is the start line: half way along the first piece */
+  return m._th={w,P,tx:(B[0]-A[0])/tl,ty:(B[1]-A[1])/tl};}
+function drawMapThumb(cv,m,frac,head){const g=cv.getContext('2d'),w=cv.width,h=cv.height,k=w/400;g.clearRect(0,0,w,h);if(!m.cp)return;const T=mapLine(m,w,h),P=T.P,N=P.length,K=frac==null?N:Math.max(0,Math.min(N,frac*N)),full=K>=N;
+  const at=j=>{const i=Math.floor(j),f=j-i,a=P[i%N],b=P[(i+1)%N];return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f];};
+  for(const road of [false,true]){g.beginPath();let open=false;for(let i=0;i<Math.ceil(K);i++){if(P[i][2]!==road){open=false;continue;}if(!open){g.moveTo(P[i][0],P[i][1]);open=true;}const e=at(Math.min(i+1,K));g.lineTo(e[0],e[1]);}
+    g.strokeStyle=road?'#fff3f8':'#6ff3ff';g.lineWidth=(road?5:2.5)*k;g.setLineDash(road?[]:[7*k,5*k]);g.lineCap='round';g.lineJoin='round';g.stroke();}
+  g.setLineDash([]);
+  {const s0=P[0],L2=11*k;g.strokeStyle='#3df06a';g.lineWidth=4.5*k;g.lineCap='butt';g.beginPath();g.moveTo(s0[0]-T.ty*L2,s0[1]+T.tx*L2);g.lineTo(s0[0]+T.ty*L2,s0[1]-T.tx*L2);g.stroke();}
+  if(head&&!full){const e=at(K);g.fillStyle='#fff';g.shadowColor='#ff4fa3';g.shadowBlur=14*k;g.beginPath();g.arc(e[0],e[1],5*k,0,6.3);g.fill();g.shadowBlur=0;}}
+/* draw the lap out from the start line, once round in about a second and a half */
+function mapDraw(cv,m){if(cv._an)cancelAnimationFrame(cv._an);const t0=performance.now(),D=1500+Math.min(900,m.km*30);const f=now=>{const u=Math.min(1,(now-t0)/D),e=u<.5?2*u*u:1-2*(1-u)*(1-u);drawMapThumb(cv,m,e,true);cv._an=u<1?requestAnimationFrame(f):0;};cv._an=requestAnimationFrame(f);}
+/* where the card d places from the middle sits: [across, down, size], in card widths. The fan follows the mock-up: the first card each side peeks out from behind the
+   front one a little above its middle, and each one after is further out and lower, on a circle. */
+const MAP_FAN=[.31,.555,.765,.976,1.18],mapSpot=d=>{const a=Math.abs(d);if(!a)return [0,0,1];const x=MAP_FAN[Math.min(a,MAP_FAN.length)-1]+(a>MAP_FAN.length?(a-MAP_FAN.length)*.2:0);return [Math.sign(d)*x,-.125+x*x/3.6,.5];};
+function refreshMaps(){const N=MAP_IDS.length,cur=MAPS[MAP_IDS[mapSel]],cbest=save[cur.id==='tokyo'?'best':'best_'+cur.id];
+  /* what used to be a line on every card (struck out in the mock-up) is said once, for the track in hand, under the heading */
+  $('mapCar').textContent=cur.laps+' laps · '+cur.km.toFixed(1)+' km a lap · wins '+(Math.round(PRIZES[0]*carPay(CARS[sel])*mapLen(cur)/10)*10).toLocaleString()+' CR'+(cbest?' · best '+fmt(cbest):'')+' · driving the '+CARS[sel].name+' ×'+carPay(CARS[sel])+(venueK()>1?' · venue licences +'+Math.round((venueK()-1)*100)+'%':'');
+  const box=$('mapCards');if(!box.children.length){MAP_IDS.forEach((id,i)=>{const m=MAPS[id],b=document.createElement('button');b.className='mapCard';b.dataset.id=id;
+    b.innerHTML='<canvas width="800" height="420"></canvas><span class="price"></span><div class="jp"></div><div class="nm"></div><p></p><div class="state"></div>';
+    const cv=b.querySelector('canvas');b.querySelector('.jp').textContent=m.jp;b.querySelector('.nm').textContent=m.name;b.querySelector('p').textContent=m.blurb;drawMapThumb(cv,m);
+    b.onclick=()=>{audioOn();if(mapWait)return;if(mapSel===i)pickMap();else{mapSel=i;mapArm=null;blip(440,.06,'square',.05);refreshMaps();}};      /* a card at the side comes to the front; the front card is the race */
+    cv.onmouseenter=()=>{if(mapSel===i)mapDraw(cv,m);};box.appendChild(b);});
+    let wl=0;box.addEventListener('wheel',e=>{const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY,now=performance.now();if(Math.abs(d)<8||now-wl<170)return;wl=now;moveMap(d>0?1:-1);},{passive:true});}
   if($('mapCr'))$('mapCr').innerHTML=crHtml(save.credits);
-  [...box.children].forEach((b,i)=>{const m=MAPS[b.dataset.id],best=save[m.id==='tokyo'?'best':'best_'+m.id];const own=mapOwned(m.id),cost=m.cost?m.cost.toLocaleString()+' CR':'';b.classList.toggle('sel',i===mapSel);b.classList.toggle('locked',!own);b.classList.toggle('premium',!!m.cost);
+  [...box.children].forEach((b,i)=>{const m=MAPS[b.dataset.id];const own=mapOwned(m.id),cost=m.cost?m.cost.toLocaleString()+' CR':'';let d=i-mapSel;if(d>N/2)d-=N;if(d<-N/2)d+=N;const sp=mapSpot(d),ad=Math.abs(d);
+    b.style.setProperty('--x',sp[0].toFixed(3));b.style.setProperty('--y',sp[1].toFixed(3));b.style.setProperty('--s',sp[2]);b.style.setProperty('--z',20-ad);
+    b.classList.toggle('sel',i===mapSel);b.classList.toggle('side',ad>0);b.classList.toggle('far',ad>4);b.tabIndex=ad>4?-1:0;b.classList.toggle('locked',!own);b.classList.toggle('premium',!!m.cost);
     b.querySelector('.price').textContent=m.cost?(own?'Owned · +'+(m.cost/8000).toFixed(m.cost%8000?1:0)+'% everywhere':'Locked · '+cost):'';
-    b.querySelector('.meta').textContent=m.laps+' laps · '+m.km.toFixed(1)+' km a lap · wins '+(Math.round(PRIZES[0]*carPay(CARS[sel])*mapLen(m)/10)*10).toLocaleString()+' CR'+(best?' · best '+fmt(best):'');
     b.querySelector('.state').textContent=mapWait&&i===mapSel?(m.id===MAP_ID?'Building the city… '+Math.round(Core.Loader.progress*100)+'%':'Loading…'):(i!==mapSel?'':own?'Enter to race ▸':save.credits<m.cost?'Needs '+cost+' · you have '+save.credits.toLocaleString():mapArm===m.id?'Press again to pay '+cost+' ▸':'Unlock for '+cost+' ▸');});}
 function toMaps(){state='maps';mapWait=false;mapArm=null;show('maps');Post.view(garage,gcam);refreshMaps();engineSound(0,0,false);}
 function moveMap(d){if(mapWait)return;mapArm=null;mapSel=(mapSel+d+MAP_IDS.length)%MAP_IDS.length;blip(440,.06,'square',.05);refreshMaps();}
@@ -7166,7 +7200,7 @@ const DBG=(function(){
         for(let i=0;i<sm.N;i++){const j=(i+1)%sm.N;g.strokeStyle=sm.air[i]<.25?'#fff':'#55e6ff';g.lineWidth=sm.air[i]<.25?2.4:1.4;g.beginPath();g.moveTo(X(sm.px[i]),Y(sm.pz[i]));g.lineTo(X(sm.px[j]),Y(sm.pz[j]));g.stroke();}
         g.fillStyle='#ff4fa3';g.beginPath();g.arc(X(sm.px[0]),Y(sm.pz[0]),4,0,7);g.fill();g.fillStyle='#fff';g.font='13px sans-serif';g.fillText(m.name+'  '+(raw.L/1000).toFixed(1)+' > '+(sm.L/1000).toFixed(1)+' km  shift '+sm.shift.toFixed(0)+' m',ox+10,oy+18);});return ids.length;},
     /** the track screen: maps(id) opens it with that card selected; pickMap() presses Enter on it and returns the purse */
-    maps(id){toMaps();if(id){mapSel=MAP_IDS.indexOf(id);mapArm=null;refreshMaps();const c=$('mapCards').children[mapSel];if(c)c.scrollIntoView({block:'center'});}return true;},pickMap(){pickMap();return {credits:save.credits,maps:save.maps.slice(),arm:mapArm};},
+    maps(id){toMaps();if(id){mapSel=MAP_IDS.indexOf(id);mapArm=null;refreshMaps();}return true;},mapDraw(fr){const b=$('mapCards').children[mapSel];drawMapThumb(b.querySelector('canvas'),MAPS[b.dataset.id],fr,true);return true;},pickMap(){pickMap();return {credits:save.credits,maps:save.maps.slice(),arm:mapArm};},
     trackOf(id){return makeTrack(MAPS[id].cp,MAPS[id]);},
     /** crossings(t): where one part of the route passes over another (more than 500 m apart along the lap, less than a lane apart on the map): the smallest height gaps, [gap m, s low, s high]. A gap under ~45 m means two decks or lanes run into each other. */
     crossings(t){t=t||T;const n=t.N,H=new Map(),C=90,o=[];for(let i=0;i<n;i+=2){const k=Math.floor(t.px[i]/C)+','+Math.floor(t.pz[i]/C);(H.get(k)||H.set(k,[]).get(k)).push(i);}
@@ -7213,7 +7247,7 @@ const DBG=(function(){
     /** stage a near miss: the player at 70 m/s in lane 1, a van 26 m ahead in lane 2 at 34 m/s; then step(1/60) n times in real-time steps. Returns the replay state along the way. */
     nearDemo(n,s0){api.race({s:s0||300,v:70,x:LANES[1]+2.1,auto:false});api.frozen=false;step(1/60);      /* the jump makes stepTraffic lay the traffic out afresh: let it, then stage ours */traffic.forEach(t=>{t.on=false;});TR.fms.length=0;slowCd=0;slowT=0;const t=traffic[0],fm={s:wrap(player.s+26),v:34,cv:34,n:1,len:0};TR.fms.push(fm);Object.assign(t,{on:true,nm:0,fm,off:0,s:fm.s,lane:LANES[2],v:34,fade:1,exit:0});
       keys.w=true;api.frozen=false;const log=[];for(let i=0;i<(n||0);i++){if(!t.nm)t.lane=player.x+3.4;      /* the test car wanders: keep the van a near-miss width away until it has been passed */step(1/60);if(i%6===0)log.push([+slowT.toFixed(2),+TS.toFixed(2),+cineK.toFixed(2),+wdiff(t.s,player.s).toFixed(1),+player.v.toFixed(0),+t.v.toFixed(0),t.hl,+(t.lane-player.x).toFixed(1),t.on?1:0,t.nm]);}api.frozen=true;return log;},
-    slow(){return {slowT,TS,cineK,slowCd,inT:SND.inT,s:Math.round(player.s),megas:megas.map(m=>m.kind+' '+Math.round(m.s-m.len/2)+'-'+Math.round(m.s+m.len/2))};},
+    slow(){return {slowT:+slowT.toFixed(2),TS:+TS.toFixed(2),rate:SND.rate==null?null:+SND.rate.toFixed(2),nSrc:SND.src?SND.src.length:0,detune:SND.src&&SND.src[0]?Math.round(SND.src[0].detune.value):null,cineK,slowCd,inT:SND.inT,s:Math.round(player.s),megas:megas.map(m=>m.kind+' '+Math.round(m.s-m.len/2)+'-'+Math.round(m.s+m.len/2))};},
     heavyDemo(d){const mk=(i,ds,lane)=>{const t=traffic[i],v=player.v*.9,fm={s:wrap(player.s+ds),v,cv:v,n:1,len:0};TR.fms.push(fm);Object.assign(t,{on:true,nm:1,fm,off:0,s:fm.s,lane:LANES[lane],v,fade:1,exit:0});return t.kind;};return [mk(3,d?90:30,1),mk(4,d||46,d?2:3),mk(7,d?120:74,2)];},
     /** meshes (= draws per pass) in the player's car and in each rival */
     carDraws(){const n=g=>{let k=0,mats=new Set();if(!g)return '-';g.traverse(o=>{if(o.isMesh&&o.visible){k++;mats.add(o.material.uuid);}});return k+'/'+mats.size;};return {player:n(player.g),rivals:rivals.map(r=>r.name+' '+n(r.g))};},
