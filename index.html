@@ -468,7 +468,7 @@ button.cell.locked:hover .pic{filter:none}
 #mode.road{border-color:var(--pink);color:var(--ink);box-shadow:0 0 24px rgba(255,79,163,.45)}
 /* The speedometer (2026-12-06, after the player's own sketches): a quarter of a dial standing in the bottom right corner of the screen. The pivot is the corner itself;
    the scale is an arc from the bottom edge round to the right edge, with long and short ticks across it; the needle runs from the corner out past the scale and ends in
-   a point; the speed is written inside in outlined figures. The boost is the second arc inside the
+   a point; the speed is written inside in solid pink figures. The boost is the second arc inside the
    scale (the first sketch had one). Everything is drawn in a 204 x 204 box (the pivot sits 14 in from the corner, so the hub is whole and the needle at rest is clear of the screen edge) and sized by --dial. */
 #hud{--dial:clamp(11rem,22vw,18rem)}
 #speedo{position:absolute;right:0;bottom:0;width:var(--dial);height:var(--dial)}
@@ -480,18 +480,22 @@ button.cell.locked:hover .pic{filter:none}
 #dial .dBoostTrack{fill:none;stroke:rgba(255,255,255,.22);stroke-width:6}
 #boostArc{fill:none;stroke:var(--aqua);stroke-width:6;filter:drop-shadow(0 0 3px rgba(111,243,255,.7))}
 #boostMark{stroke:#fff;stroke-width:1.6}
+/* a timed boost (15-sim.js): while the moment is open the boost arc and its track flash gold; while a perfect boost burns the arc is gold */
+#speedo.pbwin #boostArc,#speedo.pbwin .dBoostTrack{stroke:#ffe14a;animation:pbWin .16s linear infinite alternate}#speedo.pbwin #boostArc{filter:drop-shadow(0 0 5px #ffe14a)}
+#speedo.pb #boostArc{stroke:#ffe14a;filter:drop-shadow(0 0 6px rgba(255,225,74,.95))}
+@keyframes pbWin{from{stroke-width:6}to{stroke-width:10}}
 /* the needle (2026-12-06, the player: "no arrow instead a speedometer look", "get rid of the pink outline"): a tapered pointer in instrument orange, wide at the pivot and
    running to a point just short of the scale, lit along one side, with a dark hub and a metal cap over the pivot. No glow, no pink, no frame bars. */
 #needle .nSh{fill:none;stroke:rgba(11,6,22,.75);stroke-width:2.6;stroke-linejoin:round}
 #needle .nBody{fill:#ff5a2c}#needle .nLight{fill:#ffa27a}
 #dial .dHub{fill:#150a22;stroke:rgba(255,243,248,.55);stroke-width:1.4}#dial .dCap{fill:#d9d2e0}
-/* outlined figures: the same number twice, one on top of the other. Underneath, the figures in white with a wide outline; on top, the figures in the dark of the panel
-   with a narrower one. What shows is a white line round every figure. Done this way it looks the same whether the heavy display face or its light stand-in is in use. */
-#speed{position:absolute;right:14%;bottom:23%;font-family:var(--display);font-size:calc(var(--dial)*.185);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:.05em;color:var(--ink);-webkit-text-stroke:.085em var(--ink);transform:skewX(-9deg);transform-origin:100% 100%}
-#speed::after{content:attr(data-v);position:absolute;left:0;top:0;color:#150a22;-webkit-text-stroke:0 #150a22}
-#speed.d4{font-size:calc(var(--dial)*.148)}   /* four figures (the sky lanes) are set smaller so that they stay inside the scale */
-html.standin #speed{-webkit-text-stroke-width:.19em;letter-spacing:.17em;font-size:calc(var(--dial)*.168)}html.standin #speed::after{-webkit-text-stroke-width:.105em}html.standin #speed.d4{font-size:calc(var(--dial)*.132)}
-#speedUnit{position:absolute;right:14.5%;bottom:14%;font-size:calc(var(--dial)*.046);letter-spacing:.2em;color:var(--ink);font-weight:700}
+/* the speed (2026-12-06, the player's paste-up over a screenshot: a solid pink "300" in the heavy italic, larger, sitting over the needle). Solid figures in one flat
+   pink, no outline, slanted, set large and to the right; they lie over the needle and the hub. With the light stand-in face the figures are thickened with an
+   outline in their own colour, so they are as heavy as the real face. (The outlined figures of the first version are gone: in the stand-in they doubled up.) */
+#speed{position:absolute;right:4.5%;bottom:19.5%;font-family:var(--display);font-size:calc(var(--dial)*.215);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:.01em;color:#ff78ad;-webkit-text-stroke:0 #ff78ad;transform:skewX(-13deg);transform-origin:100% 100%}
+#speed.d4{font-size:calc(var(--dial)*.168)}   /* four figures (the sky lanes) are set smaller so that they stay inside the scale */
+html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-size:calc(var(--dial)*.195)}html.standin #speed.d4{font-size:calc(var(--dial)*.15)}
+#speedUnit{position:absolute;right:13%;bottom:10.5%;font-size:calc(var(--dial)*.046);letter-spacing:.2em;color:var(--ink);font-weight:700}
 /* the ghost's line under the clock: which ghost it is (best lap or best race), its time, and how far ahead of or behind it you are right now */
 #ghostChip{display:inline-flex;align-items:center;gap:.6rem;margin-top:.45rem;padding:.3rem .65rem;background:rgba(10,4,20,.72);border-right:.18rem solid #8fd0e8;font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#bfe6f5;white-space:nowrap}
 #ghostChip b{font-size:1rem;letter-spacing:.02em;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right;color:var(--ink)}#ghostChip b.ahead{color:var(--aqua)}#ghostChip b.behind{color:#ff8fbf}#ghostChip b:empty{display:none}
@@ -758,7 +762,7 @@ html.standin #speed{-webkit-text-stroke-width:.19em;letter-spacing:.17em;font-si
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 8:14 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 8:27 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -6305,6 +6309,8 @@ function blip(freq,dur,type,vol){if(!ac||muted)return;const t=sndT(),v=(vol||.12
 /* something has broken (14b-damage.js): a clank, a falling whine and a cough of noise. A spin: tyres howling for as long as it lasts, falling in pitch as the car slows */
 function sfxBreak(){if(!ac||muted)return;const t=sndT();sndTone(t,196,61,.5,'sawtooth',.09,SND.bus);sndTone(t+.02,740,520,.09,'triangle',.08);sndTone(t+.09,523,392,.12,'triangle',.06);sndNoise(t+.05,.42,'bandpass',1300,380,1.2,.12);}
 function sfxSpin(len){if(!ac||muted)return;const t=sndT();sndNoise(t,len,'bandpass',2300,900,5,.13);sndNoise(t,len*.9,'bandpass',1500,620,7,.08);}
+/* a perfect boost: a rising chime over a quick rush of air */
+function sfxPerfect(){if(!ac||muted)return;const t=sndT();sndTone(t,660,660,.1,'triangle',.09);sndTone(t+.07,990,990,.12,'triangle',.09);sndTone(t+.14,1320,1320,.22,'triangle',.08);sndNoise(t,.35,'bandpass',900,3200,1.4,.08);}
 function sfxHit(hard){if(!ac||muted)return;const t=sndT(),h=clamp(hard,0.15,1);sndTone(t,150,42,.28,'sine',.3*h+.1,SND.bus);sndNoise(t,.16+.1*h,'lowpass',2400*h+700,260,.7,.22*h+.06);sndTone(t,311,290,.11,'triangle',.07*h);sndTone(t,517,470,.08,'triangle',.045*h);}
 /** a ring collected: a small bell, each one a step up a five-note scale */
 function sfxRing(n){if(!ac||muted)return;const t=sndT(),f=[880,988,1109,1319,1480,1760,1976,2217][n%8];sndTone(t,f,f,.5,'sine',.09);sndTone(t,f*2.76,f*2.76,.22,'sine',.03);sndTone(t,f*5.4,f*5.4,.1,'sine',.012);}
@@ -6527,6 +6533,14 @@ function refreshMaps(){const N=MAP_IDS.length,cur=MAPS[MAP_IDS[mapSel]],cbest=sa
     b.querySelector('.state').textContent=mapWait&&i===mapSel?(m.id===MAP_ID?'Building the city… '+Math.round(Core.Loader.progress*100)+'%':'Loading…'):(i!==mapSel?'':own?'Enter to race ▸':save.credits<m.cost?'Needs '+cost+' · you have '+save.credits.toLocaleString():mapArm===m.id?'Press again to pay '+cost+' ▸':'Unlock for '+cost+' ▸');});}
 function toMaps(){state='maps';mapWait=false;mapArm=null;show('maps');Post.view(garage,gcam);refreshMaps();engineSound(0,0,false);}
 function moveMap(d){if(mapWait)return;mapArm=null;mapSel=(mapSel+d+MAP_IDS.length)%MAP_IDS.length;blip(440,.06,'square',.05);refreshMaps();}
+/* 2026-12-06, the player: "moving my mouse to each side auto scrolls". With the pointer in the outer fifth of the screen on either side, level with the cards, the
+   fan turns that way by itself, a card at a time: slowly near the inner edge of that strip, quicker towards the edge of the screen. It waits a moment before the
+   first step, so crossing the strip on the way to a button does nothing. */
+let mapEdge=0,mapEdgeT=0;
+function mapEdgeStep(){mapEdgeT=0;if(state!=='maps'||!mapEdge||mapWait)return;moveMap(mapEdge>0?1:-1);mapEdgeT=setTimeout(mapEdgeStep,lerp(640,230,Math.abs(mapEdge)));}
+window.addEventListener('mousemove',e=>{if(state!=='maps'){mapEdge=0;return;}const r=$('mapCards').getBoundingClientRect(),u=e.clientX/window.innerWidth,Z=.2;
+  mapEdge=e.clientY>r.top&&e.clientY<r.bottom?(u<Z?-(1-u/Z):u>1-Z?(u-(1-Z))/Z:0):0;if(mapEdge&&!mapEdgeT)mapEdgeT=setTimeout(mapEdgeStep,380);});
+document.addEventListener('mouseleave',()=>{mapEdge=0;});
 function pickMap(){if(mapWait)return;const id=MAP_IDS[mapSel],m=MAPS[id];
   if(!mapOwned(id)){if(save.credits<m.cost)blip(140,.2,'sawtooth',.1);else if(mapArm!==id){mapArm=id;blip(520,.08,'square',.06);}else{save.credits-=m.cost;save.maps.push(id);mapArm=null;store();blip(660,.12,'triangle',.1);blip(990,.3,'triangle',.1);}refreshMaps();return;}
   save.car=CARS[sel].id;store();mapWait=true;refreshMaps();
@@ -6540,7 +6554,7 @@ function startRace(){
   RACE_PAY=carPay(CARS[ci]);RACE_HARD=carHard(CARS[ci]);
   {const T=tourLive();tourRace=null;if(T&&T.car===CARS[ci].id&&MAP_ID===T.maps[T.round]){tourRace=T;T.racing=true;if(!Array.isArray(T.field)||T.field.length!==TOUR[T.round].left-1)T.field=RIVAL_POOL.map((r,k)=>k).sort((a,b)=>RIVAL_POOL[b].skill-RIVAL_POOL[a].skill).slice(0,TOUR[T.round].left-1);store();RACE_HARD+=TOUR_HARD[T.round];}
     const ch=$('tourChip');if(ch){ch.hidden=!tourRace;if(tourRace){const R=TOUR[T.round];ch.textContent='Cup · '+R.name+' · '+(T.round<3?'top '+R.need+' of '+R.left+' go through':'win it');}}}
-  Object.assign(player,{s:8,x:-5.2,y:0,v:0,psi:0,th:0,lap:0,boost:.3,rings:0,hitT:0,done:false,yaw:0,beta:0,drift:0,driftT:0,chain:0,hold:0,sPrev:false,draft:0,towT:0,near:0,bumps:0,kick:0,slide:0,stv:0,hitW:0,pads:0,crash:0});ghostBuild(player.g);ghRec=[];ghNext=0;ghrRec=[];ghrNext=0;ghI=0;dmgReset();
+  Object.assign(player,{s:8,x:-5.2,y:0,v:0,psi:0,th:0,lap:0,boost:.3,rings:0,hitT:0,done:false,yaw:0,beta:0,drift:0,driftT:0,chain:0,hold:0,sPrev:false,draft:0,towT:0,near:0,bumps:0,kick:0,slide:0,stv:0,hitW:0,pads:0,crash:0});ghostBuild(player.g);ghRec=[];ghNext=0;ghrRec=[];ghrNext=0;ghI=0;dmgReset();player.pbWin=0;player.pb=0;player.pbs=0;player.bPrev=false;
   /* the field: the nine regulars, or in a cup round everyone still in it. Nine line up one behind the other as they always have; a bigger field forms rows of five
      over the same 90 m, the quickest at the front, so the player starts at the back of all of them */
   {const want=tourRace?tourRace.field:[0,1,2,3,4,5,6,7,8];if(want.length!==rivals.length||want.some((q,k)=>RIVAL_POOL[q]!==rivals[k])){setField(want);dressRivals();}
@@ -6685,6 +6699,7 @@ function spinStep(dt){const p=player;if(p.dmgCd>0)p.dmgCd-=dt;if(!(p.spin>0))ret
    48 m corners the road turned away faster than the steering could follow, which is what "the map is turning my car" was), and the chase camera is on a spring
    (16-draw.js). Do not change these numbers to fix how a bend LOOKS: that is the camera's job. */
 const ROAD_G=27,STEER_ASSIST=.35,DRIFT_MIN_V=24;
+const PB={win:.45,len:1.8,top:1.12,pull:1.3};      /* the timed boost: how long each moment stays open, how long a perfect boost lasts, and what it adds (see stepPlayer) */
 /* Sky lanes carry the car towards the outside of a bend: AIR_DRIFT x curvature x speed squared, at most AIR_DRIFT_MAX m/s. (Until 2026-12-04 it was .33 and 14: every
    bend, however gentle, pushed at the full 14 m/s. Now a wide sweep pushes a little and only a tight one pushes hard.) */
 const AIR_DRIFT=.1,AIR_DRIFT_MAX=11;
@@ -6698,18 +6713,23 @@ function stepPlayer(dt){
     if(road){const tx=autoLane(p),want=clamp((tx-p.x)*.05,-.22,.22);A=p.psi>want+.025;D=p.psi<want-.025;const vc=cornerV(p.s,ROAD_G*sp.hand*(sp.grip||1))*.94;if(p.v>vc+1){W=false;S=p.v>vc+5;}frame(p.s,F);}
     else{const tx=a>.5?ringX(p.s+60)*a*a:autoLane(p);A=p.x>tx+1.5;D=p.x<tx-1.5;if(a>.5){const ty=Math.max(ringY(p.s+60)*a,flyFloor(a,F.p.y)+2);W=p.y<ty-1;S=p.y>ty+1;}}
     B=p.boost>.6*cap;}
-  const boosting=B&&p.boost>0&&state==='race';p.bst=boosting;p.gas=W?1:S?-1:0;      /* for the engine sound: throttle and boost as the car has them, autopilot included */
+  /* Timed boost (2026-12-06, the player: "timing boost makes you go faster"). There are moments when a boost counts for more: the green light, the instant the car
+     leaves the road for a sky lane, the instant it touches down, and the end of a drift. Each opens a short window (p.pbWin, PB.win s; the boost arc flashes gold).
+     Press boost INSIDE the window, not before it: holding the key through does not count, it has to be a fresh press, and there has to be something in the bar.
+     That is a perfect boost: for PB.len s the boost is PB.top faster and pulls PB.pull harder than an ordinary one. The autopilot does not use it. */
+  {const fresh=B&&!p.bPrev;p.bPrev=B;if(p.pbWin>0){p.pbWin-=dt;if(fresh&&p.boost>0&&state==='race'&&!auto){p.pbWin=0;p.pb=PB.len;p.pbs=(p.pbs||0)+1;toast('PERFECT BOOST','+'+Math.round((PB.top-1)*100)+'% speed',.8);sfxPerfect();flash=Math.max(flash,.2);}}if(p.pb>0)p.pb-=dt;}
+  const boosting=B&&p.boost>0&&state==='race',perfect=boosting&&p.pb>0;p.bst=boosting;p.gas=W?1:S?-1:0;      /* for the engine sound: throttle and boost as the car has them, autopilot included */
   if(boosting)p.boost=Math.max(0,p.boost-dt*.22/(sp.nitro||1));
   p.kick=Math.max(0,p.kick-dt);p.slide=Math.max(0,p.slide-dt);const surge=boosting||p.kick>0;
-  const vmax=lerp(V_ROAD*(sp.road||1),V_AIR*sp.top,Math.pow(a,1.4))*(surge?BST:1)*(1+.07*(p.draft||0));      // sp.road: the gearbox part (road top speed)
+  const vmax=lerp(V_ROAD*(sp.road||1),V_AIR*sp.top,Math.pow(a,1.4))*(surge?BST:1)*(perfect?PB.top:1)*(1+.07*(p.draft||0));      // sp.road: the gearbox part (road top speed)
   const thr=lerp(W?1:0,1,ss(.15,.6,a));
-  const pull=lerp(26*(1-.72*clamp(p.v/vmax,0,1)),62,ss(.05,.5,a))*sp.acc*(surge?1.6:1);      // on the road the thrust fades towards top speed
+  const pull=lerp(26*(1-.72*clamp(p.v/vmax,0,1)),62,ss(.05,.5,a))*sp.acc*(surge?1.6:1)*(perfect?PB.pull:1);      // on the road the thrust fades towards top speed
   if(p.v<vmax)p.v=Math.min(vmax,p.v+thr*pull*dt);else p.v-=(p.v-vmax)*Math.min(1,dt*1.6);
   if(a<.3){if(S)p.v=Math.max(0,p.v-34*(sp.grip||1)*dt);else if(!W)p.v=Math.max(0,p.v-(3+.0018*p.v*p.v)*dt);}
   const st=(D?1:0)-(A?1:0);
   /* Landing grace (2026-12-04): a car comes off a sky lane at up to 190 m/s and takes a second or two to settle to road speed. The speed above what the road allows
      no longer counts against the tyres or swings the nose off the road: it did, and any bend near a landing threw the car into the wall. vg = the speed the grip sees. */
-  const vg=Math.min(p.v,V_ROAD*(sp.road||1)*(surge?BST:1)*(1+.07*(p.draft||0)));
+  const vg=Math.min(p.v,V_ROAD*(sp.road||1)*(surge?BST:1)*(perfect?PB.top:1)*(1+.07*(p.draft||0)));
   if(road){const G=ROAD_G*sp.hand*(sp.grip||1),v=Math.max(vg,6),lim=Math.min(1.5,G/v);      // lim = the fastest the car can turn at this speed before the tyres let go
     const tapS=S&&!p.sPrev&&W;p.sPrev=S;
     if(!p.drift&&st&&p.v>DRIFT_MIN_V&&state==='race'&&(H||(tapS&&p.v>34))){p.drift=st;p.driftT=0;p.chain=0;p.hold=H?0:.9;}
@@ -6718,7 +6738,7 @@ function stepPlayer(dt){
     if(p.drift){const counter=Math.max(0,-st*p.drift),held=H||p.hold>0,ab=Math.abs(p.beta);
       p.driftT+=dt;p.boost=Math.min(cap,p.boost+dt*(.03+.16*ab*clamp(p.v/60,0,1.2)));p.v=Math.max(0,p.v-(3+18*Math.pow(ab,1.5)+(W?0:5))*dt);p.slide=.15;
       if(held&&counter>0&&p.beta*p.drift<.07&&p.driftT>.35&&kap*p.drift<.003){p.drift=-p.drift;p.chain=(p.chain||0)+1;p.driftT+=.3;toast('CHAIN ×'+(p.chain+1),'ドリフト',.6);blip(660+p.chain*90,.12,'triangle',.08);}      // through the middle: the slide swaps sides (never in the middle of a bend that still turns the first way)
-      else if((!held&&ab<.07)||p.v<14){if(p.driftT>.7){const add=Math.min(.45,(.06+p.driftT*.08)*(1+.25*(p.chain||0)));p.boost=Math.min(cap,p.boost+add);toast('+'+Math.round(add*100)+'% BOOST','ドリフト',.7);blip(520,.2,'triangle',.1);}p.drift=0;p.chain=0;}}      /* a finished slide pays into the boost bar (no automatic surge: the player chooses when to spend it) */
+      else if((!held&&ab<.07)||p.v<14){if(p.driftT>.7){const add=Math.min(.45,(.06+p.driftT*.08)*(1+.25*(p.chain||0)));p.boost=Math.min(cap,p.boost+add);toast('+'+Math.round(add*100)+'% BOOST','ドリフト',.7);blip(520,.2,'triangle',.1);p.pbWin=PB.win;}p.drift=0;p.chain=0;}}      /* a finished slide pays into the boost bar (no automatic surge: the player chooses when to spend it) */
     if(p.drift){const into=Math.max(0,st*p.drift),counter=Math.max(0,-st*p.drift),held=H||p.hold>0;
       bt=held?p.drift*(.34+.3*into-.32*counter)*(W?1:.6):0;
       /* sliding, the car follows the bend by itself and the steering places it across the road: into the slide = towards the inside, against it = out wide.
@@ -7035,7 +7055,8 @@ function drawHud(a){const p=player,D=drawHud;{const n=spdN(p.v);if(D.n!==n){D.n=
       m.setAttribute('x1',190-c*149);m.setAttribute('y1',190-s*149);m.setAttribute('x2',190-c*(on?159:149));m.setAttribute('y2',190-s*(on?159:149));}}
   
   $('lap').textContent=Math.min(LAPS,p.lap+1)+'/'+LAPS;{const pl=1+rivals.filter(r=>r.lap*L+r.s>p.lap*L+p.s).length;$('pos').textContent=pl+'/'+(rivals.length+1);if(tourRace)$('tourChip').classList.toggle('ok',pl<=TOUR[tourRace.round].need);}$('time').textContent=fmt(raceT);
-  const m=$('mode'),air=a>.5;if(m.classList.contains('air')!==air){m.className='glass '+(air?'air':'road');m.textContent=air?'AIR · 空':'ROAD · 道路';if(state==='race'){toast(air?'TAKEOFF':'TOUCHDOWN',air?'W climb · S dive':'W gas · S brake · Shift drift',1.1);sfxAir(air);}}
+  const m=$('mode'),air=a>.5;if(m.classList.contains('air')!==air){m.className='glass '+(air?'air':'road');m.textContent=air?'AIR · 空':'ROAD · 道路';if(state==='race'){toast(air?'TAKEOFF':'TOUCHDOWN',air?'W climb · S dive':'W gas · S brake · Shift drift',1.1);sfxAir(air);p.pbWin=PB.win;}}      /* leaving the road and touching down each open a timed-boost moment */
+  {const w=p.pbWin>0&&state==='race',b=p.pb>0&&p.bst;if(D.pw!==w){D.pw=w;$('speedo').classList.toggle('pbwin',w);}if(D.pb!==b){D.pb=b;$('speedo').classList.toggle('pb',!!b);}}
   drawPane();}
 
 let last=performance.now(),tAll=0;const FRAME_CTX={camera,player,air:0,speed:0,state:''},PRE_CTX={scene:null,camera:null,state:''};
@@ -7062,7 +7083,7 @@ function step(dt){if(DBG.frozen)dt=0;DBG.frameStart();tAll+=dt;
     if(state==='title')gcam.position.set(Math.sin(tAll*.15)*5,3.0,tall?24:17.5);else gcam.position.set(gx+(tall?0:-2.9*oz),1.05+D*Math.sin(el),D*Math.cos(el));
     if(state==='shop'&&tall){gcam.position.set(gx,3.6+19*oz*Math.sin(ORB.p),19*oz*Math.cos(ORB.p));gcam.lookAt(gx,-4.6,0);}else gcam.lookAt(gx+(look&&!tall?-2.0*oz:0),1.05,0);if(typeof garageSpot!=='undefined'){garageSpot.position.x=gx;garageSpot.target.position.x=gx;}DBG.applyCam();Post.fx.garage=true;
   }else{
-    if(state==='count'){countT-=dt;const n=Math.ceil(countT);if(n!==Math.ceil(countT+dt)){if(n>0&&n<4){toast(String(n),'',.8);sfxCount(false);}else if(n<=0){toast('GO','出発',.9);sfxCount(true);state='race';}}}
+    if(state==='count'){countT-=dt;const n=Math.ceil(countT);if(n!==Math.ceil(countT+dt)){if(n>0&&n<4){toast(String(n),'',.8);sfxCount(false);}else if(n<=0){toast('GO','出発',.9);sfxCount(true);state='race';player.pbWin=PB.win;player.bPrev=!!keys[' '];}      /* the green light opens a timed-boost moment; a key already held does not count */}}
     if(state==='race'){const g=dt*TS;raceT+=g;lapT+=g;stepPlayer(g);if(state==='race')ghostRecStep();if(state==='race')stepRivals(g);}
     if(state==='results'){player.v=Math.max(40,player.v-30*dt);player.s=wrap(player.s+player.v*dt);player.psi*=.9;stepRivals(dt);}
     viewScene=scene;viewCam=camera;if(state!=='pause'){const g=state==='race'?dt*TS:dt;stepTraffic(state==='count'&&countT>COUNT_LEN?0:g);DBG.mark('sim');const a=drawWorld(g,tAll);DBG.mark('world');DBG.applyCam();FRAME_CTX.air=a;FRAME_CTX.speed=player.v/V_AIR;FRAME_CTX.state=state;Hooks.run('frame',dt,tAll,FRAME_CTX);DBG.mark('hooks');drawHud(a);engineSound(player.v,a,state==='race'||state==='count');DBG.mark('hud');}
@@ -7289,7 +7310,11 @@ const DBG=(function(){
     /** damage and spins (14b-damage.js): dmg(stat) breaks that stat now, dmg() = the state; dmgRoll(kind,n) = n knocks of a kind with the real dice; spin(dir) spins the car; DMG = the numbers */
     dmg(st){if(st)dmgHit('van',st);const p=player;return {dmg:Object.assign({},p.dmg),n:p.dmgN,wear:+(p.wear||0).toFixed(3),spin:+(p.spin||0).toFixed(2),spins:p.spins||0,beta:+p.beta.toFixed(2),v:+p.v.toFixed(1),spec:{road:p.spec.road,top:p.spec.top,acc:p.spec.acc,hand:p.spec.hand,grip:p.spec.grip,intake:p.spec.intake,tank:p.spec.tank}};},
     dmgRoll(kind,n){const was=DMG.test,st=state;DMG.test=true;state='race';const out=[];for(let i=0;i<(n||1);i++){player.dmgCd=0;out.push(+dmgOdds(kind).toFixed(2)+':'+(dmgHit(kind)||'-'));}DMG.test=was;state=st;return out;},
-    spin(dir){return spinOut(dir||1);},get DMG(){return DMG;},
+    spin(dir){return spinOut(dir||1);},
+    /** timed boost: pb() = its state; pb(true) opens a moment now. mapEdge(k) = pretend the pointer is at the side of the track picker (-1..1) */
+    pb(open){if(open)player.pbWin=PB.win;return {win:+(player.pbWin||0).toFixed(2),on:+(player.pb||0).toFixed(2),n:player.pbs||0,v:+player.v.toFixed(1),boost:+player.boost.toFixed(2)};},
+    mapEdge(k){mapEdge=k;if(k&&!mapEdgeT)mapEdgeT=setTimeout(mapEdgeStep,380);return MAP_IDS[mapSel];},mapSel(){return MAP_IDS[mapSel];},
+get DMG(){return DMG;},
     tour(){return save.tour?JSON.parse(JSON.stringify(save.tour)):null;},tourEnter(maps){return tourEnter(maps);},tourGo(){tourGo();return state;},
     tourForce(place){rivals.forEach((r,i)=>{r.lap=i<place-1?LAPS+1:0;r.s=10;});player.lap=LAPS;player.s=20;finish();return {info:finishInfo,tour:save.tour&&JSON.parse(JSON.stringify(save.tour)),credits:save.credits};},
     /** show intake tier t (0-5, -1 = none) on locker-room car i without touching the save */
