@@ -791,6 +791,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
     <div class="optRow"><span class="label">Ghost car</span><div class="seg" data-opt="ghost"><button data-v="lap">Best lap</button><button data-v="race">Best race</button><button data-v="off">Off</button></div><small id="optGhostNote"></small></div>
     <div class="optRow"><span class="label">Camera</span><div class="seg" data-opt="cam"><button data-v="0">Chase</button><button data-v="1">Far chase</button><button data-v="2">Steering wheel</button></div></div>
     <div class="optRow"><span class="label">Sound</span><div class="seg" data-opt="sound"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
+    <div class="optRow"><span class="label">Music</span><div class="seg" data-opt="music"><button data-v="off">Off</button><button data-v="low">Low</button><button data-v="med">Medium</button><button data-v="high">High</button></div></div>
     <div class="optRow"><span class="label">Graphics</span><div class="seg" data-opt="gfx"><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high">High</button></div><small id="optGfxNote"></small></div>
     <div class="optRow"><span class="label">Controller</span><small id="optPad" style="grid-column:2"></small></div>
     <div class="optRow keysRow"><span class="label">Keys</span><div id="optKeys"></div><small>Click one, then press the key you want. If that key is in use, the two swap. <button type="button" class="link" id="bindReset">Back to the standard keys</button></small></div>
@@ -821,7 +822,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 9:50 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 10:03 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -3729,12 +3730,7 @@ function rivalBuild(r){if(r.g)return r.g;r.g=buildCar(Object.assign({},CARS[r.ci
 const rivals=RIVAL_POOL.slice(0,9);rivals.forEach(r=>{rivalBuild(r).visible=true;});
 /* put these members of the pool on the grid (their places in RIVAL_POOL) and take everyone else off the road */
 function setField(ids){for(const r of RIVAL_POOL)if(r.g)r.g.visible=false;rivals.length=0;for(const i of ids){const r=RIVAL_POOL[i];if(!r)continue;rivalBuild(r).visible=true;rivals.push(r);}}
-// speed streaks, fixed to the camera
-const STREAKS=90,stPos=new Float32Array(STREAKS*6),stSeed=[];
-for(let i=0;i<STREAKS;i++){const a=rnd()*6.283,r=5+rnd()*26;stSeed.push({x:Math.cos(a)*r,y:Math.sin(a)*r*.7,z:-rnd()*160});}
-const stGeo=new THREE.BufferGeometry();stGeo.setAttribute('position',new THREE.BufferAttribute(stPos,3));
-const stMat=new THREE.LineBasicMaterial({color:hdr(0xffd0e8,2),transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
-const streaks=new THREE.LineSegments(stGeo,stMat);streaks.frustumCulled=false;camera.add(streaks);scene.add(camera);
+// speed streaks: now in 11c-speedfx.js (SFX)
 
 // tyre-style smoke off the hover pads when the car is thrown around on the road
 const SMK=160,smPos=new Float32Array(SMK*3).fill(-9999),smCol=new Float32Array(SMK*4),smoke=[];let smI=0;
@@ -6355,11 +6351,22 @@ let Post=(function(){
       const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:(typeof GFX_NOW==='object'&&GFX_NOW?GFX_NOW.msaa:4)});      /* edge smoothing by the Graphics setting: none / 2 / 4 samples (fixed when the game starts) */
       composer=new THREE.EffectComposer(renderer,rt);rpass=new THREE.RenderPass(garage,gcam);composer.addPass(rpass);
       bloom=new THREE.UnrealBloomPass(new THREE.Vector2(256,256),.42,.6,1.0);composer.addPass(bloom);
-      grade=new THREE.ShaderPass({uniforms:{tDiffuse:{value:null},ca:{value:.0012},time:{value:0},flash:{value:0}},
+      /* the speed warp (2026-12-07): the picture smeared outwards from ctr (the point the car is heading for), nothing in the middle and more towards the edges,
+         TAPS samples along each smear, started at a random point per pixel so the steps do not show. The far end of the smear is weighted to red and the near end to
+         blue, which gives the streaks a thin colour fringe. It is done before the tone curve, on the bright values, so lamps streak properly. */
+      const TAPS=(typeof GFX_NOW==='object'&&GFX_NOW&&GFX_NOW.warp)||12;
+      grade=new THREE.ShaderPass({uniforms:{tDiffuse:{value:null},ca:{value:.0012},time:{value:0},flash:{value:0},warp:{value:0},ctr:{value:new THREE.Vector2(.5,.5)},asp:{value:1.6}},
         vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-        fragmentShader:`uniform sampler2D tDiffuse;uniform float ca,time,flash;varying vec2 u;
-        void main(){vec2 d=u-.5;float r2=dot(d,d);vec2 o=d*r2*ca*5.;
-          vec3 c=vec3(texture2D(tDiffuse,u+o).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-o).b);
+        fragmentShader:`#define TAPS ${TAPS}
+        uniform sampler2D tDiffuse;uniform float ca,time,flash,warp,asp;uniform vec2 ctr;varying vec2 u;
+        void main(){vec2 d=u-.5;float r2=dot(d,d);vec2 o=d*r2*ca*5.;vec3 c;
+          if(warp>.004){vec2 dv=u-ctr;float rr=length(dv*vec2(asp,1.)),amt=warp*smoothstep(.08,.8,rr)*.125;
+            float j=fract(sin(dot(u*vec2(531.,317.)+time*7.,vec2(12.9898,78.233)))*43758.5453);vec3 acc=vec3(0.),ws=vec3(0.);
+            for(int i=0;i<TAPS;i++){float t=(float(i)+j)/float(TAPS);vec3 w=mix(vec3(1.),vec3(t*2.,1.-abs(t*2.-1.)*.6,(1.-t)*2.),.55)*(1.-t*.45);
+              vec3 s=texture2D(tDiffuse,u-dv*amt*t+o*(t*2.-1.)).rgb;if(!(s.r>=0.&&s.g>=0.&&s.b>=0.))s=vec3(0.);      /* one bad pixel in the frame must not become a black dash */
+              acc+=min(s,vec3(40.))*w;ws+=w;}
+            c=acc/ws;}
+          else c=vec3(texture2D(tDiffuse,u+o).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-o).b);
           c*=1.12;float l=dot(c,vec3(.2126,.7152,.0722));
           c=mix(vec3(l),c,1.08);                                  // a touch of saturation; no colour cast (the colour comes from the light)
           c=max(c,0.);c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);     // filmic roll-off
@@ -6371,7 +6378,7 @@ let Post=(function(){
     view(sc,cam){rpass.scene=sc;rpass.camera=cam;},
     resize(w,h){if(composer)composer.setSize(w,h);},
     render(){const f=P.fx;grade.uniforms.flash.value=f.flash;grade.uniforms.time.value=f.time%10;
-      grade.uniforms.ca.value=f.garage?.0003:.0002+f.air*f.speed*.004;bloom.strength=f.garage?.42:.42+f.air*f.speed*.25;composer.render();},
+      grade.uniforms.ca.value=f.garage?.0003:.0002+f.air*f.speed*.004;grade.uniforms.warp.value=f.garage?0:(f.warp||0);grade.uniforms.ctr.value.set(f.cx==null?.5:f.cx,f.cy==null?.5:f.cy);grade.uniforms.asp.value=camera.aspect||1.6;bloom.strength=f.garage?.42:.42+f.air*f.speed*.25;composer.render();},
     bloomOn(b){if(bloom)bloom.enabled=!!b;},
     get composer(){return composer;}};
   return P;})();
@@ -6565,6 +6572,136 @@ function engineSound(v,a,on){if(!eng)return;const t=ac.currentTime,p=player,sp=p
   const skid=racing&&a<.3?Math.max(p.drift?.4+Math.abs(p.beta):0,p.slide>0?.45:0)*clamp(p.v/40,0,1):0;
   engUpdate(t,dt,{v,a,on,thr,bst:racing&&p.bst,vtop:V_ROAD*(sp.road||1)*1.22,skid,beta:Math.abs(p.beta)});}
 function intakeTier(sp){const f=save.fit&&save.fit[sp.id],it=f&&f.intake&&ITEM(f.intake);return it?it.rar:-1;}
+/* ---------- music (2026-12-07) ----------
+   The player: "I want to improve the game by putting in background music. Some background music I'm inspired by is like Celestia by Exodia and songs like that."
+   That track cannot be put in the game (it is somebody's recording, and this page may carry no audio files at all), and nothing here can listen to it. What could be
+   found out about it: an electronic track from the album Ateriavia on the Dismiss Yourself label, filed by listeners under trance. So this is an ORIGINAL piece in
+   that neighbourhood, written for this game and played by the page itself, note by note: wide, slow, bright chords and a plucked arpeggio with a long echo over fast
+   broken drums (172 beats a minute) and a deep bass. Nothing in it is taken from the song: chords, tune and drum patterns are all written here.
+   - Key of A. Two rounds of chords, two bars each: D maj9, E 6/9, C# m7, F# m9 (the "royal road" of Japanese pop, which suits the place) and B m9, E, A maj9, F# m9.
+   - Parts: pad (detuned saws through a slow filter, ducked by the kick so it breathes), arp (a pluck with a dotted-eighth echo), lead (a slow tune), bass (a sine with
+     a little growl above it), drums (kick, snare, hats and a crash made as short sample buffers by arithmetic).
+   - Sections: in the menus two quiet ones turn about (chords and arpeggio; then soft hats, bass and the tune). A race starts a build that is timed to end exactly on
+     the green light (cue), then: full drums and tune (16 bars), a breakdown (8), full again with the arpeggio an octave up (16), a short build, and round.
+   - It goes into the game's mixer after the engine's compressor (so the engine does not pump it) and before SND.slowLP, so the near-miss replay muffles it with
+     everything else. Settings > Music: Off / Low / Medium / High (save.music). The M key and Sound Off silence it with the rest.
+   MUSIC.tick() is called every frame; it only ever schedules a fifth of a second ahead. MUSIC.render(sec,mode) plays it into an offline context for tests. */
+const MUSIC=(function(){
+  const BPM=172,STEP=60/BPM/4,BAR=STEP*16,LEVEL={off:0,low:.4,med:.7,high:1},mtof=n=>440*Math.pow(2,(n-69)/12);
+  /* b = bass note, p = pad voicing, a = the six notes the arpeggio runs over */
+  const CH={D:{b:38,p:[57,61,64,66,69],a:[62,66,69,73,76,78]},E:{b:40,p:[56,59,64,66,71],a:[64,68,71,73,76,80]},Cm:{b:37,p:[56,59,61,64,68],a:[61,64,68,71,73,76]},
+    Fm:{b:42,p:[57,61,64,68,69],a:[61,66,69,73,76,81]},Bm:{b:35,p:[57,62,66,69,73],a:[62,66,69,74,78,81]},A:{b:33,p:[57,61,64,68,71],a:[64,69,73,76,80,81]}};
+  const P1=['D','E','Cm','Fm'],P2=['Bm','E','A','Fm'];
+  /* the tune: [sixteenth it starts on (0-127 over eight bars), note, length in sixteenths] */
+  const LEAD1=[[0,73,8],[8,76,4],[12,78,4],[16,81,12],[28,80,4],[32,80,8],[40,78,4],[44,76,4],[48,71,14],[64,73,8],[72,76,8],[80,80,12],[92,78,4],[96,76,8],[104,73,8],[112,69,14]],
+        LEAD2=[[0,74,8],[8,78,8],[16,81,10],[26,78,6],[32,76,8],[40,80,8],[48,83,14],[64,81,6],[70,80,6],[76,76,4],[80,73,12],[92,76,4],[96,78,8],[104,76,8],[112,73,14]];
+  const ARP=[0,2,4,2,5,2,4,1,0,2,4,3,5,3,4,2],ACC=[1,.55,.7,.85,.6,.7,.95,.55,.9,.55,.75,.6,.95,.6,.7,.8];
+  /* drums: 0 none, 1 soft hats and a rim, 2 the build (four to the floor, growing), 3 the full broken beat. arp: 1 eighths and soft, 2 sixteenths, 3 an octave up. */
+  const SEC={menuA:{bars:8,prog:P1,drums:0,bass:0,arp:1,lead:null,bright:.4,next:'menuB'},
+    menuB:{bars:8,prog:P2,drums:1,bass:1,arp:1,lead:LEAD2,leadV:.6,bright:.5,next:'menuA'},
+    build:{bars:8,prog:P1,drums:2,bass:1,arp:2,lead:null,bright:.45,rise:1,next:'dropA'},
+    dropA:{bars:16,prog:P1,drums:3,bass:2,arp:2,lead:LEAD1,leadV:1,bright:.9,crash:1,next:'breakd'},
+    breakd:{bars:8,prog:P2,drums:1,bass:1,arp:1,lead:LEAD2,leadV:.85,bright:.5,roll:1,next:'dropB'},
+    dropB:{bars:16,prog:P1,drums:3,bass:2,arp:3,lead:LEAD1,leadV:1,bright:1,crash:1,next:'build4'},
+    build4:{bars:4,prog:P2,drums:2,bass:1,arp:2,lead:null,bright:.6,rise:1,next:'dropA'}};
+  for(const k in SEC){const L=SEC[k].lead;if(L){SEC[k].leadAt={};for(const e of L)SEC[k].leadAt[e[0]]=e;}}
+  /* ---- the instrument: built once per audio context ---- */
+  function build(C,dest){const G={C},sr=C.sampleRate,g=(v)=>{const n=C.createGain();n.gain.value=v;return n;};
+    G.vol=g(0);G.vol.connect(dest);
+    const comp=C.createDynamicsCompressor();comp.threshold.value=-15;comp.knee.value=10;comp.ratio.value=3;comp.attack.value=.008;comp.release.value=.18;comp.connect(G.vol);
+    G.out=g(.5);G.out.connect(comp);
+    /* the hall: 3.2 s of noise dying away, the two sides different so it is wide */
+    const n=Math.floor(sr*3.2),ir=C.createBuffer(2,n,sr);for(let c=0;c<2;c++){const x=ir.getChannelData(c);let z=4321+c*999,y=0;for(let i=0;i<n;i++){z=(z*1103515245+12345)&0x7fffffff;const tt=i/sr;y+=((z/0x3fffffff-1)*Math.exp(-tt/.75)*Math.min(1,tt/.02)-y)*lerp(.6,.12,i/n);x[i]=y;}}
+    const rev=C.createConvolver();rev.buffer=ir;G.rev=g(1);G.rev.connect(rev);const revOut=g(.5);rev.connect(revOut);revOut.connect(G.out);
+    /* the echo: three sixteenths long, each side a different length */
+    G.echo=g(1);const dl=C.createDelay(1),dr=C.createDelay(1),fb=g(.36),lp=C.createBiquadFilter(),mg=C.createChannelMerger(2),ew=g(.34);dl.delayTime.value=STEP*3;dr.delayTime.value=STEP*5;lp.type='lowpass';lp.frequency.value=3200;
+    G.echo.connect(dl);dl.connect(lp);lp.connect(dr);dr.connect(fb);fb.connect(dl);dl.connect(mg,0,0);dr.connect(mg,0,1);mg.connect(ew);ew.connect(G.out);ew.connect(G.rev);
+    G.duck=g(1);G.duck.connect(G.out);const padRev=g(.55);G.duck.connect(padRev);padRev.connect(G.rev);
+    G.arp=g(.85);G.arp.connect(G.out);const arpE=g(.6);G.arp.connect(arpE);arpE.connect(G.echo);
+    G.lead=g(.6);G.lead.connect(G.out);const leadE=g(.5),leadR=g(.5);G.lead.connect(leadE);leadE.connect(G.echo);G.lead.connect(leadR);leadR.connect(G.rev);
+    G.bass=g(.5);G.bass.connect(G.out);
+    G.drum=g(.9);G.drum.connect(G.out);G.snr=g(.16);G.snr.connect(G.rev);
+    G.lfo=C.createOscillator();G.lfo.frequency.value=5.2;G.vib=g(7);G.lfo.connect(G.vib);G.lfo.start();
+    gen(G);
+    /* drum samples */
+    let q=777;const rn=()=>{q=(q*1103515245+12345)&0x7fffffff;return q/0x3fffffff-1;},buf=(sec,fn)=>{const N=Math.floor(sr*sec),b=C.createBuffer(1,N,sr),x=b.getChannelData(0);fn(x,N);return b;};
+    G.kick=buf(.3,(x,N)=>{let ph=0;for(let i=0;i<N;i++){const t=i/sr,f=46+130*Math.exp(-t/.022)+55*Math.exp(-t/.11);ph+=6.2832*f/sr;x[i]=(Math.sin(ph)*Math.exp(-t/.11)+(t<.004?rn()*.5*(1-t/.004):0))*Math.min(1,(N-i)/200)*.95;}});
+    G.snare=buf(.24,(x,N)=>{let lpn=0,ph=0;for(let i=0;i<N;i++){const t=i/sr,w=rn();lpn+=(w-lpn)*.45;ph+=6.2832*(185+70*Math.exp(-t/.02))/sr;x[i]=((w-lpn*.6)*Math.exp(-t/.07)*.75+Math.sin(ph)*Math.exp(-t/.05)*.55)*Math.min(1,(N-i)/200);}});
+    G.hat=buf(.07,(x,N)=>{let p1=0;for(let i=0;i<N;i++){const t=i/sr,w=rn();x[i]=(w-p1)*.6*Math.exp(-t/.014);p1=w;}});
+    G.ohat=buf(.3,(x,N)=>{let p1=0;for(let i=0;i<N;i++){const t=i/sr,w=rn();x[i]=(w-p1)*.5*Math.exp(-t/.09)*Math.min(1,(N-i)/300);p1=w;}});
+    G.crash=buf(1.6,(x,N)=>{let p1=0;for(let i=0;i<N;i++){const t=i/sr,w=rn();x[i]=(w-p1*.8)*.5*Math.exp(-t/.45)*Math.min(1,(N-i)/600);p1=w;}});
+    G.noise=buf(2,(x,N)=>{for(let i=0;i<N;i++)x[i]=rn();});
+    return G;}
+  /* long notes (pad, tune, bass) go through these three, which are thrown away and made new when the music has to jump (cue): the old chord fades instead of hanging on */
+  function gen(G,t){const C=G.C,old=G.gen;if(old){const at=t==null?C.currentTime:t;for(const n of old){n.gain.cancelScheduledValues(at);n.gain.setTargetAtTime(0,at,.06);}}
+    const mk=d=>{const n=C.createGain();n.connect(d);return n;};G.gPad=mk(G.duck);G.gLead=mk(G.lead);G.gBass=mk(G.bass);G.gen=[G.gPad,G.gLead,G.gBass];}
+  const env=(p,t,a,peak,d,sus,len,r)=>{p.setValueAtTime(0,t);p.linearRampToValueAtTime(peak,t+a);p.setTargetAtTime(peak*sus,t+a,d);p.setTargetAtTime(0,t+len,r);};
+  function osc(G,type,f,det,t,stop,to){const o=G.C.createOscillator();o.type=type;o.frequency.value=f;if(det)o.detune.value=det;o.connect(to);o.start(t);o.stop(stop);return o;}
+  function pad(G,t,ch,len,bright){const C=G.C,f=C.createBiquadFilter(),v=C.createGain();f.type='lowpass';f.Q.value=.6;f.frequency.setValueAtTime(700+2000*bright,t);f.frequency.linearRampToValueAtTime(1100+5200*bright,t+len*.6);f.frequency.linearRampToValueAtTime(800+2600*bright,t+len+.4);
+    env(v.gain,t,.5,.085,.6,.85,len-.15,.35);f.connect(v);v.connect(G.gPad);const end=t+len+2;
+    ch.p.forEach((n,i)=>{const fr=mtof(n);osc(G,'sawtooth',fr,-9-i,t,end,f);osc(G,'sawtooth',fr,8+i,t,end,f);});osc(G,'triangle',mtof(ch.p[0]-12),0,t,end,f);}
+  function pluck(G,t,note,vel,bright,pan){const C=G.C,f=C.createBiquadFilter(),v=C.createGain(),fr=mtof(note);f.type='lowpass';f.Q.value=2.2;f.frequency.setValueAtTime(700+5200*bright*vel,t);f.frequency.setTargetAtTime(380+500*bright,t,.05);
+    v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(.2*vel,t+.004);v.gain.setTargetAtTime(0,t+.01,.065);f.connect(v);
+    if(C.createStereoPanner){const p=C.createStereoPanner();p.pan.value=pan;v.connect(p);p.connect(G.arp);}else v.connect(G.arp);
+    osc(G,'sawtooth',fr,-6,t,t+.5,f);osc(G,'square',fr,5,t,t+.5,f).detune.value=5;}
+  function lead(G,t,note,len,vel){const C=G.C,f=C.createBiquadFilter(),v=C.createGain(),fr=mtof(note),end=t+len+.9;f.type='lowpass';f.frequency.value=4200;f.Q.value=.8;env(v.gain,t,.05,.12*vel,.3,.75,len,.22);f.connect(v);v.connect(G.gLead);
+    const a=osc(G,'sawtooth',fr,-11,t,end,f),b=osc(G,'sawtooth',fr,11,t,end,f),c=osc(G,'sine',fr*2,0,t,end,f);G.vib.connect(a.detune);G.vib.connect(b.detune);G.vib.connect(c.detune);}
+  function bass(G,t,note,len,vel){const C=G.C,v=C.createGain(),f=C.createBiquadFilter(),g2=C.createGain(),fr=mtof(note),end=t+len+.3;env(v.gain,t,.012,.5*vel,.2,.8,len,.04);v.connect(G.gBass);
+    osc(G,'sine',fr,0,t,end,v);g2.gain.value=.16;f.type='lowpass';f.frequency.value=260;f.connect(g2);g2.connect(v);osc(G,'sawtooth',fr,-8,t,end,f);osc(G,'sawtooth',fr*2,7,t,end,f);}
+  function hit(G,b,t,gain,rate,to,pan){const C=G.C,s=C.createBufferSource(),v=C.createGain();s.buffer=b;s.playbackRate.value=rate||1;v.gain.value=gain;s.connect(v);
+    if(pan&&C.createStereoPanner){const p=C.createStereoPanner();p.pan.value=pan;v.connect(p);p.connect(to||G.drum);}else v.connect(to||G.drum);s.start(t);return v;}
+  const kick=(G,t,v)=>{hit(G,G.kick,t,v);const d=G.duck.gain;d.cancelScheduledValues(t);d.setValueAtTime(1-.6*v,t);d.linearRampToValueAtTime(1,t+.24);},
+        snare=(G,t,v,r)=>{hit(G,G.snare,t,v,r||1);if(v>.4)hit(G,G.snare,t,v*.8,r||1,G.snr);};
+  function riser(G,t,len){const C=G.C,s=C.createBufferSource(),f=C.createBiquadFilter(),v=C.createGain();s.buffer=G.noise;s.loop=true;f.type='bandpass';f.Q.value=1.4;f.frequency.setValueAtTime(400,t);f.frequency.exponentialRampToValueAtTime(7000,t+len);
+    v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(.11,t+len);v.gain.setTargetAtTime(0,t+len,.03);s.connect(f);f.connect(v);v.connect(G.out);v.connect(G.rev);s.start(t);s.stop(t+len+.3);}
+  /* ---- one sixteenth ---- */
+  function step(pl,t){const G=pl.G,S=SEC[pl.sec],bar=pl.bar,st=pl.st,left=pl.left,last=left===1,ch=CH[S.prog[(bar>>1)%S.prog.length]],hu=()=>.9+.2*pl.rnd(),k8=bar%8;
+    const prog=1-left/S.bars;      /* how far through the section */
+    if(st===0&&((bar&1)===0||pl.fresh)){const len=BAR*((bar&1)===0?Math.min(2,left):1);pad(G,t,ch,len,S.bright*(S.rise?.6+.6*prog:1));pl.fresh=false;}
+    if(S.bass===1&&st===0)bass(G,t,ch.b,BAR-.1,.6);
+    if(S.bass===2){if(st===0)bass(G,t,ch.b,STEP*5.5,1);else if(st===6)bass(G,t,ch.b,STEP*1.6,.7);else if(st===10)bass(G,t,ch.b,STEP*3.4,.95);else if(st===14)bass(G,t,ch.b+(k8%4===3?12:7),STEP*1.7,.75);}
+    if(S.arp){const soft=S.arp===1;if(!soft||st%2===0){const up=S.arp===3?12:0,note=ch.a[ARP[(st+(bar&1)*5)%16]]+up-(soft?12:0);pluck(G,t,note,ACC[st]*hu()*(soft?.7:1),S.bright*(S.rise?.5+.7*prog:1),((st&3)-1.5)*.32);}}
+    if(S.leadAt){const e=S.leadAt[k8*16+st];if(e)lead(G,t,e[1],e[2]*STEP,S.leadV);}
+    const D=S.drums;
+    if(D===1){if(st%2===0)hit(G,G.hat,t,(st%4===2?.28:.15)*hu(),1,null,.2);if(st===4||st===12)hit(G,G.snare,t,.1,1.9);}
+    if(D===2){const gr=.45+.55*prog;if(st%4===0)kick(G,t,.62*gr);if(st%2===0)hit(G,G.hat,t,(st%4===2?.46:.24)*gr*hu(),1,null,.2);if(prog>.45&&(st===4||st===12))snare(G,t,.5*gr);
+      if(last&&st>=8){snare(G,t,.25+.07*(st-8),1+.012*(st-8));}if(left===2&&st===0&&S.rise)riser(G,t,BAR*2);if(S.bars<=2&&st===0&&bar===0&&S.rise)riser(G,t,BAR*left);}
+    if(D===3){const v4=k8===3||k8===7;
+      if(st===0||st===10||(v4&&st===3))kick(G,t,st===3?.6:.95);
+      if(st===4||st===12)snare(G,t,.95);else if(st===7||(v4&&(st===9||st===14)))snare(G,t,.26*hu(),1.12);else if(st===15)snare(G,t,(v4?.42:.2)*hu(),1.2);
+      if(last&&st>=12)snare(G,t,.45+.12*(st-12),1.05);
+      if(st%2===0)hit(G,G.hat,t,(st%4===2?.6:.36)*hu(),1,null,.25);else if(st===3||st===9||st===13)hit(G,G.hat,t,.2*hu(),1.15,null,-.2);
+      if(st===6&&(bar&1))hit(G,G.ohat,t,.36,1,null,.3);}
+    if(S.roll&&last&&st>=8)snare(G,t,.2+.08*(st-8),1+.012*(st-8));
+    if(S.roll&&left===2&&st===0)riser(G,t,BAR*2);
+    if(S.crash&&bar===0&&st===0){hit(G,G.crash,t,.42);hit(G,G.crash,t,.3,1,G.rev);}}
+  function player(C,dest){const pl={G:build(C,dest),sec:'menuA',bar:0,st:0,left:SEC.menuA.bars,next:0,mode:'menu',fresh:true,z:9001,dropT:-1,want:null};
+    pl.rnd=()=>{pl.z=(pl.z*16807)%2147483647;return pl.z/2147483647;};
+    pl.go=(sec,bars)=>{pl.sec=sec;pl.bar=0;pl.st=0;pl.left=bars||SEC[sec].bars;if(bars)pl.bar=SEC[sec].bars-bars;pl.fresh=true;};
+    pl.adv=()=>{if(++pl.st<16)return;pl.st=0;pl.bar++;if(--pl.left>0)return;
+      if(pl.want){const w=pl.want;pl.want=null;pl.go(w);}else pl.go(SEC[pl.sec].next);};
+    pl.until=t=>{while(pl.next<t){step(pl,pl.next);pl.next+=STEP;pl.adv();}};
+    /* a race is starting: sec seconds from now (context time) the full beat must land. The build is cut to the whole bars that fit and starts after the gap that is left. */
+    pl.cue=(now,sec)=>{pl.mode='race';pl.want=null;gen(pl.G,now);const bars=Math.max(0,Math.min(8,Math.floor((sec-.05)/BAR)));pl.dropT=now+Math.max(.06,sec);
+      if(bars<1){pl.go('dropA');pl.next=pl.dropT;}else{pl.go('build',bars);pl.next=pl.dropT-bars*BAR;}};
+    pl.menu=()=>{if(pl.mode==='menu')return;pl.mode='menu';pl.dropT=-1;pl.want='menuA';pl.left=1;};      /* at the end of this bar */
+    return pl;}
+  let live=null;
+  const M={BPM,STEP,BAR,SEC,
+    level:()=>{const v=typeof save==='object'&&save?save.music:null;return LEVEL[v]==null?LEVEL.med:LEVEL[v];},
+    tick(){if(!ac||!SND.slowLP)return;if(live&&live.G.C!==ac)live=null;if(!live){live=player(ac,SND.slowLP);}
+      const now=ac.currentTime,lv=M.level()*(state==='pause'?.4:1),pl=live;pl.G.vol.gain.setTargetAtTime(muted?0:lv,now,.12);
+      if(lv<=0||muted||ac.state!=='running'){pl.next=0;return;}
+      const racing=state==='race'||state==='count';
+      if(racing){const toGo=state==='count'?countT:0;      /* seconds to the green light */
+        if(pl.mode!=='race'||(state==='count'&&Math.abs(now+toGo-pl.dropT)>.3))pl.cue(now,toGo);}
+      else if(state!=='pause')pl.menu();
+      if(pl.next<now-.1)pl.next=now+.06;      /* first run, or the page was asleep */
+      pl.until(now+.2);},
+    state:()=>live?{sec:live.sec,bar:live.bar,st:live.st,left:live.left,mode:live.mode,level:M.level(),run:ac?ac.state:null}:null,
+    /** play it into an offline context: mode 'menu' or 'race' (a race cued to drop after `lead` seconds). Resolves to the rendered AudioBuffer. */
+    render(sec,mode,lead){const sr=44100,C=new OfflineAudioContext(2,Math.floor(sr*sec),sr),pl=player(C,C.destination);pl.G.vol.gain.value=1;if(mode==='race')pl.cue(0,lead==null?4.2:lead);else pl.next=.05;pl.until(sec);return C.startRendering();}};
+  return M;})();
 /* ---------- state ---------- */
 let state='title',sel=Math.max(0,CARS.findIndex(c=>c.id===save.car)),roadCam2D=false,auto=false;
 /* Looking round the car in the locker room and the workshop (2026-12-03): drag on the picture to turn the car (ang) and to raise or lower the camera
@@ -6590,6 +6727,10 @@ const SLOW_MAX=2.9,SLOW_IN=.13,SLOW_LEAD=.18,SLOW_PASS=1.2,SLOW_GAP=7,SLOW_OUT=.
 let introShot=-1;
 function introEnd(){introOn=false;$('hud').classList.remove('intro');$('hud').classList.add('hudIn');$('cineBars').classList.remove('on');}
 function introSkip(){if(state==='count'&&countT>COUNT_LEN){countT=COUNT_LEN+.001;return true;}return false;}
+/** the box round a vehicle's solid parts in its own frame (not scaled by the vehicle's own scale): lights, glows, flames and shadows are left out. null if it has none. */
+function bodyBox(g){try{g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(),b=new THREE.Box3(),bb=new THREE.Box3(),m=new THREE.Matrix4(),skip=new Set([g.userData.shadow].concat(g.userData.flames||[]));
+    g.traverse(q=>{if(!q.isMesh||!q.geometry||q.isInstancedMesh)return;for(let o=q;o&&o!==g;o=o.parent)if(skip.has(o))return;const mt=Array.isArray(q.material)?q.material[0]:q.material;if(mt&&(mt.blending===THREE.AdditiveBlending||mt.transparent&&mt.opacity<.5))return;
+      if(!q.geometry.boundingBox)q.geometry.computeBoundingBox();m.multiplyMatrices(inv,q.matrixWorld);b.union(bb.copy(q.geometry.boundingBox).applyMatrix4(m));});return b.isEmpty()?null:b;}catch(e){return null;}}
 /** the size of a traffic vehicle as it is drawn, for placing the replay camera: w = half its width, l = half its length (m), up = how much higher the lens has to sit
     (a hovering truck's body starts above a low lens, which would look at its underside). Measured once per vehicle from its meshes, in the vehicle's own frame. */
 function nearBox(tc){const g=tc.g,o={w:1.25,l:Math.max(2.6,tc.hl-2.7),up:tc.kind==='truck'?.9:0};if(!g)return o;
@@ -6687,13 +6828,13 @@ function bindsPaint(){const K=a=>'<kbd>'+actName(a)+'</kbd>',h=$('help');
 function bindKey(k){const a=bindWait;if(!a)return;if(k==='escape'){bindWait=null;bindsPaint();return;}if(BIND_NO.includes(k)){blip(140,.15,'sawtooth',.08);return;}bindWait=null;bindSet(a,k);blip(660,.08,'triangle',.08);bindsPaint();}
 const optsOpen=()=>{const e=$('opts');return !!e&&!e.hidden;};
 function optsPaint(){if($('optPad'))$('optPad').textContent=PAD.id?'Connected'+(PAD.ps?' (PlayStation layout)':'')+'. '+padSay()+'. In the menus: D-pad to move, '+padBtnName(0)+' to choose, '+padBtnName(1)+' to go back.':PAD.blocked?'This page is not allowed to read controllers here. Open the game at its own address instead.':'Plug in an Xbox or PlayStation controller (USB or Bluetooth) and press any button on it.';
-  const cur={unit:isMph()?'mph':'kmh',ghost:ghostMode(),cam:String(camMode),sound:muted?'off':'on',gfx:save.gfx&&GFX[save.gfx]?save.gfx:gfxTier()};
+  const cur={unit:isMph()?'mph':'kmh',ghost:ghostMode(),cam:String(camMode),sound:muted?'off':'on',music:['off','low','med','high'].includes(save.music)?save.music:'med',gfx:save.gfx&&GFX[save.gfx]?save.gfx:gfxTier()};
   if($('optGfxNote'))$('optGfxNote').textContent={low:'Fastest. No glow, no sun shadow, softer picture, simpler city and cars.',medium:'In between: a slightly softer picture and lighter shadows and reflections.',high:'Everything on, sharpest picture.'}[cur.gfx]+(cur.gfx!==gfxTier()?' The rest of this change comes in when the game next loads.':'');
   document.querySelectorAll('#opts .seg').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===cur[sg.dataset.opt])));
   $('optGhostNote').textContent={lap:'A see-through copy of your car drives your fastest single lap on the track you are racing. It starts again from the line each time you cross it.',race:'A see-through copy of your car drives your fastest whole race on the track you are racing, from the start lights to the flag.',off:'No ghost car. Your laps and races are still recorded, so it has something to show when you switch it back on.'}[cur.ghost]+' '+(cur.ghost==='off'?'':'On '+MAP.name+': '+ghostSay(cur.ghost).split(' · ')[0]+'.');}
 function optsShow(){$('opts').hidden=false;bindWait=null;optsPaint();bindsPaint();}
 function optsClose(){$('opts').hidden=true;bindWait=null;if(state==='garage')refreshGarage();}
-function optsPick(opt,v){if(opt==='unit'){save.unit=v==='mph'?'mph':'kmh';store();applyUnit();}else if(opt==='ghost')ghostSet(v);else if(opt==='cam'){camMode=clamp(+v|0,0,CAMS.length-1);roadCam2D=false;save.cam=camMode;store();}else if(opt==='sound'){muted=v==='off';if(!muted)audioOn();}
+function optsPick(opt,v){if(opt==='unit'){save.unit=v==='mph'?'mph':'kmh';store();applyUnit();}else if(opt==='ghost')ghostSet(v);else if(opt==='cam'){camMode=clamp(+v|0,0,CAMS.length-1);roadCam2D=false;save.cam=camMode;store();}else if(opt==='sound'){muted=v==='off';if(!muted)audioOn();}else if(opt==='music'){save.music=v;store();audioOn();}
   else if(opt==='gfx'&&GFX[v]){if(v===(save.gfx||gfxTier())){optsPaint();return;}save.gfx=v;store();gfxApply(v);      /* glow, shadow, sharpness and reflections change at once ... */
     if(state==='garage'||state==='title'){optsPaint();document.body.classList.remove('in');setTimeout(()=>location.reload(),450);return;}}      /* ... and from the locker room the game reloads, so the city and the cars are rebuilt for the level too. In a race that waits for the next load. */
   blip(520,.05,'square',.04);optsPaint();}
@@ -6804,7 +6945,7 @@ function startRace(){
     if(n<=9)rivals.forEach((r,i)=>Object.assign(r,{s:20+i*10,x:LANES[LN[i%5]],y:0,v:0,lap:0,lane:LANES[LN[i%5]]}));
     else{const rows=Math.ceil(n/5),gap=clamp(92/Math.max(1,rows-1),9.4,24);rivals.slice().sort((a,b)=>a.skill-b.skill).forEach((r,k)=>Object.assign(r,{s:20+Math.floor(k/5)*gap,x:LANES[LN[k%5]],y:0,v:0,lap:0,lane:LANES[LN[k%5]]}));}}
   tuneRivals();
-  resetRings();resetTraffic();raceT=0;lapT=0;lapBest=0;countT=COUNT_LEN+INTRO_LEN;introShot=-1;camBlend=0;finishInfo=null;slowT=0;slowCd=0;TS=1;cineK=0;
+  resetRings();resetTraffic();raceT=0;lapT=0;lapBest=0;countT=COUNT_LEN+INTRO_LEN;introShot=-1;SFX.reset();camBlend=0;finishInfo=null;slowT=0;slowCd=0;TS=1;cineK=0;
   {$('hud').classList.remove('hudIn');$('hud').classList.add('intro');introOn=true;}
   if($('trackName')){const e=$('trackName');e.textContent=MAP.name;const sp=document.createElement('span');sp.textContent=LAPS+(LAPS>1?' laps':' lap');e.appendChild(sp);}state='count';show('hud');Post.view(scene,camera);Hooks.run('raceStart');$('lapBest').textContent=save[BEST_KEY]?'Best lap '+fmt(save[BEST_KEY]):'';}
 /* Every race deals the rivals new upgrade parts (so the field is never the same twice): each of the six slots is empty or holds a part of a random
@@ -6887,6 +7028,102 @@ function tourAlt(){const T=tourLive();if(!T)return;if(!tourArm){tourArm=true;$('
 function quitRace(){if(tourRace){Object.assign(tourRace,{live:false,racing:false,out:tourRace.round,left:true});tourRace=null;store();}toGarage();}
 function againMain(){if(tourLive())tourGo();else if(save.tour)toGarage();else startRace();}
 
+/* ---------- speed effects (2026-12-07) ----------
+   The player: "make the boost nicer, more realistic and kind of like a trail at high speeds because of speed warp, and when warping because of speed, make the visual
+   effects more convincing and polished". What there was: ninety one-pixel lines fixed to the camera and a flat cone for a flame. What there is now:
+   - WARP, in the picture itself (12-post.js): the frame is smeared outwards from the point the car is heading for, more towards the edges and not at all in the middle,
+     so the road ahead stays sharp and everything beside you streaks. The smear splits a little by colour. SFX sets Post.fx.warp and the centre every frame.
+   - STREAKS: soft tapered ribbons of light in place of the hairlines (one instanced mesh fixed to the camera, moved in its vertex shader), in the sky lanes and, fewer
+     and shorter, while boosting on the road.
+   - LIGHT TRAILS: the two tail lamps draw ribbons behind the car (what was where the lamp was in the last fraction of a second, like a long exposure). Faint at
+     speed in the air, strong and longer on boost. A third, wider ribbon in the flame's colour comes off the exhaust while boosting.
+   - PLUME: a real afterburner over the car's flame mesh: bright in the middle and soft at the edge whichever way you look at it, white-hot at the nozzle, shock
+     diamonds standing in it. It takes the flame's colour, so flame cosmetics still show. Long on boost, also on the road.
+   - IGNITION: the moment boost lights, a ring of light bursts off the tail, the picture kicks (warp punch) and the lens opens a few degrees.
+   SFX.update(dt,t,a,p,m) is called at the end of drawWorld, after the camera is final. Everything is on Core.MAIN_LAYER: none of it is drawn into the reflection cube. */
+const SFX=(function(){
+  const S={bst:0,punch:0,kick:0,wasB:false,hide:[],cx:.5,cy:.5,uZ:0};
+  const ADD={transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,side:THREE.DoubleSide};
+  /* --- streaks --- */
+  const N=64,base=new THREE.PlaneGeometry(1,1),sg=new THREE.InstancedBufferGeometry();sg.index=base.index;sg.setAttribute('position',base.attributes.position);sg.setAttribute('uv',base.attributes.uv);
+  const seed=new Float32Array(N*4),scol=new Float32Array(N*3),PAL=[[1,.82,.92],[1,.6,.8],[.62,.95,1],[1,.9,.7],[1,1,1]];
+  for(let i=0;i<N;i++){const an=rnd()*6.283,r=6+Math.pow(rnd(),.7)*26,c=PAL[i%PAL.length];seed.set([Math.cos(an)*r,Math.sin(an)*r*.72,rnd()*170,rnd()],i*4);scol.set(c,i*3);}
+  sg.setAttribute('aSeed',new THREE.InstancedBufferAttribute(seed,4));sg.setAttribute('aCol',new THREE.InstancedBufferAttribute(scol,3));sg.instanceCount=N;
+  const sm=new THREE.ShaderMaterial(Object.assign({uniforms:{uZ:{value:0},uLen:{value:10},uOp:{value:0},uN:{value:1}},
+    vertexShader:`attribute vec4 aSeed;attribute vec3 aCol;uniform float uZ,uLen,uOp,uN;varying vec2 vUv;varying float vA;varying vec3 vC;
+      void main(){float z=6.-mod(aSeed.z+uZ*(.7+.6*aSeed.w),170.),len=uLen*(.45+aSeed.w);
+        vec3 c=vec3(aSeed.xy,z-len*uv.x);vec3 side=normalize(cross(c,vec3(0.,0.,1.)));
+        c+=side*(uv.y-.5)*(.045+.07*aSeed.w)*(1.+uLen*.01);
+        vUv=uv;vC=aCol;gl_Position=projectionMatrix*vec4(c,1.);vec2 nd=gl_Position.xy/max(gl_Position.w,.001);
+        vA=smoothstep(-166.,-110.,z)*(1.-smoothstep(-9.,3.,z))*step(aSeed.w,uN)*uOp*smoothstep(.3,.85,length(nd));}      /* none across the middle of the picture, where the car and the road ahead are */`,
+    fragmentShader:`varying vec2 vUv;varying float vA;varying vec3 vC;
+      void main(){float ac=1.-abs(vUv.y*2.-1.);ac*=ac;float al=smoothstep(0.,.06,vUv.x)*pow(max(0.,1.-vUv.x),1.7);
+        float k=ac*al*vA;gl_FragColor=vec4(mix(vC,vec3(1.),ac*al*.3)*1.4,k*.7);}`},ADD));
+  const streaks=new THREE.Mesh(sg,sm);streaks.frustumCulled=false;streaks.layers.set(Core.MAIN_LAYER);streaks.renderOrder=8;camera.add(streaks);scene.add(camera);
+  /* --- light trails: ribbons through where a point of the car has just been --- */
+  const TN=44,tmat=()=>new THREE.ShaderMaterial(Object.assign({uniforms:{uCol:{value:new THREE.Color(1,.1,.2)},uHot:{value:0}},
+    vertexShader:`attribute float aSide,aA;varying float vS,vA;void main(){vS=aSide;vA=aA;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+    fragmentShader:`uniform vec3 uCol;uniform float uHot;varying float vS,vA;void main(){float c=1.-vS*vS;c*=c;gl_FragColor=vec4(mix(uCol,vec3(1.,.96,.9)*3.,c*c*uHot*vA),c*vA);}`},ADD));
+  function ribbon(){const pos=new Float32Array(TN*6),side=new Float32Array(TN*2),al=new Float32Array(TN*2),idx=[];for(let i=0;i<TN;i++){side[i*2]=-1;side[i*2+1]=1;if(i<TN-1){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2);}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('aSide',new THREE.BufferAttribute(side,1));g.setAttribute('aA',new THREE.BufferAttribute(al,1));g.setIndex(idx);
+    const m=new THREE.Mesh(g,tmat());m.frustumCulled=false;m.layers.set(Core.MAIN_LAYER);m.renderOrder=7;m.visible=false;scene.add(m);
+    return {m,pos,al,pts:new Float32Array(TN*3),age:new Float32Array(TN).fill(9),n:0};}
+  const R=[ribbon(),ribbon(),ribbon()],va=new THREE.Vector3(),vb=new THREE.Vector3(),vc=new THREE.Vector3(),vd=new THREE.Vector3();
+  function ribPush(r,p,dt){const P=r.pts;if(r.n&&Math.hypot(P[0]-p.x,P[1]-p.y,P[2]-p.z)>70)r.n=0;      /* the car was put somewhere else: start again */
+    if(dt>0||!r.n){P.copyWithin(3,0,(TN-1)*3);r.age.copyWithin(1,0,TN-1);for(let i=1;i<TN;i++)r.age[i]+=dt;r.n=Math.min(TN,r.n+1);}P[0]=p.x;P[1]=p.y;P[2]=p.z;r.age[0]=0;}
+  function ribBuild(r,k,wid,life,cam){const P=r.pts,n=r.n;r.m.visible=k>.01&&n>2;if(!r.m.visible)return;
+    for(let i=0;i<TN;i++){const j=Math.min(i,n-1),a=Math.max(0,j-1),b=Math.min(n-1,j+1);va.set(P[j*3],P[j*3+1],P[j*3+2]);vb.set(P[a*3]-P[b*3],P[a*3+1]-P[b*3+1],P[a*3+2]-P[b*3+2]);
+      vc.copy(cam).sub(va);vd.crossVectors(vb,vc);const l=vd.length();const f=clamp(1-r.age[j]/life,0,1),w=l>1e-5?wid*(.35+.65*f)/l:0;
+      r.pos[i*6]=va.x-vd.x*w;r.pos[i*6+1]=va.y-vd.y*w;r.pos[i*6+2]=va.z-vd.z*w;r.pos[i*6+3]=va.x+vd.x*w;r.pos[i*6+4]=va.y+vd.y*w;r.pos[i*6+5]=va.z+vd.z*w;
+      const al=i>=n?0:k*Math.pow(f,1.6)*Math.min(1,i/1.5)*ss(2.2,6.5,vc.length());      /* and it fades out before it reaches the lens */r.al[i*2]=r.al[i*2+1]=al;}
+    r.m.geometry.attributes.position.needsUpdate=true;r.m.geometry.attributes.aA.needsUpdate=true;}
+  /* where the tail lamps are: the rear corners of the car's body, measured once per car (in the car's own frame) */
+  function lamps(g){const U=g.userData;if(U.fxLamps)return U.fxLamps;const b=bodyBox(g),o=U.fxLamps=[new THREE.Vector3(),new THREE.Vector3()];
+    if(b){const w=Math.max(-b.min.x,b.max.x)*.74,y=b.min.y+(b.max.y-b.min.y)*.5,z=b.min.z+.06;o[0].set(-w,y,z);o[1].set(w,y,z);}else{o[0].set(-.75,.7,-2.1);o[1].set(.75,.7,-2.1);}return o;}
+  /* --- the plume --- */
+  const pp=[];for(let i=0;i<=14;i++){const t=i/14;pp.push(new THREE.Vector2(Math.max(.002,.2*(1+.9*t)*Math.pow(1-t,.75)),-t));}
+  const pgeo=new THREE.LatheGeometry(pp,18),UT={value:0};
+  const pmat=()=>new THREE.ShaderMaterial(Object.assign({uniforms:{uCol:{value:new THREE.Color()},uLen:{value:1},uK:{value:1},uTime:UT},
+    vertexShader:`varying float vT;varying vec3 vN,vV;void main(){vT=-position.y;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(mat3(modelViewMatrix)*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
+    fragmentShader:`uniform vec3 uCol;uniform float uLen,uK,uTime;varying float vT;varying vec3 vN,vV;
+      void main(){float f=abs(dot(normalize(vN),normalize(vV)));float core=pow(f,2.4),along=pow(max(0.,1.-vT),1.25)*smoothstep(0.,.03,vT);
+        float d=vT*uLen;float dia=pow(.5+.5*cos(d*9.5-uTime*26.),5.)*exp(-d*.55);                              // shock diamonds: bright knots about .66 m apart, running back and dying out
+        float fl=.86+.14*sin(uTime*71.+vT*17.)*sin(uTime*43.);
+        float hot=clamp(core*along*1.5+dia*core*1.3,0.,1.);vec3 c=mix(uCol,vec3(3.2,3.,2.8),hot*hot);
+        gl_FragColor=vec4(c*fl,clamp(core*along*.9+dia*core*.8,0.,1.)*uK);}`},ADD));
+  const plumes=[0,1,2].map(()=>{const m=new THREE.Mesh(pgeo,pmat());m.matrixAutoUpdate=false;m.frustumCulled=false;m.layers.set(Core.MAIN_LAYER);m.renderOrder=6;m.visible=false;scene.add(m);return m;}),sc=new THREE.Matrix4();
+  /* --- the ring when boost lights --- */
+  const ring=new THREE.Mesh(new THREE.RingGeometry(.82,1,56),new THREE.ShaderMaterial(Object.assign({uniforms:{uCol:{value:new THREE.Color()},uA:{value:0}},
+    vertexShader:`varying vec2 vU;void main(){vU=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader:`uniform vec3 uCol;uniform float uA;varying vec2 vU;void main(){float r=length(vU-.5)*2.;float e=smoothstep(.82,.93,r)*(1.-smoothstep(.93,1.,r));gl_FragColor=vec4(mix(uCol,vec3(3.),e*.5),e*uA);}`},ADD)));
+  ring.frustumCulled=false;ring.layers.set(Core.MAIN_LAYER);ring.renderOrder=7;ring.visible=false;scene.add(ring);let ringT=9;
+  S.hide=[null,streaks,R[0].m,R[1].m,R[2].m,plumes[0],plumes[1],plumes[2],ring];S.streaks=streaks;S.rib=R;S.plumes=plumes;
+  S.hideWith=g=>{S.hide[0]=g;return S.hide;};
+  S.reset=()=>{for(const r of R){r.n=0;r.m.visible=false;}S.bst=S.punch=S.kick=0;S.wasB=false;ringT=9;ring.visible=false;};
+  S.update=(dt,t,a,p,m)=>{const rd=REAL_DT||dt,racing=state==='race',sk=p.v/V_AIR,on=p.bst&&racing,g=p.g,U=g.userData,calm=1-cineK;
+    S.bst+=((on?1:0)-S.bst)*Math.min(1,rd*(on?9:3.5));if(S.bst<.004)S.bst=0;
+    if(on&&!S.wasB){S.punch=1;ringT=0;}S.wasB=on;S.punch=Math.max(0,S.punch-rd*2.6);S.kick+=((on?1:0)-S.kick)*Math.min(1,rd*5);UT.value=t;
+    g.updateMatrixWorld(true);const fls=U.flames||[],f0=fls[0],fc=f0&&f0.material&&f0.material.color;
+    /* streaks */
+    const so=m*Math.max(a*clamp((p.v-80)/190,0,1),S.bst*.55*(1-a))*calm;S.uZ+=p.v*dt*.9;sm.uniforms.uZ.value=S.uZ%1e5;sm.uniforms.uOp.value=so*(.55+.45*S.bst);sm.uniforms.uLen.value=lerp(4,7,S.bst)+sk*30*lerp(1,1.3,S.bst)*Math.max(a,.25);sm.uniforms.uN.value=lerp(.3,lerp(.55,1,S.bst),a);streaks.visible=so>.01;
+    /* light trails */
+    const L=lamps(g),kT=m*racing*Math.max(a*ss(.3,.75,sk)*.45,S.bst)*(camK>.6?0:1),life=clamp(lerp(lerp(6,9,S.bst),lerp(7,10,S.bst),a)/Math.max(p.v,20),.02,.3);      /* a trail is a length (6 to 15 m: it must end before the camera), so the faster the car the less time it holds */
+    for(let i=0;i<2;i++){va.copy(L[i]);g.localToWorld(va);ribPush(R[i],va,dt);ribBuild(R[i],kT*.75,lerp(.05,.085,S.bst),life,camera.position);R[i].m.material.uniforms.uHot.value=.25+.5*S.bst;}
+    if(f0){f0.getWorldPosition(va);ribPush(R[2],va,dt);ribBuild(R[2],m*racing*S.bst*lerp(.4,.22,a)*(camK>.6?0:1),lerp(.16,.24,a),life*lerp(1.2,.8,a),camera.position);const u=R[2].m.material.uniforms;if(fc)u.uCol.value.copy(fc).multiplyScalar(.6);u.uHot.value=.9;}else R[2].m.visible=false;
+    /* plume: over each of the car's own flames, longer on boost (on the road the flame mesh itself is only a spit of fire) */
+    for(let i=0;i<plumes.length;i++){const f=fls[i],pm=plumes[i];if(!f||!f.visible||!g.visible||camK>.6){pm.visible=false;continue;}
+      const road=1-ss(.2,.6,a),len=lerp(1,lerp(1.5,7,road),S.bst),wid=lerp(1,lerp(1.25,1.7,road),S.bst);
+      sc.makeScale(wid,len,wid);pm.matrix.multiplyMatrices(f.matrixWorld,sc);pm.matrixWorldNeedsUpdate=true;pm.visible=true;
+      const u=pm.material.uniforms;if(fc)u.uCol.value.copy(fc).multiplyScalar(.55);u.uLen.value=f.scale.y*len*(U.kid?CAR_SC:1);u.uK.value=lerp(.55,1,S.bst)*ss(0,.12,f.scale.y*len);}
+    /* the ring */
+    if(ringT<.45&&f0&&m>.5){ringT+=rd;const q=ringT/.45;f0.getWorldPosition(va);g.getWorldDirection(vb);ring.position.copy(va).addScaledVector(vb,-.3-q*2.2);ring.lookAt(va);ring.scale.setScalar(lerp(.35,lerp(2.1,4.5,a),1-Math.pow(1-q,2.2)));
+      ring.material.uniforms.uA.value=(1-q)*(1-q)*1.6;if(fc)ring.material.uniforms.uCol.value.copy(fc);ring.visible=camK<.6;}else ring.visible=false;
+    /* the warp in the picture: from the point the car is heading for */
+    frame(p.s+170,F2);va.copy(F2.p).addScaledVector(F2.r,p.x*.6).addScaledVector(UP,p.y+1).project(camera);
+    if(va.z<1){S.cx+=(clamp(va.x*.5+.5,.3,.7)-S.cx)*Math.min(1,rd*4);S.cy+=(clamp(va.y*.5+.5,.32,.68)-S.cy)*Math.min(1,rd*4);}
+    Post.fx.warp=m*calm*clamp(a*ss(.3,1.05,sk)*.45+S.bst*lerp(.3,.4,a)+S.punch*.4,0,1.25);Post.fx.cx=S.cx;Post.fx.cy=S.cy;
+    return S.kick*lerp(3.2,5,a)+S.punch*2.5;};      /* degrees the lens opens under boost */
+  return S;})();
 /* ---------- damage and spin-outs (2026-12-06) ----------
    The player: "bumping in or crashing can increase the odds of getting mechanical errors decreasing top speed or ground speed or other stats, and while drifting
    hitting into something can spin it out of control".
@@ -7302,11 +7539,10 @@ function drawWorld(dt,t){
   if(shake>0){camera.position.x+=(Math.random()-.5)*shake*1.6*calm;camera.position.y+=(Math.random()-.5)*shake*1.6*calm;shake=Math.max(0,shake-dt*2.5);}
   camera.position.y+=Math.sin(t*61)*sk*.1*calm;
   beams.forEach((b,i)=>{b.rotation.z=Math.sin(t*.13+i*2)*.5;b.rotation.x=Math.cos(t*.1+i)*.5;});
-  // streaks
-  const so=m*a*clamp((p.v-90)/200,0,1);stMat.opacity=so*.28;streaks.visible=so>.01;
-  if(streaks.visible){const len=6+sk*46;for(let i=0;i<STREAKS;i++){const q=stSeed[i];q.z+=p.v*dt*.9;if(q.z>4)q.z-=165;const j=i*6;stPos[j]=q.x;stPos[j+1]=q.y;stPos[j+2]=q.z;stPos[j+3]=q.x;stPos[j+4]=q.y;stPos[j+5]=q.z-len;}stGeo.attributes.position.needsUpdate=true;}
+  // streaks, light trails, the afterburner plume and the warp in the picture: 11c-speedfx.js
+  {const kick=SFX.update(dt,t,a,p,m)*(1-cineK)*(1-tb);if(kick>.01){camera.fov+=kick;camera.updateProjectionMatrix();}}
   Post.fx.air=m*a;Post.fx.speed=sk;Post.fx.garage=false;
-  Reflect.update(dt,p.g.position,[p.g,streaks]);
+  Reflect.update(dt,p.g.position,SFX.hideWith(p.g));
   return a;}
 const pane=$('pane'),pc=pane.getContext('2d');let mapPath=null;
 const MB=(()=>{let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<N;i++){x0=Math.min(x0,T.px[i]);x1=Math.max(x1,T.px[i]);z0=Math.min(z0,T.pz[i]);z1=Math.max(z1,T.pz[i]);}return {cx:(x0+x1)/2,cz:(z0+z1)/2,span:Math.max(x1-x0,z1-z0)};})();   // the map pane fits whichever track is loaded
@@ -7356,7 +7592,7 @@ let last=performance.now(),tAll=0;const FRAME_CTX={camera,player,air:0,speed:0,s
        for the 'low' tier: half-size road and decal textures, a tighter ring of detailed tenements, no mirror floor and a smaller shadow in the locker room, and
        each car's lighter model.
    High is what the game has always been. */
-const GFX={low:{dpr:1,bloom:false,shadow:0,reflect:6,far:800,msaa:0},medium:{dpr:1.25,bloom:true,shadow:1024,reflect:3,far:1100,msaa:2},high:{dpr:1.5,bloom:true,shadow:2048,reflect:2,far:1400,msaa:4}};
+const GFX={low:{dpr:1,bloom:false,shadow:0,reflect:6,far:800,msaa:0,warp:6},medium:{dpr:1.25,bloom:true,shadow:1024,reflect:3,far:1100,msaa:2,warp:10},high:{dpr:1.5,bloom:true,shadow:2048,reflect:2,far:1400,msaa:4,warp:14}};      /* warp = samples in the speed smear (12-post.js; fixed when the game starts) */
 const gfxTier=()=>GFX[Core.Q.tier]?Core.Q.tier:'high';var GFX_NOW=GFX[gfxTier()];
 let DPR_TOP=Math.min(window.devicePixelRatio||1,GFX_NOW.dpr),dprNow=DPR_TOP,dprAvg=16,dprSlow=0;renderer.setPixelRatio(dprNow);
 /* put a level into effect as far as that can be done without rebuilding (the rest takes a reload) */
@@ -7368,7 +7604,7 @@ function tuneDpr(ms){if(DBG.frozen||document.hidden||state!=='race'||ms>250){dpr
   if(dprAvg>19.5)dprSlow+=ms/1000;else dprSlow=Math.max(0,dprSlow-ms/500);
   if(dprSlow>1.5&&dprNow>1){dprNow=Math.max(1,dprNow-.25);dprSlow=0;dprAvg=16;renderer.setPixelRatio(dprNow);resize();}}
 function tick(now){requestAnimationFrame(tick);const raw=now-last,dt=Math.max(0,Math.min(.05,raw/1000));last=now;tuneDpr(raw);step(dt);}
-function step(dt){padPoll();if(DBG.frozen)dt=0;DBG.frameStart();tAll+=dt;
+function step(dt){padPoll();MUSIC.tick();if(DBG.frozen)dt=0;DBG.frameStart();tAll+=dt;
   /* the near-miss replay runs the race slow; menus, messages and the camera move itself stay on real time */
   REAL_DT=dt;if(state==='race'){
     if(slowT>0){slowT=Math.max(0,slowT-dt);slowAge+=dt;const r=slowRef,ds=r&&r.on?wdiff(r.s,player.s):-99;
@@ -7654,6 +7890,11 @@ const DBG=(function(){
     /** stage a near miss: the player at 70 m/s in lane 1, a van 26 m ahead in lane 2 at 34 m/s; then step(1/60) n times in real-time steps. Returns the replay state along the way. */
     nearDemo(n,s0,o){o=o||{};api.race({s:s0||300,v:o.v||70,x:LANES[1]+2.1,auto:false});api.frozen=false;step(1/60);      /* the jump makes stepTraffic lay the traffic out afresh: let it, then stage ours */traffic.forEach(t=>{t.on=false;});TR.fms.length=0;slowCd=0;slowT=0;const t=traffic[o.i||0],fm={s:wrap(player.s+(o.d||26)),v:34,cv:34,n:1,len:0};TR.fms.push(fm);Object.assign(t,{on:true,nm:0,pre:0,fm,off:0,s:fm.s,lane:LANES[2],v:34,fade:1,exit:0});
       keys.w=true;api.frozen=false;const log=[];for(let i=0;i<(n||0);i++){if(wdiff(t.s,player.s)>-t.hl-3){t.lane=player.x+(o.dx||3.4);if(!o.wander)player.psi=0;}      /* the test car wanders: keep the van a near-miss width away until it has been passed */step(1/60);if(i%(o.every||6)===0)log.push(o.cam?[+TS.toFixed(2),+cineK.toFixed(2),+wdiff(t.s,player.s).toFixed(1),+camera.position.distanceTo(player.g.position).toFixed(2),+(camera.position.y-player.g.position.y).toFixed(2),+camera.fov.toFixed(1)]:[+slowT.toFixed(2),+TS.toFixed(2),+cineK.toFixed(2),+slowU.toFixed(2),+wdiff(t.s,player.s).toFixed(1),+player.v.toFixed(0),+t.v.toFixed(0),t.hl,+(t.lane-player.x).toFixed(1),t.on?1:0,t.nm]);}api.frozen=true;log.push(slowBox);return log;},
+    /** music: MUSIC.state(). musicTest({sec,mode,lead,pcm}): renders the music offline; returns peak, level per bar (rms), and with pcm:1 the left channel as base64 16-bit at 22.05 kHz */
+    music(){return MUSIC.state();},
+    async musicTest(o){o=o||{};const b=await MUSIC.render(o.sec||20,o.mode||'race',o.lead),L=b.getChannelData(0),Rr=b.getChannelData(1),n=L.length,sr=b.sampleRate,bar=Math.floor(MUSIC.BAR*sr);let peak=0,clip=0,dc=0;const rms=[];for(let i=0;i<n;i++){const v=Math.abs(L[i]);if(v>peak)peak=v;if(v>=1)clip++;dc+=L[i];}
+      for(let s=0;s+bar<=n;s+=bar){let e=0;for(let i=s;i<s+bar;i++)e+=L[i]*L[i]+Rr[i]*Rr[i];rms.push(+Math.sqrt(e/bar/2).toFixed(3));}
+      const out={peak:+peak.toFixed(3),clip,dc:+(dc/n).toFixed(5),bars:rms.length,rms};if(o.pcm){const m=Math.floor(n/2),a=new Int16Array(m);for(let i=0;i<m;i++)a[i]=Math.max(-32767,Math.min(32767,Math.round((L[i*2]+L[i*2+1])*.5*32767)));const u=new Uint8Array(a.buffer);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));out.pcm=btoa(s);}return out;},
     /** padFake({b:{7:1,0:1},ax:[x,y],id}): a made-up controller for tests (b = pressed buttons, ax = left stick); padFake(null) unplugs it. Polls once and returns the pad's state. */
     padFake(o){PAD.fake=o?{id:o.id||'Fake pad (STANDARD GAMEPAD)',connected:true,mapping:'standard',axes:[(o.ax||[0,0])[0],(o.ax||[0,0])[1],0,0],buttons:Array.from({length:17},(_,i)=>{const v=o.b&&o.b[i]?+o.b[i]:0;return {pressed:v>.5,value:v};})}:null;padPoll();return {id:PAD.id,active:PAD.active,ps:PAD.ps,steer:PAD.steer,held:Object.keys(PAD.held).filter(k=>PAD.held[k]),state,focus:PAD.focus?(PAD.focus.id||PAD.focus.textContent.trim().slice(0,24)):null,sel,mapSel:typeof mapSel==='number'?mapSel:null,shopTab};},
     /** nm({back:[a,b],up:[a,b],fov,...}): try other numbers for the near-miss replay camera (NM_CAM in 16-draw.js) */
