@@ -818,7 +818,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 12:36 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 1:19 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -963,10 +963,12 @@ const GIFTS={};   /* 2026-12-05: the 100,000 CR hand-out (id g1204) was taken ou
 {let paid=0;if(!Array.isArray(save.gifts))save.gifts=[];for(const id in GIFTS)if(!save.gifts.includes(id)){save.credits=(save.credits|0)+GIFTS[id];save.gifts.push(id);paid++;}if(paid)store();}
 /* Private codes (2026-12-05: the owner wanted 1,000,000 CR for themselves, not for everyone playing). The page only holds the SHA-256 of each code, so reading the source does not give a code away.
    A code is used by opening the game once with #code=THE-CODE at the end of the address (claimCode in 18-boot.js). Paid once per save, remembered in save.gifts as 'c'+the first ten hex digits.
-   redeem() answers the credits paid, -1 = this save has had it already, 0 = no such code. The codes themselves are kept outside the public site, in dev/cloud/codes.txt. */
-const CODES={'fb9d51d6498a5a806c8edc8ae2ce716006af6ea9f0ab6db4894d0e72f8063651':1000000};
+   redeem() answers the credits paid (or 'part:<id>' for a code that gives a part), -1 = this save has had it already, 0 = no such code. The codes themselves are kept outside the public site, in dev/cloud/codes.txt. */
+const CODES={'fb9d51d6498a5a806c8edc8ae2ce716006af6ea9f0ab6db4894d0e72f8063651':1000000,'8fe0c6620754d54686e7c6c8bb1b55c2174597c9666ae6b091c2d0a60a798137':{part:'nitro5',n:1}};      /* a code is worth credits (a number) or a part ({part: its id, n: how many}): 2026-12-07, the owner asked for the Altitude boost-time part */
 const redeem=async code=>{try{const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(code).trim().toUpperCase())),hex=[...new Uint8Array(buf)].map(x=>x.toString(16).padStart(2,'0')).join(''),cr=CODES[hex],id='c'+hex.slice(0,10);
-  if(!cr)return 0;if(save.gifts.includes(id))return -1;save.credits=(save.credits|0)+cr;save.gifts.push(id);store();return cr;}catch(e){return 0;}};
+  if(!cr)return 0;if(save.gifts.includes(id))return -1;
+  if(typeof cr==='object'){if(!save.parts||typeof save.parts!=='object')save.parts={};save.parts[cr.part]=(save.parts[cr.part]|0)+(cr.n||1);if(!Array.isArray(save.seen))save.seen=[];if(!save.seen.includes(cr.part))save.seen.push(cr.part);save.gifts.push(id);store();return 'part:'+cr.part;}      /* a part: answered as 'part:<id>' */
+  save.credits=(save.credits|0)+cr;save.gifts.push(id);store();return cr;}catch(e){return 0;}};
 
 /* ---------- accounts and cloud saves ----------
    Off unless this copy of the game has a backend (CLOUD_CFG below) and is not running inside claude.ai (that host blocks calls to other servers,
@@ -7736,6 +7738,7 @@ async function claimCode(){const m=/(?:^|[#&])code=([^&]+)/.exec(location.hash);
   try{const rest=location.hash.replace(/^#/,'').split('&').filter(x=>x&&!/^code=/.test(x)).join('&');history.replaceState(null,'',location.pathname+location.search+(rest?'#'+rest:''));}catch(e){}
   let code=m[1];try{code=decodeURIComponent(code);}catch(e){}
   const r=await redeem(code);
+  if(typeof r==='string'){const it=ITEM(r.slice(5));notice(it?it.name:'Part added',(it?RARITY[it.rar].name+' · ':'')+'added to your parts · fit it in the Workshop',6);blip(660,.15,'triangle');setTimeout(()=>blip(990,.3,'triangle'),120);if(state==='garage')refreshGarage();return;}
   if(r>0){notice('+'+r.toLocaleString()+' CR','Code accepted · added to this save',5);blip(660,.15,'triangle');setTimeout(()=>blip(990,.3,'triangle'),120);if(state==='garage')refreshGarage();}
   else notice(r<0?'Already used':'No such code',r<0?'This save has had that code':'Check the code and try again',4);}
 /* a message that shows on any screen (the race toast lives inside the HUD, which is hidden on the title and in the locker room). Styled through the style object, not markup: the artifact host refuses inline style attributes. */
