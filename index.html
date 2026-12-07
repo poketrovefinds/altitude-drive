@@ -682,9 +682,12 @@ html.goload #titleBg{opacity:0;visibility:hidden;transition:none}      /* under 
 @media (max-width:820px){.tab .jp{font-size:1.5rem!important}}
 /* The music bar (13b-music.js, LOBBY / SC): the game's own controls for the song that SoundCloud's hidden player is playing. A dark slanted plate at the top of the
    menu screens, between the screen's name and the credits: pause / play on a pink tile, song over artist, the time, skip, a link to the track, and a line along the
-   bottom that fills as the song goes. On the pause sheet it drops to the bottom of the screen (.low), clear of the race readouts; during a race it is invisible (.tuck). */
+   bottom that fills as the song goes. On the pause sheet and while driving it sits low in the middle of the screen (.low; .drive = a little smaller and see-through), clear of the race readouts;
+   .tuck hides it (the race intro, or no music). */
 #scBox{position:fixed;top:0;left:31%;z-index:25;display:flex;align-items:stretch;height:2.5rem;padding:0 1.5rem 0 0;background:rgba(14,7,24,.86);clip-path:polygon(0 0,100% 0,calc(100% - 1.1rem) 100%,0 100%);color:var(--ink);transition:opacity .25s}
 #scBox.low{top:auto;bottom:1rem;left:50%;transform:translateX(-50%)}
+#scBox.drive{opacity:.78;height:2.1rem;bottom:.7rem}#scBox.drive:hover{opacity:1}
+@media (pointer:coarse){#scBox.drive{bottom:auto;top:5.4rem}}      /* on a touch screen the driving buttons are along the bottom */
 #scBox.tuck{opacity:0;pointer-events:none}
 #scBox iframe{position:absolute;left:0;bottom:0;width:6px;height:6px;border:0;opacity:.01;pointer-events:none}
 #scBox button{flex:none;display:grid;place-items:center;width:2.5rem;height:100%;padding:0;margin:0;border:0;transform:none;background:rgba(255,255,255,.07);color:var(--ink);cursor:pointer;pointer-events:auto;transition:background .15s}
@@ -937,7 +940,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.46),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 12:30 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 12:36 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -6907,7 +6910,10 @@ const LOBBY=(function(){
      race, the pause and the results, until the Music slider is at 0, Sound is off, or it is paused on the player itself. The player's bar is only DRAWN in the menus
      and on the pause sheet; during a race it is made invisible (not removed: a removed frame may stop playing). */
   function scTick(want,level){const box=$('scBox');if(want&&!SC.tried)scMake();if(!SC.fr)return;
-    const show=(SC.ready||SC.shown!=='')&&want,seen=show&&(!!MENUS[state]||state==='pause');if(box.hidden===show)box.hidden=!show;if(box.classList.contains('tuck')===seen)box.classList.toggle('tuck',!seen);{const p=state==='pause';if(box.classList.contains('low')!==p)box.classList.toggle('low',p);}if(!SC.ready)return;const now=performance.now();
+    /* 2026-12-07, the player: "the audio thing is nowhere to be seen when driving". It stays on the screen in a race now: low in the middle (the one place the race
+       readouts leave free), a little see-through so it does not pull the eye, hidden only while the film bars of the race intro are up. */
+    const driving=state==='race'||state==='count',intro=state==='count'&&countT>COUNT_LEN,show=(SC.ready||SC.shown!=='')&&want,seen=show&&(!!MENUS[state]||state==='pause'||(driving&&!intro));if(box.hidden===show)box.hidden=!show;if(box.classList.contains('tuck')===seen)box.classList.toggle('tuck',!seen);
+    {const p=state==='pause'||driving;if(box.classList.contains('low')!==p)box.classList.toggle('low',p);if(box.classList.contains('drive')!==driving)box.classList.toggle('drive',driving);}if(!SC.ready)return;const now=performance.now();
     SC.was=want;
     const v=L.scVol();if(want&&v!==SC.vol){SC.vol=v;scSend('setVolume',v);}
     if(now-SC.saved>2000){SC.saved=now;if(SC.playing)scSave();}
