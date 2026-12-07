@@ -680,13 +680,28 @@ html.goload #titleBg{opacity:0;visibility:hidden;transition:none}      /* under 
 .carCell .jp{font-size:1.05rem;letter-spacing:.04em!important;line-height:1.15}
 #carJp{font-size:1.15rem;letter-spacing:.06em!important}
 @media (max-width:820px){.tab .jp{font-size:1.5rem!important}}
-/* the lobby song, played by SoundCloud's own one-line player (13b-music.js, LOBBY): top of the menu screens, between the screen's name and the credits */
-#scBox{position:fixed;top:.75rem;left:27%;display:flex;align-items:center;height:20px;z-index:25;background:rgba(10,4,20,.82);border:1px solid var(--edge);overflow:hidden}
+/* The music bar (13b-music.js, LOBBY / SC): the game's own controls for the song that SoundCloud's hidden player is playing. A dark slanted plate at the top of the
+   menu screens, between the screen's name and the credits: pause / play on a pink tile, song over artist, the time, skip, a link to the track, and a line along the
+   bottom that fills as the song goes. On the pause sheet it drops to the bottom of the screen (.low), clear of the race readouts; during a race it is invisible (.tuck). */
+#scBox{position:fixed;top:0;left:31%;z-index:25;display:flex;align-items:stretch;height:2.5rem;padding:0 1.5rem 0 0;background:rgba(14,7,24,.86);clip-path:polygon(0 0,100% 0,calc(100% - 1.1rem) 100%,0 100%);color:var(--ink);transition:opacity .25s}
+#scBox.low{top:auto;bottom:1rem;left:50%;transform:translateX(-50%)}
 #scBox.tuck{opacity:0;pointer-events:none}
-#scBox iframe{display:block;flex:none;width:min(15rem,19vw);height:20px;border:0}
-#scBox a{padding:0 .7rem;font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--ink);text-decoration:none;white-space:nowrap}#scBox a:hover{color:var(--pink)}
-#scNext{flex:none;height:20px;padding:0 .55rem;margin:0;border:0;border-left:1px solid var(--edge);background:rgba(255,255,255,.07);color:var(--ink);font-size:.7rem;line-height:1;transform:none;font-style:normal;letter-spacing:-.1em;cursor:pointer;pointer-events:auto}#scNext:hover{background:var(--pink)}
-@media (max-width:820px){#scBox{left:auto;right:.5rem;top:3.6rem}#scBox iframe{width:9rem}}
+#scBox iframe{position:absolute;left:0;bottom:0;width:6px;height:6px;border:0;opacity:.01;pointer-events:none}
+#scBox button{flex:none;display:grid;place-items:center;width:2.5rem;height:100%;padding:0;margin:0;border:0;transform:none;background:rgba(255,255,255,.07);color:var(--ink);cursor:pointer;pointer-events:auto;transition:background .15s}
+#scBox button:hover{background:var(--pink)}#scBox button:active{transform:scale(.94)!important}
+#scBox svg{width:.95rem;height:.95rem;fill:currentColor;display:block}
+#scPlay{background:linear-gradient(96deg,#ff4fa3,#f0489b)!important}#scPlay:hover{filter:brightness(1.12)}
+#scPlay .pl{display:none}#scBox.paused #scPlay .pl{display:block}#scBox.paused #scPlay .pa{display:none}
+.scTxt{display:flex;flex-direction:column;justify-content:center;gap:.12rem;min-width:7.5rem;max-width:13rem;padding:0 .9rem;white-space:nowrap;overflow:hidden}
+.scTxt b{font-size:.8rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;line-height:1;overflow:hidden;text-overflow:ellipsis}
+.scTxt span{font-size:.62rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;line-height:1;color:var(--aqua);overflow:hidden;text-overflow:ellipsis}
+#scBox.paused .scTxt span{color:var(--soft)}
+#scTime{align-self:center;padding:0 .8rem 0 0;font-size:.62rem;font-weight:700;letter-spacing:.06em;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+#scVia{align-self:center;padding:0 0 0 .8rem;font-size:.58rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);text-decoration:none;white-space:nowrap;pointer-events:auto}#scVia:hover{color:var(--pink)}
+#scProg{position:absolute;left:2.5rem;bottom:0;height:2px;width:0;max-width:calc(100% - 2.5rem);background:linear-gradient(90deg,#ff4fa3,#ffb37a);pointer-events:none}
+#album .seg{margin-left:auto;margin-right:1rem}      /* the collection's two buttons stand beside the credits, so the middle of the top row is free for the music bar */
+@media (max-width:1100px){#scTime,#scVia{display:none}#scBox{left:auto;right:9.5rem}}
+@media (max-width:820px){#scBox{left:auto;right:.4rem;top:3.4rem;height:2.1rem}#scBox.low{right:auto}.scTxt{min-width:0;max-width:8rem}}
 /* volume sliders in Settings (2026-12-07, the player: "balance music ... or give option to adjust so that sound effects in lobby are loud enough") */
 .vol{display:flex;align-items:center;gap:.9rem}.vol input{flex:1;max-width:16rem;height:1.6rem;margin:0;accent-color:#ff4fa3;cursor:pointer;touch-action:pan-x}.vol b{min-width:3.2em;font-weight:700;font-size:.82rem;letter-spacing:.06em;color:var(--aqua);font-variant-numeric:tabular-nums}
 /* A second loading picture (2026-12-07, the player: "second loading screen"): assets/loading2.webp. The race loading screen takes turns between the two: html.ld2
@@ -922,7 +937,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.46),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 12:20 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 12:30 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -6601,7 +6616,7 @@ function audioBuild(){
   const bpRam=filt('bandpass',1100,1.1),gRam=gain(0);chain(noise(1.3),bpRam,gRam,bus);
   const lpRoll=filt('lowpass',260,.5),gRoll=gain(0);chain(noise(.5),lpRoll,gRoll,bus);
   const hpH=filt('highpass',3800,.7),gHiss=gain(0);chain(noise(1.4),hpH,gHiss,bus);                                           // nitrous hiss while boosting on the road
-  const sf=filt('bandpass',1000,4.5),sf2=filt('bandpass',1500,6),sg=gain(0),sk=noise(.7);sk.connect(sf);sk.connect(sf2);sf.connect(sg);sf2.connect(sg);sg.connect(bus);   // tyre screech: two narrow bands
+  const sf=filt('bandpass',1000,2.2),sf2=filt('bandpass',1500,3),sg=gain(0),sk=noise(.7);sk.connect(sf);sk.connect(sf2);sf.connect(sg);sf2.connect(sg);sg.connect(bus);   // tyre screech: two narrow bands
   return {oscE,drive,lpE,pk1,pk2,gE,bpI,gI,oscP,bpN,gN,oscT,gT,oscS,bpS,gS,gEng,lpJ,gJ,bpR,gR,oscW,oscW2,bpW,gW,oscSub,gSub,bpWd,gWd,bpRam,gRam,gRoll,gHiss,sf,sf2,sg};}
 function audioOn(){if(ac||muted)return;try{ac=new (window.AudioContext||window.webkitAudioContext)();eng=audioBuild();E.car=null;}catch(e){ac=null;eng=null;}}
 /* ---- one-shot pieces ---- */
@@ -6682,9 +6697,11 @@ function engUpdate(t,dt,I){const G=eng,P=E.prof,K=E.kit;if(!G||!P)return;const o
   G.bpWd.frequency.setTargetAtTime(500+1900*k,t,.08);G.gWd.gain.setTargetAtTime(on*Math.pow(k,1.4)*.09*(I.a>.5?1:.7)+on*Math.pow(clamp(I.v/80,0,1.3),1.5)*.03,t,.08);      /* the wind: three times as much on the road at speed, more in the air */
   G.gRam.gain.setTargetAtTime(K.ram?on*clamp(I.v/75,0,1.6)*.075*(.5+.5*load):0,t,.08);
   G.gRoll.gain.setTargetAtTime(on*(1-air)*clamp(I.v/70,0,1.3)*.065,t,.08);G.gHiss.gain.setTargetAtTime(on*(1-air)*E.bst*.03,t,.05);
-  /* 2026-12-07, the players: "no drifting sounds". There was one, at a level (.055) that nobody could hear under the engine. It is three and a half times that now,
-     comes in faster than it dies away, and wavers a little the way a tyre does, so a slide can be heard start to finish. */
-  {const sk=(I.skid||0),w=1+.12*Math.sin(t*23)+.07*Math.sin(t*37.3);G.sg.gain.setTargetAtTime(Math.min(.24,sk*.19*w),t,sk>.05?.03:.09);}
+  /* 2026-12-07, the players: "no drifting sounds". There was one, at a level (.055) that nobody could hear under the engine. The first fix (three and a half times that) was still nothing: measured with
+     __sora.audioTest({skid:.8,thr:1}), a slide added 0 dB to the engine at full throttle, and the player said so ("I still cant hear the drifting"). The screech is two
+     narrow bands of noise, so a number that looks large passes very little. Now the bands are twice as wide and the level is about twenty times the original:
+     measured, a slide adds about 3 dB over the engine at full throttle and is the main sound off the throttle. It comes in faster than it dies and wavers a little. */
+  {const sk=(I.skid||0),w=1+.12*Math.sin(t*23)+.07*Math.sin(t*37.3);G.sg.gain.setTargetAtTime(Math.min(1.25,sk*1.05*w),t,sk>.05?.03:.09);}
   G.sf.frequency.setTargetAtTime(780+I.v*7+(I.beta||0)*300,t,.08);G.sf2.frequency.setTargetAtTime(1180+I.v*9+(I.beta||0)*420,t,.08);
   if(on&&I.bst&&!E.wasBst){sndNoise(t,.55,'bandpass',260,2600,.7,.16,SND.bus,.12);sndTone(t,90,240,.4,'sawtooth',.05,SND.bus,.1);}E.wasBst=!!(on&&I.bst);}
 function engineSound(v,a,on){if(!eng)return;const t=ac.currentTime,p=player,sp=p.spec;SND.master.gain.setTargetAtTime(muted?0:RACE_LVL*sfxK(),t,.03);if(E.car!==sp.id||(on&&E.tier!==intakeTier(sp)))setEngine(sp);
@@ -6851,48 +6868,56 @@ const LOBBY=(function(){
      everyone, so each is played by SoundCloud's own player, never copied. They take turns: when one ends the next begins (the frame is pointed at the next track), and
      the >> button on the bar skips on. Which song and how far in is kept in sessionStorage ('adsc') every couple of seconds, because picking another track reloads
      the page: the music then carries on from where it was instead of starting over. To add a song: its track id, its page and its name here. */
-  const SONGS=[{id:941699935,page:'https://soundcloud.com/3xod1a/exodia-celestia',name:'Celestia',by:'Exodia'},
-    {id:2358288656,page:'https://soundcloud.com/celeswav/vertigo',name:'Vertigo',by:'celes.wav'},
-    {id:2293000043,page:'https://soundcloud.com/dark-jesus/hydro-castcadia-4',name:'Hydro [Castcadia]',by:'shvchuk'}];
-  const SC={i:0,pos:0,seek:0,fr:null,link:null,ready:false,playing:false,tried:false,vol:-1,ask:0,was:false,sent:0,saved:0};
-  try{const q=JSON.parse(sessionStorage.getItem('adsc')||'null');if(q&&q.i>=0&&q.i<SONGS.length){SC.i=q.i|0;SC.seek=Math.max(0,+q.pos||0);}}catch(e){}
+  const SONGS=[{id:941699935,page:'https://soundcloud.com/3xod1a/exodia-celestia',name:'Celestia',by:'Exodia',dur:447030},
+    {id:2358288656,page:'https://soundcloud.com/celeswav/vertigo',name:'Vertigo',by:'celes.wav',dur:280356},
+    {id:2293000043,page:'https://soundcloud.com/dark-jesus/hydro-castcadia-4',name:'Hydro [Castcadia]',by:'shvchuk',dur:160046}];
+  /* The music bar (2026-12-07, the player, with a screenshot of SoundCloud's white one-line player sitting against the pink plate: "polish and make the interface of
+     the audio look better, sometimes when I click pause it does not pause"). The bar is now the game's own: a pause / play button, the song and the artist, a skip
+     button, a thin line that fills as the song goes, and a "SoundCloud" link to the track (the credit SoundCloud asks for). SoundCloud's player is still what plays the
+     song, but it is kept out of sight (a few pixels, clear) and driven by messages. Pause was unreliable because the game restarted a paused player within a second
+     (that was put in when music was said to stop by itself); now a pause made on THIS button is the player's own choice (SC.user) and nothing restarts it until play or
+     skip is pressed, while a stop that nobody asked for is still undone. The choice is remembered with the song across a track load. */
+  const SC={i:0,pos:0,seek:0,fr:null,ui:null,user:false,ready:false,playing:false,tried:false,vol:-1,ask:0,was:false,sent:0,saved:0,shown:''};
+  try{const q=JSON.parse(sessionStorage.getItem('adsc')||'null');if(q&&q.i>=0&&q.i<SONGS.length){SC.i=q.i|0;SC.seek=Math.max(0,+q.pos||0);SC.user=!!q.u;}}catch(e){}
   const scSend=(k,v)=>{try{SC.fr.contentWindow.postMessage(JSON.stringify({method:k,value:v}),'https://w.soundcloud.com');}catch(e){}};
   const scUrl=(auto)=>'https://w.soundcloud.com/player/?url='+encodeURIComponent('https://api.soundcloud.com/tracks/'+SONGS[SC.i].id)+'&auto_play='+(auto?'true':'false')+'&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false&visual=false&color=%23ff4fa3';
   const scName=()=>SONGS[SC.i].name+' by '+SONGS[SC.i].by;
-  function scLabel(){const q=SONGS[SC.i];if(SC.link){SC.link.href=q.page;SC.link.textContent=scName();}if(SC.fr)SC.fr.setAttribute('title',scName()+', playing from SoundCloud');}
-  function scSave(){try{sessionStorage.setItem('adsc',JSON.stringify({i:SC.i,pos:Math.round(SC.pos)}));}catch(e){}}
-  /* on to another song: d = +1 the next, -1 the one before */
-  function scGo(d){if(!SC.fr)return;SC.i=(SC.i+d+SONGS.length)%SONGS.length;SC.pos=0;SC.seek=0;SC.ready=false;SC.playing=false;SC.vol=-1;SC.fr.src=scUrl(true);scLabel();scSave();if(optsOpen())optsPaint();}
+  const scFmt=ms=>{const t=Math.max(0,Math.floor(ms/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');};
+  /* what the bar shows: song, artist, link, the pause / play picture, how far through */
+  function scPaint(){const u=SC.ui,q=SONGS[SC.i];if(!u)return;const key=SC.i+'|'+(SC.user?1:0);if(SC.shown!==key){SC.shown=key;u.name.textContent=q.name;u.by.textContent=q.by;u.via.href=q.page;u.box.classList.toggle('paused',SC.user);u.play.setAttribute('aria-label',SC.user?'Play music':'Pause music');u.play.title=SC.user?'Play':'Pause';if(SC.fr)SC.fr.setAttribute('title',scName()+', playing from SoundCloud');}
+    u.prog.style.width=(clamp(SC.pos/q.dur,0,1)*100).toFixed(1)+'%';const tm=scFmt(SC.pos)+' / '+scFmt(q.dur);if(u.time.textContent!==tm)u.time.textContent=tm;}
+  function scSave(){try{sessionStorage.setItem('adsc',JSON.stringify({i:SC.i,pos:Math.round(SC.pos),u:SC.user?1:0}));}catch(e){}}
+  /* on to another song: d = +1 the next, -1 the one before. Pressing skip also un-pauses. */
+  function scGo(d,byHand){if(!SC.fr)return;if(byHand)SC.user=false;SC.i=(SC.i+d+SONGS.length)%SONGS.length;SC.pos=0;SC.seek=0;SC.ready=false;SC.playing=false;SC.vol=-1;SC.fr.src=scUrl(!SC.user);scPaint();scSave();if(optsOpen())optsPaint();}
+  function scToggle(){SC.user=!SC.user;SC.ask=SC.sent=performance.now();scSend(SC.user?'pause':'play');scPaint();scSave();}
   function scMake(){SC.tried=true;const box=$('scBox');if(!box||/claude/i.test(location.hostname))return;      /* the claude.ai page refuses outside frames: do not even ask there */
-    const f=document.createElement('iframe');f.setAttribute('allow','autoplay');f.setAttribute('scrolling','no');f.src=scUrl(false);
-    f.addEventListener('load',()=>{for(const e of ['ready','play','pause','finish','playProgress'])scSend('addEventListener',e);});box.appendChild(f);SC.fr=f;
-    {const a=document.createElement('a');a.target='_blank';a.rel='noopener';box.appendChild(a);SC.link=a;      /* the one-line player shows no title: name the song and the artist beside it, linked to the track */
-      const n=document.createElement('button');n.type='button';n.id='scNext';n.setAttribute('aria-label','Next song');n.title='Next song';n.textContent='▸▸';n.addEventListener('click',e=>{e.stopPropagation();scGo(1);});box.appendChild(n);scLabel();}
+    box.innerHTML='<button type="button" id="scPlay"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="pa" d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/><path class="pl" d="M4.5 2.2L13 8l-8.5 5.8z"/></svg></button><div class="scTxt"><b id="scName"></b><span id="scBy"></span></div><span id="scTime"></span><button type="button" id="scNext" aria-label="Next song" title="Next song"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.6L8 8l-6 5.4zM8.5 2.6L14.5 8l-6 5.4z"/></svg></button><a id="scVia" target="_blank" rel="noopener">SoundCloud</a><i id="scProg"></i>';
+    SC.ui={box,play:$('scPlay'),name:$('scName'),by:$('scBy'),time:$('scTime'),via:$('scVia'),prog:$('scProg')};
+    $('scPlay').addEventListener('click',e=>{e.stopPropagation();scToggle();});$('scNext').addEventListener('click',e=>{e.stopPropagation();scGo(1,true);});
+    const f=document.createElement('iframe');f.setAttribute('allow','autoplay');f.setAttribute('scrolling','no');f.setAttribute('tabindex','-1');f.src=scUrl(false);
+    f.addEventListener('load',()=>{for(const e of ['ready','play','pause','finish','playProgress'])scSend('addEventListener',e);});box.appendChild(f);SC.fr=f;scPaint();
     window.addEventListener('pagehide',scSave);
     window.addEventListener('message',e=>{if(e.origin!=='https://w.soundcloud.com'||!SC.fr||e.source!==SC.fr.contentWindow)return;let d=e.data;try{if(typeof d==='string')d=JSON.parse(d);}catch(x){return;}if(!d||!d.method)return;
-      if(d.method==='ready'){SC.ready=true;for(const k of ['play','pause','finish','playProgress'])scSend('addEventListener',k);if(SC.seek>1500){scSend('seekTo',SC.seek);}SC.seek=0;if(optsOpen())optsPaint();}
+      if(d.method==='ready'){SC.ready=true;for(const k of ['play','pause','finish','playProgress'])scSend('addEventListener',k);if(SC.seek>1500){scSend('seekTo',SC.seek);SC.pos=SC.seek;}SC.seek=0;scPaint();if(optsOpen())optsPaint();}
       else if(d.method==='play')SC.playing=true;
-      else if(d.method==='playProgress'){const v=d.value&&d.value.currentPosition;if(v>0){SC.pos=v;SC.playing=true;}}
-      else if(d.method==='pause')SC.playing=false;      /* 2026-12-07, the player: "music pauses when you pause the game". It did not in any test here, so the cause is
-         something the real browser does (the player reporting a pause of its own when the page loses focus or the pause sheet comes up). A pause the game did not ask
-         for used to be respected ("hold") and the music then stayed off. Now nothing holds it: if it should be playing and is not, scTick starts it again within a
-         second. The way to stop the music is the Music slider at 0 or Sound off. */
+      else if(d.method==='playProgress'){const v=d.value&&d.value.currentPosition;if(v>0){SC.pos=v;SC.playing=!SC.user;scPaint();}}
+      else if(d.method==='pause')SC.playing=false;      /* a pause nobody pressed (the real browser reports one now and then): scTick starts it again within a second, unless the player paused it on the bar */
       else if(d.method==='finish'){SC.playing=false;scGo(1);}});}
   /* 2026-12-07, the players: "the music should be perpetual until turned off and adjustable". It no longer stops for a race: it plays on through the countdown, the
      race, the pause and the results, until the Music slider is at 0, Sound is off, or it is paused on the player itself. The player's bar is only DRAWN in the menus
      and on the pause sheet; during a race it is made invisible (not removed: a removed frame may stop playing). */
   function scTick(want,level){const box=$('scBox');if(want&&!SC.tried)scMake();if(!SC.fr)return;
-    const show=SC.ready&&want,seen=show&&(!!MENUS[state]||state==='pause');if(box.hidden===show)box.hidden=!show;if(box.classList.contains('tuck')===seen)box.classList.toggle('tuck',!seen);if(!SC.ready)return;const now=performance.now();
+    const show=(SC.ready||SC.shown!=='')&&want,seen=show&&(!!MENUS[state]||state==='pause');if(box.hidden===show)box.hidden=!show;if(box.classList.contains('tuck')===seen)box.classList.toggle('tuck',!seen);{const p=state==='pause';if(box.classList.contains('low')!==p)box.classList.toggle('low',p);}if(!SC.ready)return;const now=performance.now();
     SC.was=want;
     const v=L.scVol();if(want&&v!==SC.vol){SC.vol=v;scSend('setVolume',v);}
     if(now-SC.saved>2000){SC.saved=now;if(SC.playing)scSave();}
     if(now-SC.ask<900)return;
-    if(want&&!SC.playing){SC.ask=SC.sent=now;scSend('play');}else if(!want&&SC.playing){SC.ask=SC.sent=now;scSend('pause');}}
+    const go=want&&!SC.user;if(go&&!SC.playing){SC.ask=SC.sent=now;scSend('play');}else if(!go&&SC.playing){SC.ask=SC.sent=now;scSend('pause');}}
   const db=(mode,fn)=>new Promise((res,rej)=>{try{const rq=indexedDB.open('altitude-drive-music',1);rq.onupgradeneeded=()=>rq.result.createObjectStore('f');rq.onerror=()=>rej(rq.error);
       rq.onsuccess=()=>{try{const tx=rq.result.transaction('f',mode),r=fn(tx.objectStore('f'));tx.oncomplete=()=>res(r?r.result:null);tx.onerror=()=>rej(tx.error);}catch(e){rej(e);}};}catch(e){rej(e);}});
   const stop=()=>{if(src){try{src.stop();}catch(e){}src.disconnect();src=null;}if(gain){gain.disconnect();gain=null;}};
   const L={
-    name:()=>name,error:()=>err,has:()=>!!enc,playing:()=>!!src,sc:()=>({tried:SC.tried,ready:SC.ready,playing:SC.playing,vol:SC.vol,i:SC.i,song:scName(),pos:Math.round(SC.pos/1000),n:SONGS.length}),next:()=>scGo(1),
+    name:()=>name,error:()=>err,has:()=>!!enc,playing:()=>!!src,sc:()=>({tried:SC.tried,ready:SC.ready,playing:SC.playing,user:SC.user,vol:SC.vol,i:SC.i,song:scName(),pos:Math.round(SC.pos/1000),n:SONGS.length}),next:()=>scGo(1,true),toggle:()=>scToggle(),
     /* 2026-12-07, the player: "balance music so that ... sound effects in lobby are loud enough": the music was far too loud against the menu sounds (SoundCloud's
        player at 47 of 100). The level is now a slider, save.musicVol 0 to 100 (default 30), on a curve so the bottom half is the useful half: 30 is about a sixth of
        what "Medium" used to be. vol() = 0 to 1 as set, level() = the gain for a file of the player's own, scVol() = what SoundCloud's player is told (0 to 60). */
@@ -7034,7 +7059,7 @@ function bindsPaint(){const K=a=>'<kbd>'+actName(a)+'</kbd>',h=$('help');
 /* the settings sheet is waiting for a key for bindWait: this is that key (lower case). Escape leaves it as it was */
 function bindKey(k){const a=bindWait;if(!a)return;if(k==='escape'){bindWait=null;bindsPaint();return;}if(BIND_NO.includes(k)){blip(140,.15,'sawtooth',.08);return;}bindWait=null;bindSet(a,k);blip(660,.08,'triangle',.08);bindsPaint();}
 const optsOpen=()=>{const e=$('opts');return !!e&&!e.hidden;};
-function optsPaint(){if($('lobbyNote')){$('lobbyNote').textContent=LOBBY.error()||(LOBBY.has()?'Playing: '+LOBBY.name()+' (your own file). It plays on through races until you turn it down to 0.':LOBBY.sc().ready?'Playing: '+LOBBY.sc().song+', one of '+LOBBY.sc().n+' songs streamed from SoundCloud in turn, through menus, races and pauses. To stop it, drag this to 0. Or use a song file of your own.':'Songs play from SoundCloud where the page is allowed to load them. Or use a song file of your own.');$('lobbyPick').textContent=LOBBY.has()?'Choose another':'Choose a song';$('lobbyDrop').hidden=!LOBBY.has();}
+function optsPaint(){if($('lobbyNote')){$('lobbyNote').textContent=LOBBY.error()||(LOBBY.has()?'Playing: '+LOBBY.name()+' (your own file). It plays on through races until you turn it down to 0.':LOBBY.sc().ready?'Playing: '+LOBBY.sc().song+', one of '+LOBBY.sc().n+' songs streamed from SoundCloud in turn, through menus, races and pauses. Pause or skip on the bar at the top of the menus; this slider sets how loud. Or use a song file of your own.':'Songs play from SoundCloud where the page is allowed to load them. Or use a song file of your own.');$('lobbyPick').textContent=LOBBY.has()?'Choose another':'Choose a song';$('lobbyDrop').hidden=!LOBBY.has();}
   {const mv=Math.round(LOBBY.vol()*100),sv=Math.round(sfxK()*100);if($('musicVol')){if(+$('musicVol').value!==mv)$('musicVol').value=mv;$('musicVolN').textContent=mv?mv+'%':'Off';}if($('sfxVol')){if(+$('sfxVol').value!==sv)$('sfxVol').value=sv;$('sfxVolN').textContent=sv+'%';}}
   if($('optPad'))$('optPad').textContent=PAD.id?'Connected'+(PAD.ps?' (PlayStation layout)':'')+'. '+padSay()+'. In the menus: D-pad to move, '+padBtnName(0)+' to choose, '+padBtnName(1)+' to go back.':PAD.blocked?'This page is not allowed to read controllers here. Open the game at its own address instead.':'Plug in an Xbox or PlayStation controller (USB or Bluetooth) and press any button on it.';
   const cur={unit:isMph()?'mph':'kmh',ghost:ghostMode(),cam:String(camMode),sound:muted?'off':'on',gfx:save.gfx&&GFX[save.gfx]?save.gfx:gfxTier()};
@@ -8223,7 +8248,8 @@ get DMG(){return DMG;},
       try{ac=off;eng=audioBuild();const sp=tuned(CARS[o.car||0]);setEngine(sp);if(o.tier!=null){E.kit=o.tier<0?NO_INTAKE:INTAKES[o.tier];eng.bpI.Q.value=E.kit.q;}Object.assign(E,{rpm:E.prof.idle||0,gear:0,thr:0,spool:0,bst:0,wasThr:0,shift:0,pops:0,wasBst:false});
         const vt=V_ROAD*1.22;let v=0;for(let i=0;i<dur*60;i++){const t=i/60;SNDT=t;let thr=0,a=0,bst=false;
           if(t<1){}else if(t<1.8)thr=1;else if(t<2.2)thr=0;else if(t<7.2){thr=1;v=Math.min(74,v+17/60);}else if(t<7.8){thr=0;v=Math.max(0,v-6/60);}else if(t<8.6){thr=1;v=Math.min(74,v+17/60);}else{thr=1;a=Math.min(1,(t-8.6)*2);v=Math.min(300,v+150/60);bst=t>9.6;}
-          engUpdate(t,1/60,{v,a,on:true,thr,bst,vtop:vt,skid:t>6&&t<6.5?.6:0,beta:.3});if(i===180)sfxRing(3);if(i===270)sfxHit(.8);if(i===330)sfxPad();if(i===400)sfxNear();if(i===60)sfxCount(true);if(i%30===0)log.push(Math.round(E.rpm)+'/'+(E.gear+1));}
+          if(o.skid!=null){v=o.v||45;a=0;bst=false;thr=o.thr||0;}      /* skid test: a steady 45 m/s, the slide on from second 2 to second 4: compare rms[1] with rms[3] */
+          engUpdate(t,1/60,{v,a,on:true,thr,bst,vtop:vt,skid:o.skid!=null?(t>2&&t<4?o.skid:0):(t>6&&t<6.5?.6:0),beta:.3});if(o.skid==null){if(i===180)sfxRing(3);if(i===270)sfxHit(.8);if(i===330)sfxPad();if(i===400)sfxNear();if(i===60)sfxCount(true);}if(i%30===0)log.push(Math.round(E.rpm)+'/'+(E.gear+1));}
         SNDT=null;const buf=await off.startRendering(),d=buf.getChannelData(0);let peak=0,bad=0;const rms=[],zc=[];
         for(let s=0;s<dur;s++){let q=0,z=0;for(let i=s*sr;i<(s+1)*sr;i++){const x=d[i];if(!(x===x)||Math.abs(x)>4){bad++;continue;}peak=Math.max(peak,Math.abs(x));q+=x*x;if(i&&(x>0)!==(d[i-1]>0))z++;}rms.push(+Math.sqrt(q/sr).toFixed(3));zc.push(z);}
         /* tone balance at full throttle (second 6): energy in four bands, in dB under the loudest. A plain 16384-point spectrum. */
