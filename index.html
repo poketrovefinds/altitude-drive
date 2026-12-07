@@ -26,10 +26,10 @@
    width: Medium for ordinary text, Bold for bold (so bold IS bolder now: under Avenir one face stood for every weight), with their slanted cuts. Like the display face it
    is licensed and read from the device by name. Where it is missing Oxanium stands in (Google Fonts: square-shouldered like Eurostile, 500 / 700 / 800), and the same
    Oxanium stands in for the side lettering. Mulish, Jost and Avenir are no longer used anywhere. */
-@font-face{font-family:"AD Text";src:local("Eurostile Medium"),local("Eurostile-Medium"),local("EurostileMedium"),local("Eurostile Regular"),local("Eurostile-Regular");font-weight:1 599;font-style:normal}
-@font-face{font-family:"AD Text";src:local("Eurostile Bold"),local("Eurostile-Bold"),local("EurostileBold"),local("Eurostile Heavy"),local("Eurostile-Heavy");font-weight:600 1000;font-style:normal}
-@font-face{font-family:"AD Text";src:local("Eurostile Medium Italic"),local("Eurostile-MediumItalic"),local("Eurostile Regular Oblique"),local("Eurostile-Oblique");font-weight:1 599;font-style:italic}
-@font-face{font-family:"AD Text";src:local("Eurostile Bold Oblique"),local("Eurostile-BoldOblique"),local("Eurostile Heavy Italic"),local("Eurostile-HeavyItalic");font-weight:600 1000;font-style:italic}
+@font-face{font-family:"AD Text";src:local("Eurostile Medium"),local("Eurostile-Med"),local("Eurostile-Medium"),local("Eurostile"),local("Eurostile-Reg");font-weight:1 599;font-style:normal}
+@font-face{font-family:"AD Text";src:local("Eurostile Bold"),local("Eurostile-Bol"),local("Eurostile-Bold"),local("Eurostile Heavy"),local("Eurostile-Hea");font-weight:600 1000;font-style:normal}
+@font-face{font-family:"AD Text";src:local("Eurostile Medium Italic"),local("Eurostile-MedIta"),local("Eurostile Regular Oblique"),local("Eurostile-RegObl");font-weight:1 599;font-style:italic}
+@font-face{font-family:"AD Text";src:local("Eurostile Bold Oblique"),local("Eurostile-BolObl"),local("Eurostile Heavy Italic"),local("Eurostile-HeaIta");font-weight:600 1000;font-style:italic}
 /* Layout: one full-screen 3D stage; every piece of interface is a thin glass pane floating over it, hugging the edges. */
 :root{
   color-scheme:dark;
@@ -637,8 +637,8 @@ html.goload #loading{opacity:1;visibility:visible;pointer-events:auto;transition
    Fonts that morning (families "Eurostile" and "Neokuro VF"); they are licensed, so they are picked up from the device by name, like the display face, and cannot be
    put in the page. "AD Side" = Eurostile Black (the ordinary width, not Extended); it has no Japanese, so Japanese falls through to "AD JP" = Neokuro (which every other Japanese word in the interface now uses too: --display, --body, the tab characters). Without
    them: Oxanium for the Latin, Dela Gothic One / Hiragino for the Japanese. */
-@font-face{font-family:"AD Side";src:local("Eurostile Black"),local("Eurostile-Black"),local("EurostileBlack"),local("Eurostile Heavy"),local("Eurostile-Heavy"),local("Eurostile Bold"),local("Eurostile-Bold");font-weight:1 1000}
-@font-face{font-family:"AD JP";src:local("Neokuro VF"),local("Neokuro VF Regular"),local("NeokuroVF-Regular"),local("NeokuroVF"),local("Neokuro Variable"),local("Neokuro");font-weight:100 900}
+@font-face{font-family:"AD Side";src:local("Eurostile Black"),local("Eurostile-Bla"),local("Eurostile Heavy"),local("Eurostile-Hea"),local("Eurostile Bold"),local("Eurostile-Bol");font-weight:1 1000}
+@font-face{font-family:"AD JP";src:local("Neokuro VF Regular"),local("NeokuroVF-Regular"),local("Neokuro VF"),local("NeokuroVF");font-weight:100 900}
 #fxToast{position:absolute;left:2.6%;top:16%;font-family:"AD Side","AD JP","Oxanium","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif;font-weight:900;-webkit-text-stroke:0;letter-spacing:.012em;text-shadow:.03em .05em .1em rgba(12,3,24,.55);font-size:clamp(3.2rem,11vw,15rem);line-height:.82;color:#ff7ad9;text-transform:uppercase;white-space:nowrap;
   transform-origin:0 50%;transform:perspective(6em) rotateY(27deg) rotateZ(10deg);opacity:0;transition:opacity .28s;pointer-events:none}
 #fxToast span{display:block}#fxToast span+span{margin-left:.02em}
@@ -668,6 +668,14 @@ html.goload #titleBg{opacity:0;visibility:hidden;transition:none}      /* under 
    Every Japanese label in the interface now asks for Neokuro first ("AD JP"), and where the device does not have it, for a plain bold Japanese face: the small pink
    ones used to fall to Dela Gothic One, which is so heavy that at that size the characters close up into blocks. */
 .jp,#carJp,#rvJp{font-family:"AD JP","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif!important;-webkit-text-stroke-width:0!important;font-weight:700}
+/* Neokuro turned out to be one very heavy weight (it only varies in width), seen for the first time when the player installed it (2026-12-07 11:24). Complicated
+   characters close up into blocks below about 20 px, so the Japanese labels that were label-sized are larger now, with no glow or tracking squeezed in round them:
+   the pink word beside a screen's heading, the workshop's tab characters and the pink line under a car in the collection. */
+.head .jp{font-size:1.38rem;letter-spacing:.06em;line-height:1;vertical-align:-.16em}
+.tab .jp{font-size:2rem!important;line-height:1.02}
+.carCell .jp{font-size:1.05rem;letter-spacing:.04em!important;line-height:1.15}
+#carJp{font-size:1.15rem;letter-spacing:.06em!important}
+@media (max-width:820px){.tab .jp{font-size:1.5rem!important}}
 </style>
 </head>
 <body>
@@ -895,7 +903,7 @@ html.goload #titleBg{opacity:0;visibility:hidden;transition:none}      /* under 
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 11:20 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 11:27 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -6288,7 +6296,7 @@ function crateIcon(id){const key='crate:'+id;if(thumbCache[key])return thumbCach
   body(30,58,140,92);body(22,30,156,34);
   g.fillStyle=col;for(const x of [48,138]){g.globalAlpha=.9;g.fillRect(x,30,14,120);g.globalAlpha=1;g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x,62,14,4);g.fillStyle=col;}
   g.fillStyle='rgba(255,255,255,.75)';for(const [x,y] of [[36,66],[158,66],[36,140],[158,140],[30,38],[166,38]]){g.beginPath();g.arc(x+3,y+2,2.6,0,6.3);g.fill();}
-  g.fillStyle=col;g.shadowColor=col;g.shadowBlur=14;g.font='700 54px "AD JP","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(cr.jp,W/2,108);g.shadowBlur=0;
+  g.fillStyle=col;g.font='700 66px "AD JP","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif';g.textAlign='center';g.textBaseline='middle';g.shadowColor=col;g.shadowBlur=16;g.globalAlpha=.45;g.fillText(cr.jp,W/2,108);g.globalAlpha=1;g.shadowBlur=0;g.fillStyle='#fff';g.globalAlpha=.94;g.fillText(cr.jp,W/2,108);g.globalAlpha=1;      /* a soft glow in the crate's colour behind, the character itself crisp and near white on top: with the glow ON the character a heavy face was a blob */
   g.fillStyle=col;g.fillRect(34,62.5,132,2.5);
   return thumbCache[key]=c.toDataURL();}
 /** a photograph of car i as it stands in the locker room (its own model, paint and decal), taken once per look. null until its model has arrived */
