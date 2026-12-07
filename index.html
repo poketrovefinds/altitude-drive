@@ -749,7 +749,7 @@ html.standin #speed{-webkit-text-stroke-width:.19em;letter-spacing:.17em;font-si
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 6:57 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 7:38 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
@@ -6604,7 +6604,7 @@ function againMain(){if(tourLive())tourGo();else if(save.tour)toGarage();else st
    never hurt by one touch, and a car that has been bounced off everything is likely to lose something at the next. A fault takes DMG.step off one stat (which
    one depends on what was hit: DMG.pick), up to DMG.levels faults per stat, and lasts until the race ends. The stats are the car's own (player.spec), so a
    fault acts through the same numbers as a fitted part does. Only the player's car is damaged; rivals are not. Autopilot runs (the test tools) are not damaged.
-   SPIN. Hit anything while the car is in a slide and it spins: one turn, or two at speed, with no steering, throttle or boost until it has come round, losing
+   SPIN. Hit the WALL while the car is in a slide and it spins (walls only: the same evening the player asked for no spin from other cars; vans went with them): one turn, or two at speed, with no steering, throttle or boost until it has come round, losing
    speed all the way. The slide's boost pay-out is lost. */
 const DMG={
   odds:{rub:.02,rival:.06,wall:.09,van:.28,freight:.42},
@@ -6713,7 +6713,7 @@ function stepPlayer(dt){
       p.v*=Math.pow(.45,dt);shake=Math.max(shake,.2);}else p.v*=Math.pow(.6,dt);}
   const ps=p.s;p.s+=p.v*Math.cos(p.psi)*dt;p.hitT-=dt;
   // traffic on the road
-  if(a<.5&&p.hitT<=0)for(const t of traffic){if(!t.on||t.exit>.5)continue;const ds=wdiff(t.s,p.s),dx=Math.abs(t.lane-p.x);if(Math.abs(ds)<t.hl&&dx<2.5){const sl=p.drift||(Math.abs(p.beta)>.14?Math.sign(p.beta):0);p.v=Math.min(p.v,t.v*.7);p.x+=(p.x>=t.lane?1:-1)*1.6;p.hitT=.7;shake=.9;flash=.35;sfxHit(.9);p.crash=(p.crash||0)+1;t.nm=1;dmgHit('van');if(sl)spinOut(sl);break;}
+  if(a<.5&&p.hitT<=0)for(const t of traffic){if(!t.on||t.exit>.5)continue;const ds=wdiff(t.s,p.s),dx=Math.abs(t.lane-p.x);if(Math.abs(ds)<t.hl&&dx<2.5){p.v=Math.min(p.v,t.v*.7);p.x+=(p.x>=t.lane?1:-1)*1.6;p.hitT=.7;shake=.9;flash=.35;sfxHit(.9);p.crash=(p.crash||0)+1;t.nm=1;dmgHit('van');break;}
     if(!t.nm&&Math.abs(ds)<t.hl-1.6&&dx<4.4&&p.v-t.v>16&&state==='race'){t.nm=1;p.boost=Math.min(cap,p.boost+.06);p.near=(p.near||0)+1;{const rp=nearCam(t);if(!rp)toast('NEAR MISS','+'+nearPayOf()+' CR · +6% boost',.5);sfxNear(rp);}}      /* with the slow-motion replay the picture says it: no lettering over it */}      // threading past a van a lane's width away pays boost
   // slipstream: tucked in close behind a rival (anywhere) or a van (on the road), the air is thinner: up to 7% more top speed
   {let tow=0;if(state==='race'){for(const r of rivals){const ds=wdiff(r.s,p.s);if(ds>4&&ds<46&&Math.abs(r.x-p.x)<2.8&&Math.abs(r.y-p.y)<4){tow=1;break;}}
@@ -6773,7 +6773,7 @@ function stepRivals(dt){const p=player,pp=p.lap*L+p.s,racing=state==='race';
   for(let i=0;i<rivals.length;i++)for(let j=i+1;j<rivals.length;j++){const A=rivals[i],B=rivals[j],ds=wdiff(B.s,A.s);if(Math.abs(ds)<CAR_LEN&&bump(A,B,ds,dt)===2){A.shove=B.shove=.3;}}
   if(racing)for(const r of rivals){const ds=wdiff(r.s,p.s);if(Math.abs(ds)>=CAR_LEN)continue;const v0=p.v,kind=bump(p,r,ds,dt);if(!kind)continue;
       if(kind===2){r.shove=.35;p.psi-=(r.x>=p.x?1:-1)*.5*dt;}
-      if(r.bumpT<=0){r.bumpT=.6;const hard=kind===1?clamp(Math.abs(v0-p.v)/20,.15,1):.25;shake=Math.max(shake,.25+hard*.6);sfxHit(kind===1?.25+hard*.5:.2);p.bumps=(p.bumps||0)+1;{const sl=p.drift||(Math.abs(p.beta)>.14?Math.sign(p.beta):0);dmgHit(kind===1&&hard>.3?'rival':'rub');if(sl)spinOut(sl);else if(p.drift&&kind===1){p.drift=0;p.chain=0;}}}}}
+      if(r.bumpT<=0){r.bumpT=.6;const hard=kind===1?clamp(Math.abs(v0-p.v)/20,.15,1):.25;shake=Math.max(shake,.25+hard*.6);sfxHit(kind===1?.25+hard*.5:.2);p.bumps=(p.bumps||0)+1;dmgHit(kind===1&&hard>.3?'rival':'rub');if(p.drift&&kind===1){p.drift=0;p.chain=0;}}      /* no spin from another car (2026-12-06, the player: "make the spin out only happen against walls, not against other players") */}}
 /* ---- traffic manager. TR.cur / TR.fcur = how far ahead of the player the next road formation / sky freighter goes down. They shrink as the player
    advances; whenever one comes inside the horizon the next formation is placed there, if that stretch of road (or sky lane) has room for it, and the
    cursor moves on by a gap. So a vehicle first shows small and far ahead.
