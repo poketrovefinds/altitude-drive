@@ -116,7 +116,7 @@ button.link{background:none;border:0;padding:.2em 0;transform:none;color:var(--s
 #tourSheet{z-index:41;background:rgba(11,6,22,.6);pointer-events:auto}#tourSheet>div{max-width:36rem}#tourBody p{margin:0 0 .8rem;line-height:1.5}#tourBody p.fine{font-size:.82rem;color:var(--soft);margin:.8rem 0 0}
 .tourLadder{display:grid;grid-template-columns:auto auto 1fr auto;gap:.5rem 1.1rem;align-items:baseline;padding:.8rem 1rem;background:rgba(10,4,20,.45);border:1px solid var(--edge)}
 .tourLadder span:nth-child(4n+1){font-weight:700;letter-spacing:.06em;text-transform:uppercase}.tourLadder span.on{color:var(--aqua)}.tourLadder span.done{color:var(--soft);text-decoration:line-through}.tourLadder span{font-size:.86rem}.tourLadder b{color:var(--peach);text-align:right;white-space:nowrap}
-#tourChip{display:inline-block;margin:.3rem -3rem 0 0;padding:.35rem 3.6rem .35rem 1.5rem;font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--plate);clip-path:polygon(.8rem 0,100% 0,100% 100%,0 100%);color:var(--peach)}#tourChip.ok{color:var(--aqua)}
+#tourChip{display:block;width:max-content;margin:.35rem -3rem 0 auto;padding:.35rem 3.6rem .35rem 1.5rem;font-weight:700;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;background:var(--plate);clip-path:polygon(.8rem 0,100% 0,100% 100%,0 100%);color:var(--peach)}#tourChip.ok{color:var(--aqua)}
 #creditsSheet{z-index:41;background:rgba(11,6,22,.6);pointer-events:auto}#creditsSheet>div{max-width:40rem;max-height:90vh;overflow:auto}
 /* a key on a button: the letter in pink on a dark chip after the word (no dot between them) */
 button kbd{display:inline-block;margin-left:.55em;padding:.12em .5em;border:0;background:rgba(8,3,16,.78);color:var(--pink);font-style:normal;font-weight:700;letter-spacing:.04em;vertical-align:.04em}
@@ -518,7 +518,8 @@ button.cell.locked:hover .pic{filter:none}
 html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-size:calc(var(--dial)*.195)}html.standin #speed.d4{font-size:calc(var(--dial)*.15)}
 #speedUnit{position:absolute;right:13%;bottom:10.5%;font-size:calc(var(--dial)*.046);letter-spacing:.2em;color:var(--ink);font-weight:700}
 /* the ghost's line under the clock: which ghost it is (best lap or best race), its time, and how far ahead of or behind it you are right now */
-#ghostChip{display:inline-flex;align-items:center;gap:.6rem;margin:.5rem -3rem 0 0;padding:.5rem 3.6rem .5rem 1.5rem;background:var(--plate);clip-path:polygon(.8rem 0,100% 0,100% 100%,0 100%);font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#bfe6f5;white-space:nowrap}
+#ghostChip{display:flex;width:max-content;align-items:center;gap:.6rem;margin:.5rem -3rem 0 auto;      /* a line of its own: beside the cup plate the two overlapped (the player: "I dont like the overlap") */
+  padding:.5rem 3.6rem .5rem 1.5rem;background:var(--plate);clip-path:polygon(.8rem 0,100% 0,100% 100%,0 100%);font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#bfe6f5;white-space:nowrap}
 #ghostChip b{font-size:1rem;letter-spacing:.02em;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right;color:var(--ink)}#ghostChip b.ahead{color:var(--aqua)}#ghostChip b.behind{color:#ff8fbf}#ghostChip b:empty{display:none}
 /* settings */
 #opts{z-index:41;background:rgba(11,6,22,.6);pointer-events:auto}
@@ -801,7 +802,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 11:33 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 6, 2026, 11:36 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Avenir","Avenir Next","Mulish","Segoe UI","Hiragino Sans",sans-serif';
