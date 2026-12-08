@@ -1025,7 +1025,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 10:59 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 11:36 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -3294,7 +3294,7 @@ let skyCars,skyData=[];
   for(let lane=0;lane<12;lane++){const ang=lane*.52+.3,off=(lane-6)*420,c=Math.cos(ang),sn=Math.sin(ang);let h=140+(lane*53)%330;
     for(let i=0;i<N;i+=3){const u=c*T.px[i]+sn*T.pz[i],w=-sn*T.px[i]+c*T.pz[i];if(Math.abs(u)<4200&&Math.abs(w-off)<520)h=Math.max(h,T.py[i]+AIR_HY+150+(lane*37)%70);}laneH.push(h);}
   for(let i=0;i<n;i++){const lane=i%12,ang=lane*.52+.3;skyData.push({ang,off:(lane-6)*420,h:laneH[lane]+((i*7)%5)*3,t:rnd()*8000,v:90+rnd()*60});skyCars.setColorAt(i,i%3?a:b);}
-  skyCars.frustumCulled=false;world.add(skyCars);})();
+  skyCars.frustumCulled=false;skyCars.visible=false;world.add(skyCars);})();      /* switched off 2026-12-08, the player: "get rid of the tiny cars going with me whenever I am flying" (asked which: "the glowing specks overhead"). Nothing draws or moves them now (16-draw.js skips them while hidden); set visible to bring them back */
 
 for(let k=_w8;k<world.children.length;k++)world.children[k].userData.pass=true;
 /* ---------- the old procedural hover car: now the fallback when the real model (src/world/car.js) cannot be loaded ---------- */
@@ -8440,9 +8440,9 @@ function drawWorld(dt,t){
   freighters.forEach(f=>{f.g.visible=f.on;if(!f.on)return;frame(f.s,F);const e=f.exit,k=ss(0,1,f.fade)*(1-ss(3.7,4.6,e));
     f.g.position.copy(F.p).addScaledVector(F.r,f.x+Math.sign(f.x||1)*30*ss(0,4.2,e)).addScaledVector(UP,f.y+f.lift);f.g.scale.setScalar(Math.max(.001,k));
     tgt.copy(f.g.position).add(F.t);tgt.y+=.22*ss(0,1.2,e);f.g.lookAt(tgt);});
-  skyData.forEach((d,i)=>{d.t=(d.t+d.v*dt)%8000;const u=d.t-4000,c=Math.cos(d.ang),s=Math.sin(d.ang);o3.position.set(c*u-s*d.off,d.h,s*u+c*d.off);o3.rotation.set(0,-d.ang+Math.PI/2,0);
+  if(skyCars.visible)skyData.forEach((d,i)=>{d.t=(d.t+d.v*dt)%8000;const u=d.t-4000,c=Math.cos(d.ang),s=Math.sin(d.ang);o3.position.set(c*u-s*d.off,d.h,s*u+c*d.off);o3.rotation.set(0,-d.ang+Math.PI/2,0);
     o3.scale.setScalar(Math.max(.001,ss(0,500,d.t)*ss(8000,7500,d.t)));o3.updateMatrix();skyCars.setMatrixAt(i,o3.matrix);});      /* lanes run high over the route (08-traffic.js): nothing is hidden or shown near the player */
-  skyCars.instanceMatrix.needsUpdate=true;
+  if(skyCars.visible)skyCars.instanceMatrix.needsUpdate=true;
   p.g.userData.fans.forEach(f=>f.rotation.y+=dt*(20+p.v*.3));p.g.userData.shadow.material.opacity=.85*(1-ss(.05,.4,a));
   frame(p.s,F);
   shadowLight.target.position.copy(p.g.position);shadowLight.position.copy(p.g.position).add(tmpV.set(SUN.x*70,130,SUN.z*70));
