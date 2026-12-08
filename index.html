@@ -1030,7 +1030,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 3:49 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 4:06 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -6350,13 +6350,12 @@ const PSTAT={top:{name:'Air speed',jp:'速',part:'Turbine'},acc:{name:'Thrust',j
   /* diff and regen: added 2026-12-08. I had offered them as "two more parts you could add"; the player: "can you also add the new parts please".
      diff, the Differential: sliding fills the boost bar that much faster and a finished drift pays that much more (15-sim.js). +9% Street to +54% Altitude.
      regen, the Recharger: the boost bar fills by itself while you are not boosting, in steps of a tenth (15-sim.js), at (stat - 1) x .06 of a standard bar a second: +6% Street is a full bar in
-     about four and a half minutes, +36% Altitude one in 46 seconds. No car has any without the part. Rivals are dealt neither (their boost is worked out
-     differently, and an extra draw would change the field the test runs are compared against). */
+     about four and a half minutes, +36% Altitude one in 46 seconds. No car has any without the part. Rivals were dealt neither at first; they are since the same afternoon (14-state.js tuneRivals, 15-sim.js stepRivals). */
   diff:{name:'Drift boost',jp:'滑',part:'Differential',k:3,what:'drifting fills the boost bar faster and a finished drift pays more'},
   regen:{name:'Boost regen',jp:'充',part:'Recharger',k:2,what:'the boost bar refills by itself, a tenth at a time, while you are not boosting'},
   /* armor: added 2026-12-08, the player: "add a part for durability". A roll cage: every knock is that much less likely to break something, and wears the car
-     that much less towards the next fault (14b-damage.js, dmgHit). +9% Street to +54% Altitude. It cannot itself be damaged. Rivals are never damaged, so they are
-     not dealt one (14-state.js). Keep it LAST in this list: the locker room, the workshop and the results list the kinds in this order. */
+     that much less towards the next fault (14b-damage.js, dmgHit). +9% Street to +54% Altitude. It cannot itself be damaged. Rivals are never damaged; for a rival it is speed kept in a knock
+     (15-sim.js stepRivals). Keep it LAST in this list: the locker room, the workshop and the results list the kinds in this order. */
   armor:{name:'Durability',jp:'堅',part:'Roll Cage',k:3,what:'knocks are less likely to break something, and wear the car less'}};      /* road: added 2026-12-03 at the player's request (the turbine only ever raised air speed) */
 const baseStat=(c,st)=>c[st]==null?1:c[st];
 /* A stat bar's full length = the highest that stat can ever be: the best car with the best part of that kind fitted. (It was a fixed number chosen before Mythic and Altitude parts
@@ -7846,8 +7845,12 @@ function startRace(){
    reach. The same race number on the same map always deals the same field. */
 function tuneRivals(){save.races=(save.races|0)+1;const rng=Core.rng('rivals-'+MAP_ID+'-'+save.races);
   /* on a premium map the draw is shifted up by .11 a step: fewer empty slots, more Race and Prototype parts, and on the hardest maps a few Mythic and Altitude ones */
-  rivals.forEach(r=>{const sp={top:1,acc:1,hand:1,nitro:1,tank:1,intake:1,grip:1,mag:1,road:1},parts={};
-    for(const st in PSTAT){if(st==='armor'||st==='diff'||st==='regen')continue;      /* rivals are never damaged: no roll cage for them (and no extra draw, so the rest of the field is dealt as before) */const q=rng()+RACE_HARD*.11+(tourRace?TOUR_PARTS[tourRace.round]:0),tier=q<.4?-1:q<.7?0:q<.88?1:q<.97?2:q<1.12?3:q<1.26?4:5;if(tier<0)continue;const it=ITEM(st+tier);if(!it)continue;parts[st]=it;sp[st]=1+it.bonus*(st==='top'||st==='acc'||st==='road'?.6:1);}
+  /* 2026-12-08, the player: "other cars dont have access to these upgrades ... like rivals, they are missing some parts". The three newest kinds (Differential,
+     Recharger, Roll Cage) are dealt to rivals too, by the same odds, from a dice of their own (rng2) so the nine older kinds fall exactly as they did before.
+     What each does for a rival is in stepRivals (15-sim.js). */
+  const rng2=Core.rng('rivals-new-'+MAP_ID+'-'+save.races),NEWER={armor:1,diff:1,regen:1};
+  rivals.forEach(r=>{const sp={top:1,acc:1,hand:1,nitro:1,tank:1,intake:1,grip:1,mag:1,road:1,diff:1,regen:1,armor:1},parts={};
+    for(const st in PSTAT){const q=(NEWER[st]?rng2:rng)()+RACE_HARD*.11+(tourRace?TOUR_PARTS[tourRace.round]:0),tier=q<.4?-1:q<.7?0:q<.88?1:q<.97?2:q<1.12?3:q<1.26?4:5;if(tier<0)continue;const it=ITEM(st+tier);if(!it)continue;parts[st]=it;sp[st]=1+it.bonus*(st==='top'||st==='acc'||st==='road'?.6:1);}
     Object.assign(r,{spec:sp,parts,boost:.3,boosting:false,useAt:(.45+rng()*.45)*sp.tank,sp:0,bumpT:0,shove:0});});
   dressRivals(rng);}
 /* a ring is worth 4 CR times the track's multiplier, but never more than x5: on the x8 and x12 maps the money is in where you finish, not in rings
@@ -8447,6 +8450,9 @@ function stepRivals(dt){const p=player,pp=p.lap*L+p.s,racing=state==='race';
     /* boost: spent where it pays (open road or sky, not into a bend), started once the bar is past this rival's own mark */
     const open=a>.5||vc>V_ROAD*1.15;if(!r.boosting&&r.boost>r.useAt&&open&&racing)r.boosting=true;
     if(r.boosting){r.boost=Math.max(0,r.boost-dt*.22/sp.nitro);if(r.boost<=0||!open)r.boosting=false;}
+    else{/* a rival's Recharger fills its bar while it is not boosting, and its Differential earns boost through the bends (a rival does not drift: a bend stands in for the slide).
+            Both count RV.gain, like everything else that fills a rival's bar. */
+      let add=0;if(sp.regen>1)add+=(sp.regen-1)*.06;if(sp.diff>1&&a<.25&&Math.abs(F.kap)>.0024)add+=(sp.diff-1)*.1;if(add&&racing)r.boost=Math.min(sp.tank||1,r.boost+add*RV.gain*dt);}
     const vmax=Math.min(lerp(V_ROAD*(sp.road||1),V_AIR*sp.top,Math.pow(a,1.4))*k*(r.boosting?1+(RV.boost-1)*(sp.intake||1):1),vc);      /* rivals slow for the bends like the player has to */
     if(r.v<vmax)r.v=Math.min(vmax,r.v+lerp(24*(1-.72*clamp(r.v/vmax,0,1)),58,ss(.05,.5,a))*sp.acc*(r.boosting?RV.acc:1)*dt);else r.v-=(r.v-vmax)*Math.min(1,dt*(a<.25?2.6:1.6));
     r.shove=Math.max(0,r.shove-dt);r.bumpT=Math.max(0,r.bumpT-dt);
@@ -8454,10 +8460,11 @@ function stepRivals(dt){const p=player,pp=p.lap*L+p.s,racing=state==='race';
     const ty=(ringY(r.s+40)*.8+Math.sin(r.phase*2+raceT*.3)*8)*a*a;
     if(r.shove<=0)r.x+=clamp(tx-r.x,-1,1)*(a<.25&&TURB.length&&turbK(r.s)>0?15:lerp(9,34,a))*dt;      /* a little quicker across the road inside a turbine hall */r.y+=clamp(Math.max(ty,flyFloor(a,F.p.y))-r.y,-1,1)*18*dt;
     const hw=lerp(ROAD_HW-1.6,AIR_HW,a);r.x=clamp(r.x,-hw,hw);r.s+=r.v*dt;
-    if(TURB.length){const q=turbCross(r,s0);if(q&&q.m<0){r.v*=.5;TURB.rivalHits=(TURB.rivalHits||0)+1;}}
+    const prot=clamp((sp.armor||1)-1,0,.6);      /* a rival's Roll Cage: rivals are never damaged, so for them it is speed kept in a knock (a blade, the back of a van) */
+    if(TURB.length){const q=turbCross(r,s0);if(q&&q.m<0){r.v*=1-.5*(1-prot);TURB.rivalHits=(TURB.rivalHits||0)+1;}}
     // pads on the road and rings in the sky fill the bar (they are not used up)
     if(a<.3){for(const b of pads){const d0=wdiff(b.s,s0),d1=wdiff(b.s,r.s);if(d0>=0&&d1<0&&Math.abs(b.x-r.x)<(PAD_HW+1.1)*sp.mag){r.boost=Math.min(sp.tank||1,r.boost+.4*RV.gain);break;}}
-      for(const t of traffic){if(!t.on||t.exit>.5)continue;const ds=wdiff(t.s,r.s);if(Math.abs(ds)<t.hl&&Math.abs(t.lane-r.x)<CAR_WID){if(ds>0)r.v=Math.min(r.v,t.v*.85);r.x+=(r.x>=t.lane?1:-1)*8*dt;r.shove=.25;break;}}}      // a van is as solid for a rival as for the player
+      for(const t of traffic){if(!t.on||t.exit>.5)continue;const ds=wdiff(t.s,r.s);if(Math.abs(ds)<t.hl&&Math.abs(t.lane-r.x)<CAR_WID){if(ds>0&&r.v>t.v*.85)r.v=t.v*.85+(r.v-t.v*.85)*prot;r.x+=(r.x>=t.lane?1:-1)*8*dt;r.shove=.25;break;}}}      // a van is as solid for a rival as for the player
     else if(a>.9)for(const q of rings){const d0=wdiff(q.s,s0),d1=wdiff(q.s,r.s);if(d0>=0&&d1<0){if(Math.hypot(q.x-r.x,q.y-r.y)<14.5*sp.mag)r.boost=Math.min(sp.tank||1,r.boost+.09*RV.gain);break;}}
     if(r.s>=L){r.s-=L;r.lap++;}}
   // bodies: rival against rival, then the player against each rival
