@@ -159,7 +159,10 @@ button.link{background:none;border:0;padding:.2em 0;transform:none;color:var(--s
 #achPop[hidden]{display:none}#achPop.on{opacity:1;transform:translate(-50%,0)}#achPop b{font-family:var(--display);font-size:1.05rem}#achPop em{font-style:normal;font-weight:700;color:var(--peach)}
 #achSheet{z-index:41;background:rgba(11,6,22,.6);pointer-events:auto}#achSheet>div{max-width:46rem;max-height:92vh;display:flex;flex-direction:column}#achSheet h2 small{font-size:.5em;margin-left:1em;letter-spacing:.1em}
 #achBody{overflow:auto;display:flex;flex-direction:column;gap:.3rem;padding-right:.4rem;margin-bottom:.8rem}
-.achRow{display:grid;grid-template-columns:13rem 1fr 6.5rem 6.5rem;gap:.15rem 1rem;align-items:center;padding:.5rem .8rem;background:rgba(255,255,255,.05)}
+.gearIco{width:2.3rem;height:2.3rem;display:block;flex:none}.gearIco text{font-family:var(--body)}
+.achKey{display:flex;align-items:center;gap:.35rem;padding:.1rem .8rem .5rem;flex-wrap:wrap}.achKey span{font-size:.7rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--soft);margin-right:.5rem}.achKey .gearIco{width:1.5rem;height:1.5rem}.achKey small{font-size:.72rem;color:var(--soft);margin-right:.8rem;white-space:nowrap}
+#achPop .gearIco{width:2rem;height:2rem;align-self:center}#achPopIco{display:flex;align-self:center}
+.achRow{display:grid;grid-template-columns:2.3rem 11.6rem 1fr 6.5rem 6.5rem;gap:.15rem 1rem;align-items:center;padding:.5rem .8rem;background:rgba(255,255,255,.05)}
 .achRow b{font-size:.92rem;letter-spacing:.04em}.achRow b small{display:block;margin-top:.12rem;font-size:.66rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--peach)}.achRow.done b small{color:var(--soft)}.achRow.some{background:rgba(111,243,255,.06)}.achRow span{font-size:.82rem;color:var(--soft)}.achRow em{font-style:normal;font-size:.8rem;text-align:right;font-variant-numeric:tabular-nums}.achRow strong{font-size:.8rem;text-align:right;color:var(--peach);white-space:nowrap}
 .achRow i{grid-column:1 / -1;height:3px;background:rgba(255,255,255,.1);display:block}.achRow i u{display:block;height:100%;background:var(--aqua)}
 .achRow.done{background:rgba(111,243,255,.1)}.achRow.done b{color:var(--aqua)}.achRow.done strong{color:var(--soft)}
@@ -966,7 +969,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
   </div>
 </section>
 <div id="climb" hidden></div>
-<div id="achPop" hidden><span class="label">Achievement</span><b id="achPopName"></b><em id="achPopPay"></em></div>
+<div id="achPop" hidden><span id="achPopIco"></span><span class="label">Award</span><b id="achPopName"></b><em id="achPopPay"></em></div>
 <section id="achSheet" class="layer sheet" hidden>
   <div class="glass">
     <h2 class="plate">Awards <small id="achCount"></small></h2>
@@ -1027,7 +1030,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 1:53 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 2:10 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -6336,6 +6339,13 @@ const PSTAT={top:{name:'Air speed',jp:'速',part:'Turbine'},acc:{name:'Thrust',j
      car (src/world/car.js: setIntake), changes the engine's sound (13-sound.js: INTAKES) and makes boost push harder (15-sim.js: BST) */
   intake:{name:'Boost power',jp:'吸',part:'Intake',k:2.5,what:'boost pushes harder; each kind looks and sounds different',names:['Cold Air Intake','Ram Scoop','Velocity Stacks','Twin Turbo','Supercharger','Jet Intake']},grip:{name:'Road grip',jp:'輪',part:'Tyres',k:2,what:'more grip and harder braking on the road'},mag:{name:'Ring reach',jp:'磁',part:'Magnet',k:5,what:'collects rings and boost pads from further away'},
   road:{name:'Road speed',jp:'駆',part:'Gearbox',k:1.2,what:'higher top speed on the road, where every car otherwise stops at 266 km/h'},
+  /* diff and regen: added 2026-12-08. I had offered them as "two more parts you could add"; the player: "can you also add the new parts please".
+     diff, the Differential: sliding fills the boost bar that much faster and a finished drift pays that much more (15-sim.js). +9% Street to +54% Altitude.
+     regen, the Recharger: the boost bar fills by itself while you are not boosting, (stat - 1) x .06 of a standard bar a second: +6% Street is a full bar in
+     about four and a half minutes, +36% Altitude one in 46 seconds. No car has any without the part. Rivals are dealt neither (their boost is worked out
+     differently, and an extra draw would change the field the test runs are compared against). */
+  diff:{name:'Drift boost',jp:'滑',part:'Differential',k:3,what:'drifting fills the boost bar faster and a finished drift pays more'},
+  regen:{name:'Boost regen',jp:'充',part:'Recharger',k:2,what:'the boost bar slowly refills by itself while you are not boosting'},
   /* armor: added 2026-12-08, the player: "add a part for durability". A roll cage: every knock is that much less likely to break something, and wears the car
      that much less towards the next fault (14b-damage.js, dmgHit). +9% Street to +54% Altitude. It cannot itself be damaged. Rivals are never damaged, so they are
      not dealt one (14-state.js). Keep it LAST in this list: the locker room, the workshop and the results list the kinds in this order. */
@@ -6441,7 +6451,7 @@ const ITEM=id=>ITEMS.find(i=>i.id===id);
 {const seen=new Set();for(const i of ITEMS){if(seen.has(i.id))console.error('duplicate item id: '+i.id);seen.add(i.id);}}      // an id is looked up without its type, so every item needs its own
 const CRATES=[{id:'paint',name:'Colour Crate',jp:'色',col:'#ff4fa3',cost:350,type:'paint',odds:[61,26,9,3,.8,.2],blurb:'One colour: solid paints, pearls and mattes, rarely chrome or a colour-shift.'},
   {id:'decal',name:'Decal Crate',jp:'柄',col:'#6ff3ff',cost:450,type:'decal',odds:[61,26,9,3,.8,.2],blurb:'One decal: stripes and numbers up to full-body legendary wraps.'},
-  {id:'part',name:'Parts Crate',jp:'改',col:'#ffb37a',cost:500,type:'part',odds:[61,26,9,3,.8,.2],blurb:'One upgrade part: turbine, thruster, gyro, gearbox, nitro injector, fuel tank, intake, tyres, magnet or roll cage.'},
+  {id:'part',name:'Parts Crate',jp:'改',col:'#ffb37a',cost:500,type:'part',odds:[61,26,9,3,.8,.2],blurb:'One upgrade part: turbine, thruster, gyro, gearbox, nitro injector, fuel tank, intake, tyres, magnet, roll cage, differential or recharger.'},
   {id:'wheel',name:'Wheel Crate',jp:'輪',col:'#9dff6b',cost:400,type:'wheel',odds:[61,26,9,3,.8,.2],blurb:'One set of wheels: alloys and discs up to glowing and gold rims.'},
   {id:'body',name:'Body Crate',jp:'翼',col:'#b48cff',cost:450,types:['wing','front','side','roof','bump','rear'],odds:[61,26,9,3,.8,.2],blurb:'One bolt-on for the body: a wing, a splitter, side skirts, a front or rear bumper piece, or something for the roof.'},
   {id:'fx',name:'Effects Crate',jp:'光',col:'#ff7a5a',cost:400,types:['glow','flame','smoke'],odds:[61,26,9,3,.8,.2],blurb:'An underglow, an exhaust flame or a tyre smoke, from plain colours up to ones that move.'},
@@ -6690,6 +6700,21 @@ function partIcon(stat,rar){const key='part:'+stat+rar;if(thumbCache[key])return
     g.fillStyle=T;g.beginPath();g.arc(cx,cy+2,[9,10,11,13][rar],0,6.3);g.fill();g.fillStyle=DK.radial(g,cx-3,cy-1,1,10,[[0,'#ffffff'],[.5,T],[1,T]]);g.beginPath();g.arc(cx,cy+2,[6,7,8,9][rar],0,6.3);g.fill();
     g.strokeStyle=T;g.lineWidth=3;sh(cx,cy+4,1.2);g.stroke();
     g.fillStyle='#e9edf5';const rv=[4,6,8,10][rar];for(let q=0;q<rv;q++){const a=-2.6+q*(2.06/(rv/2-1||1))*(q<rv/2?1:0),sd=q<rv/2?-1:1,t=(q%(rv/2))/Math.max(1,rv/2-1);g.beginPath();g.arc(cx+sd*w*.78,cy-h*.52+t*h*.78,2.2,0,6.3);g.fill();}}
+  else if(stat==='diff'){const n=[12,14,16,20][rar],R=[46,49,52,55][rar];      // a differential: the ring gear, and inside it the cross of the spider gears
+    if(rar>2){g.fillStyle=DK.radial(g,cx,cy,24,80,[[0,T+'66'],[1,T+'00']]);g.beginPath();g.arc(cx,cy,80,0,6.3);g.fill();}
+    g.fillStyle=steel(cx-R-8,cx+R+8);g.beginPath();for(let i=0;i<n;i++){const a0=i*6.2832/n,w=6.2832/n;g.lineTo(cx+Math.cos(a0-w*.28)*R,cy+Math.sin(a0-w*.28)*R);g.lineTo(cx+Math.cos(a0-w*.16)*(R+8),cy+Math.sin(a0-w*.16)*(R+8));g.lineTo(cx+Math.cos(a0+w*.16)*(R+8),cy+Math.sin(a0+w*.16)*(R+8));g.lineTo(cx+Math.cos(a0+w*.28)*R,cy+Math.sin(a0+w*.28)*R);}g.closePath();g.fill();
+    g.fillStyle='#0d1017';g.beginPath();g.arc(cx,cy,R-9,0,6.3);g.fill();g.strokeStyle=T;g.lineWidth=2.5;g.beginPath();g.arc(cx,cy,R-9,0,6.3);g.stroke();
+    g.save();g.translate(cx,cy);g.rotate(.785);g.fillStyle=steel(-R,R);for(let q=0;q<4;q++){g.rotate(1.5708);DK.rr(g,-6,-(R-12),12,R-12,3);g.fill();g.beginPath();g.moveTo(-11,-(R-13));g.lineTo(11,-(R-13));g.lineTo(7,-(R-26));g.lineTo(-7,-(R-26));g.closePath();g.fill();}g.restore();      // four pinions on the cross
+    g.fillStyle=DK.radial(g,cx-4,cy-5,1,17,[[0,'#ffffff'],[.4,T],[1,'#20232c']]);g.beginPath();g.arc(cx,cy,[11,12,13,15][rar],0,6.3);g.fill();
+    if(rar>0){g.fillStyle=T;for(let i=0;i<rar*2+2;i++){const a=i*6.2832/(rar*2+2)+.4;g.beginPath();g.arc(cx+Math.cos(a)*(R-3),cy+Math.sin(a)*(R-3),2.2,0,6.3);g.fill();}}}
+  else if(stat==='regen'){const w=[50,54,58,62][rar],h=[78,82,86,90][rar],x=cx-w/2,y=cy-h/2+8,bars=[1,2,3,4][rar];      // a recharger: a power cell with a bolt on it, fuller with each tier
+    if(rar>2){g.fillStyle=DK.radial(g,cx,cy+6,24,80,[[0,T+'66'],[1,T+'00']]);g.beginPath();g.arc(cx,cy+6,80,0,6.3);g.fill();}
+    g.fillStyle=steel(cx-12,cx+12);DK.rr(g,cx-12,y-12,24,14,4);g.fill();g.fillStyle=steel(x,x+w);DK.rr(g,x,y,w,h,10);g.fill();
+    g.fillStyle='#0d1017';DK.rr(g,x+6,y+7,w-12,h-14,6);g.fill();
+    for(let b=0;b<4;b++){g.fillStyle=b<bars?T:'rgba(255,255,255,.08)';DK.rr(g,x+10,y+h-12-(b+1)*((h-26)/4)+3,w-20,(h-26)/4-4,2.5);g.fill();}
+    g.fillStyle='#ffffff';g.strokeStyle='rgba(13,16,23,.9)';g.lineWidth=3;g.lineJoin='round';g.beginPath();g.moveTo(cx+7,y+12);g.lineTo(cx-12,cy+12);g.lineTo(cx-1,cy+12);g.lineTo(cx-7,y+h-10);g.lineTo(cx+13,cy+2);g.lineTo(cx+2,cy+2);g.closePath();g.stroke();g.fill();      // the bolt
+    g.strokeStyle=T;g.lineWidth=3;g.lineCap='round';g.beginPath();g.arc(cx,cy+8,w/2+14,-2.3,-.5);g.stroke();g.beginPath();g.arc(cx,cy+8,w/2+14,.85,2.65);g.stroke();
+    for(const q of [[-.5,1],[2.65,-1]]){const ax=cx+Math.cos(q[0])*(w/2+14),ay=cy+8+Math.sin(q[0])*(w/2+14);g.fillStyle=T;g.beginPath();g.arc(ax,ay,4.5,0,6.3);g.fill();}}
   else{const rings=[[62,20,-.5],[62,20,.62],[40,40,0],[70,70,0]].slice(0,[2,3,3,4][rar]);
     g.lineCap='round';const ring=(rx,ry,rot,front)=>{g.save();g.translate(cx,cy);g.rotate(rot);g.lineWidth=rx===ry?4:8;g.strokeStyle=rx===ry?T:steel(-rx,rx);g.beginPath();g.ellipse(0,0,rx,ry,0,front?0:Math.PI,front?Math.PI:6.2832);g.stroke();
       if(rx!==ry){g.lineWidth=2;g.strokeStyle=T;g.beginPath();g.ellipse(0,0,rx,ry,0,front?.3:Math.PI+.3,front?Math.PI-.3:6.2832-.3);g.stroke();if(front){g.fillStyle='#eef1f7';for(const sd of [-1,1]){g.beginPath();g.arc(sd*rx,0,5.5,0,6.3);g.fill();}}}g.restore();};
@@ -6799,7 +6824,7 @@ function partsView(){const c=CARS[sel],mine=save.owned.includes(c.id),f=save.fit
         <span class="bar"><i style="width:${baseStat(c,st)/statMax(st)*100}%"></i><u style="width:${(t[st]-baseStat(c,st))/statMax(st)*100}%"></u></span><small>${it?it.name:'Empty slot'}</small></div>`;}).join('')+'</div>';
   h+=`<div class="viewHead sub"><b>Your parts</b><span class="label">${total?total+' held · spares sell for '+Math.round(SELL*100)+'% of their value':''}</span>${(w=>w.n?`<button class="sellAll${performance.now()<sellArm?' arm':''}" data-sellall="1">${performance.now()<sellArm?'Press again · sell '+w.n+' for +'+w.cr.toLocaleString()+' CR':'Sell all spares · '+w.n+' · +'+w.cr.toLocaleString()+' CR'}</button>`:'')(spareWorth())}</div>`;
   if(!mine)h+=`<p class="hint">Unlock the ${c.name} in the locker room to fit parts to it.</p>`;
-  if(!parts.length)h+=`<div class="emptyState"><img src="${partIcon('top',0)}" alt=""><img src="${partIcon('acc',1)}" alt=""><img src="${partIcon('hand',2)}" alt=""><p>No parts yet. Turbines, thrusters and gyros raise air speed, thrust and handling; a gearbox raises top speed on the road; a nitro injector makes boost last, a fuel tank holds more of it, tyres grip the road, a magnet pulls in rings, a roll cage makes knocks break things less often.</p><button data-tab="crates">Open a Parts Crate</button></div>`;
+  if(!parts.length)h+=`<div class="emptyState"><img src="${partIcon('top',0)}" alt=""><img src="${partIcon('acc',1)}" alt=""><img src="${partIcon('hand',2)}" alt=""><p>No parts yet. Turbines, thrusters and gyros raise air speed, thrust and handling; a gearbox raises top speed on the road; a nitro injector makes boost last, a fuel tank holds more of it, tyres grip the road, a magnet pulls in rings, a roll cage makes knocks break things less often, a differential pays more boost for drifting, a recharger refills the boost bar by itself.</p><button data-tab="crates">Open a Parts Crate</button></div>`;
   else h+='<div class="partList">'+parts.map((it,n)=>{const sp=spare(it.id),on=f[it.stat]===it.id,R=RARITY[it.rar];
       return `<div class="prow" style="--rc:${R.col};--i:${n}">${pic(it)}<div class="detTxt"><b>${it.name}</b><small><span style="color:${R.col}">${R.name}</span> · ${pct(it.bonus)} ${PSTAT[it.stat].name.toLowerCase()}</small></div><span class="count">×${held(it.id)}<small>${on?'fitted · ':''}${sp} spare</small></span><span class="acts"><button data-fit="${it.id}" ${mine&&!on&&sp>0?'':'disabled'}>${on?'Fitted':f[it.stat]?'Replace':'Fit'}</button><button data-sell="${it.id}" ${sp>0?'':'disabled'}>Sell one +${Math.round(it.value*SELL).toLocaleString()} CR</button>${sp>1?`<button data-sellrow="${it.id}">Sell all ${sp} +${(sp*Math.round(it.value*SELL)).toLocaleString()} CR</button>`:''}</span></div>`;}).join('')+'</div>';
   return h;}
@@ -7797,7 +7822,7 @@ function startRace(){
 function tuneRivals(){save.races=(save.races|0)+1;const rng=Core.rng('rivals-'+MAP_ID+'-'+save.races);
   /* on a premium map the draw is shifted up by .11 a step: fewer empty slots, more Race and Prototype parts, and on the hardest maps a few Mythic and Altitude ones */
   rivals.forEach(r=>{const sp={top:1,acc:1,hand:1,nitro:1,tank:1,intake:1,grip:1,mag:1,road:1},parts={};
-    for(const st in PSTAT){if(st==='armor')continue;      /* rivals are never damaged: no roll cage for them (and no extra draw, so the rest of the field is dealt as before) */const q=rng()+RACE_HARD*.11+(tourRace?TOUR_PARTS[tourRace.round]:0),tier=q<.4?-1:q<.7?0:q<.88?1:q<.97?2:q<1.12?3:q<1.26?4:5;if(tier<0)continue;const it=ITEM(st+tier);if(!it)continue;parts[st]=it;sp[st]=1+it.bonus*(st==='top'||st==='acc'||st==='road'?.6:1);}
+    for(const st in PSTAT){if(st==='armor'||st==='diff'||st==='regen')continue;      /* rivals are never damaged: no roll cage for them (and no extra draw, so the rest of the field is dealt as before) */const q=rng()+RACE_HARD*.11+(tourRace?TOUR_PARTS[tourRace.round]:0),tier=q<.4?-1:q<.7?0:q<.88?1:q<.97?2:q<1.12?3:q<1.26?4:5;if(tier<0)continue;const it=ITEM(st+tier);if(!it)continue;parts[st]=it;sp[st]=1+it.bonus*(st==='top'||st==='acc'||st==='road'?.6:1);}
     Object.assign(r,{spec:sp,parts,boost:.3,boosting:false,useAt:(.45+rng()*.45)*sp.tank,sp:0,bumpT:0,shove:0});});
   dressRivals(rng);}
 /* a ring is worth 4 CR times the track's multiplier, but never more than x5: on the x8 and x12 maps the money is in where you finish, not in rings
@@ -8160,6 +8185,17 @@ const ACH=[
 /* level k of a task (0 = the first): {goal, pay, old}, or null past the end of a ladder that has one */
 function achLevel(a,k){if(k<a.lv.length)return {goal:a.lv[k][0],pay:a.lv[k][1],old:a.lv[k][2]};if(!a.more)return null;const last=a.lv[a.lv.length-1];return {goal:last[0]+(k-a.lv.length+1)*a.more[0],pay:a.more[1]};}
 const achAt=a=>(save.achL&&save.achL[a.id])|0,achTotal=()=>ACH.reduce((n,a)=>n+achAt(a),0);
+/* The gear badge (2026-12-08, the player: "make some kind of icon system for that"): a cog wheel with the number of gears earned in its hub. The cog itself
+   changes with the number, so a row can be read without reading it: an empty outline at 0, then bronze (1-2), silver (3-4), gold (5-6), aqua (7-9) and pink
+   (10 and up), with two more teeth at each step. Drawn as SVG with plain attributes (the page may not use inline style in some places it is shown). */
+const GEAR_TIERS=[[1,'Bronze','#c98a52',8],[3,'Silver','#cfd6e4',10],[5,'Gold','#ffc531',12],[7,'Aqua','#6ff3ff',14],[10,'Pink','#ff4fa3',16]];
+const gearTier=n=>{let t=null;for(const q of GEAR_TIERS)if(n>=q[0])t=q;return t;};
+function gearIcon(n,cls){const t=gearTier(n),teeth=t?t[3]:8,col=t?t[2]:'rgba(255,255,255,.3)',R=11,r=8.6,c=12,f=v=>v.toFixed(2);let d='';
+  for(let i=0;i<teeth;i++){const a=i*2*Math.PI/teeth,w=Math.PI/teeth,pt=(rad,an)=>f(c+Math.cos(an)*rad)+' '+f(c+Math.sin(an)*rad);
+    d+=(i?'L':'M')+pt(r,a-w*.5)+'L'+pt(R,a-w*.3)+'L'+pt(R,a+w*.3)+'L'+pt(r,a+w*.5);}
+  d+='Z';
+  return '<svg class="gearIco'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'" fill="'+(t?col:'none')+'" stroke="'+col+'" stroke-width="'+(t?.6:1.2)+'" stroke-linejoin="round"/><circle cx="12" cy="12" r="5.6" fill="#120a1e" stroke="'+col+'" stroke-width=".9"/>'
+    +(n>0?'<text x="12" y="12.2" text-anchor="middle" dominant-baseline="central" font-size="'+(n>9?6.2:7.6)+'" font-weight="700" fill="'+col+'">'+n+'</text>':'')+'</svg>';}
 let achT=0;const achQ=[];
 function achTick(dt){achT+=dt;if(achT<1.5)return;achT=0;if(typeof auto!=='undefined'&&auto&&!DBG.achTest)return;      /* nothing is earned by the test autopilot */
   let got=false;for(const a of ACH){let v=0;try{v=a.v();}catch(e){}
@@ -8170,7 +8206,7 @@ function achTick(dt){achT+=dt;if(achT<1.5)return;achT=0;if(typeof auto!=='undefi
   if(achQ.length&&!achPop.on)achPop();}
 function achPop(){const e=$('achPop');if(!achQ.length||!e)return;let a=achQ.shift();
   if(achQ.length>3){let pay=a.pay,n=1;while(achQ.length){pay+=achQ.shift().pay;n++;}a={name:n+' award gears',lvl:0,pay};}      /* a save from before levels can earn a dozen at once: one plate for the lot */
-  achPop.on=true;$('achPopName').textContent=a.name+(a.lvl?' · Gear '+a.lvl:'');$('achPopPay').textContent='+'+a.pay.toLocaleString()+' CR';e.hidden=false;e.classList.add('on');
+  achPop.on=true;if($('achPopIco'))$('achPopIco').innerHTML=a.lvl?gearIcon(a.lvl):gearIcon(achTotal()>9?10:5);$('achPopName').textContent=a.name+(a.lvl?' · Gear '+a.lvl:'');$('achPopPay').textContent='+'+a.pay.toLocaleString()+' CR';e.hidden=false;e.classList.add('on');
   blip(784,.14,'triangle',.09);setTimeout(()=>blip(1175,.3,'triangle',.09),140);setTimeout(()=>{e.classList.remove('on');setTimeout(()=>{e.hidden=true;achPop.on=false;},350);},3200);}
 /* the flag has fallen: add this race to the running totals */
 function achRace(place,TR,crashes){if(typeof auto!=='undefined'&&auto&&!DBG.achTest)return;const S=achSt(),p=player;S.races=(S.races|0)+1;if(place===1)S.wins=(S.wins|0)+1;if(place<=3)S.pods=(S.pods|0)+1;if(crashes===0)S.clean=(S.clean|0)+1;
@@ -8181,10 +8217,10 @@ function achCrates(drops){const S=achSt();S.crates=(S.crates|0)+drops.length;for
 function achDrive(dt){const p=player,S=achSt();if(typeof auto!=='undefined'&&auto&&!DBG.achTest)return;if(p.v>(S.maxV|0))S.maxV=Math.floor(p.v);if((p.chain|0)+1>(S.chain|0)&&p.drift)S.chain=(p.chain|0)+1;
   if(p.onWall)S.wallT=(S.wallT||0)+dt;if(!p.fanHit&&(p.fansOk|0)>(S.fans|0))S.fans=p.fansOk|0;if(FREE)S.freeM=(S.freeM||0)+p.v*dt;}
 function achPaint(){const B=$('achBody');if(!B)return;$('achCount').textContent=achTotal()+' gear'+(achTotal()===1?'':'s')+' earned';
-  B.innerHTML=ACH.map(a=>{const k=achAt(a),L=achLevel(a,k);let v=0;try{v=a.v();}catch(e){}
-    if(!L)return `<div class="achRow done"><b>${a.name}<small>All ${k} gears</small></b><span>${a.d(a.lv[a.lv.length-1][0])}</span><em>Done</em><strong>paid</strong><i><u style="width:100%"></u></i></div>`;
+  B.innerHTML='<div class="achKey"><span>Gears</span>'+GEAR_TIERS.map((q,i)=>gearIcon(q[0])+'<small>'+q[1]+' '+q[0]+(i<GEAR_TIERS.length-1?(GEAR_TIERS[i+1][0]-1>q[0]?'–'+(GEAR_TIERS[i+1][0]-1):''):'+')+'</small>').join('')+'</div>'+ACH.map(a=>{const k=achAt(a),L=achLevel(a,k);let v=0;try{v=a.v();}catch(e){}
+    if(!L)return `<div class="achRow done">${gearIcon(k)}<b>${a.name}<small>All ${k} gears</small></b><span>${a.d(a.lv[a.lv.length-1][0])}</span><em>Done</em><strong>paid</strong><i><u style="width:100%"></u></i></div>`;
     const g0=k?achLevel(a,k-1).goal:0,f=clamp((v-g0)/Math.max(1,L.goal-g0),0,1);
-    return `<div class="achRow${k?' some':''}"><b>${a.name}<small>Gear ${k+1}${a.more?'':' of '+a.lv.length}</small></b><span>${a.d(L.goal)}</span><em>${Math.min(v,L.goal).toLocaleString()} / ${L.goal.toLocaleString()}</em><strong>+${L.pay.toLocaleString()} CR</strong><i><u style="width:${Math.round(100*f)}%"></u></i></div>`;}).join('');}
+    return `<div class="achRow${k?' some':''}">${gearIcon(k)}<b>${a.name}<small>Next: gear ${k+1}${a.more?'':' of '+a.lv.length}</small></b><span>${a.d(L.goal)}</span><em>${Math.min(v,L.goal).toLocaleString()} / ${L.goal.toLocaleString()}</em><strong>+${L.pay.toLocaleString()} CR</strong><i><u style="width:${Math.round(100*f)}%"></u></i></div>`;}).join('');}
 function achShow(){if(state!=='garage')return;achPaint();$('achSheet').hidden=false;}
 function achClose(){$('achSheet').hidden=true;}
 
@@ -8272,6 +8308,7 @@ function stepPlayer(dt){
     else if(q&&q.show>0)q.show-=dt;}
   const boosting=B&&p.boost>0&&state==='race';p.bst=boosting;p.gas=W?1:S?-1:0;      /* for the engine sound: throttle and boost as the car has them, autopilot included */
   if(boosting)p.boost=Math.max(0,p.boost-dt*.22/(sp.nitro||1));
+  else if(sp.regen>1&&state==='race'&&p.boost<cap)p.boost=Math.min(cap,p.boost+dt*(sp.regen-1)*.06);      /* the Recharger (11b-cosmetics.js, PSTAT.regen): the bar fills by itself while it is not being used */
   p.kick=Math.max(0,p.kick-dt);p.slide=Math.max(0,p.slide-dt);const surge=boosting||p.kick>0;
   const vmax=lerp(V_ROAD*(sp.road||1),V_AIR*sp.top,Math.pow(a,1.4))*(surge?BST:1)*(1+.07*(p.draft||0));      // sp.road: the gearbox part (road top speed)
   const thr=lerp(W?1:0,1,ss(.15,.6,a));
@@ -8292,9 +8329,9 @@ function stepPlayer(dt){
     p.hold=Math.max(0,(p.hold||0)-dt);
     let want=st*lim*(S&&st?1.16:1),bt=0;      // trail braking: on the brakes the nose turns in harder
     if(p.drift){const counter=Math.max(0,-st*p.drift),held=H||p.hold>0,ab=Math.abs(p.beta);
-      p.driftT+=dt;p.boost=Math.min(cap,p.boost+dt*(.03+.16*ab*clamp(p.v/60,0,1.2)));p.v=Math.max(0,p.v-(3+18*Math.pow(ab,1.5)+(W?0:5))*dt);p.slide=.15;
+      p.driftT+=dt;p.boost=Math.min(cap,p.boost+dt*(.03+.16*ab*clamp(p.v/60,0,1.2))*(sp.diff||1));      /* sp.diff: the Differential (PSTAT.diff) */p.v=Math.max(0,p.v-(3+18*Math.pow(ab,1.5)+(W?0:5))*dt);p.slide=.15;
       if(held&&counter>0&&p.beta*p.drift<.07&&p.driftT>.35&&kap*p.drift<.003){p.drift=-p.drift;p.chain=(p.chain||0)+1;p.driftT+=.3;toast('CHAIN ×'+(p.chain+1),'ドリフト',.6);blip(660+p.chain*90,.12,'triangle',.08);}      // through the middle: the slide swaps sides (never in the middle of a bend that still turns the first way)
-      else if((!held&&ab<.07)||p.v<14){if(p.driftT>.7){const add=Math.min(.45,(.06+p.driftT*.08)*(1+.25*(p.chain||0)));p.boost=Math.min(cap,p.boost+add);toast('+'+Math.round(add*100)+'% BOOST','ドリフト',.7);blip(520,.2,'triangle',.1);}p.drift=0;p.chain=0;}}      /* a finished slide pays into the boost bar (no automatic surge: the player chooses when to spend it) */
+      else if((!held&&ab<.07)||p.v<14){if(p.driftT>.7){const add=Math.min(.45,(.06+p.driftT*.08)*(1+.25*(p.chain||0)))*(sp.diff||1);p.boost=Math.min(cap,p.boost+add);toast('+'+Math.round(add*100)+'% BOOST','ドリフト',.7);blip(520,.2,'triangle',.1);}p.drift=0;p.chain=0;}}      /* a finished slide pays into the boost bar (no automatic surge: the player chooses when to spend it) */
     if(p.drift){const into=Math.max(0,st*p.drift),counter=Math.max(0,-st*p.drift),held=H||p.hold>0;
       bt=held?p.drift*(.34+.3*into-.32*counter)*(W?1:.6):0;
       /* sliding, the car follows the bend by itself and the steering places it across the road: into the slide = towards the inside, against it = out wide.
