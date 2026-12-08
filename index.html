@@ -1026,7 +1026,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 7, 2026, 10:45 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 12:15 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -7563,7 +7563,7 @@ function bindSet(act,k){if(!BIND_DEF[act]||!k||BIND_NO.includes(k))return false;
 function bindsReset(){delete save.binds;store();bindsLoad();}
 /* everything on screen that names a key */
 function bindsPaint(){const K=a=>'<kbd>'+actName(a)+'</kbd>',h=$('help');
-  if(h)h.innerHTML=K('gas')+K('brake')+' gas, brake &nbsp; '+K('left')+K('right')+' steer &nbsp; '+K('drift')+K('left')+K('right')+' drift, then '+K('left')+' or '+K('right')+' &nbsp; '+K('boost')+' boost &nbsp; '+K('pad')+' pad timing &nbsp; '+K('cam')+' camera &nbsp; '+K('ghost')+' ghost &nbsp; <kbd>B</kbd><kbd>N</kbd> music, next song &nbsp; <kbd>'+(PAD.active?padBtnName(9):'Esc')+'</kbd> pause';
+  if(h)h.innerHTML=K('gas')+K('brake')+' gas, brake &nbsp; '+K('left')+K('right')+' steer &nbsp; '+K('drift')+' drift &nbsp; '+K('boost')+' boost &nbsp; '+K('pad')+' pad timing &nbsp; '+K('cam')+' camera &nbsp; '+K('ghost')+' ghost &nbsp; <kbd>B</kbd><kbd>N</kbd> music, next song &nbsp; <kbd>'+(PAD.active?padBtnName(9):'Esc')+'</kbd> pause';
   const pk=$('padKey');if(pk){const nm=actName('pad'),w=Math.max(24,nm.length*10.5+13);pk.textContent=nm;$('padTab').setAttribute('d','M'+(310-w)+' 41L'+(310+w)+' 41L'+(304+w)+' 64L'+(316-w)+' 64Z');}      /* the tab under the pad bar is as wide as the key's name */
   const box=$('optKeys');if(box){box.innerHTML=Object.keys(BIND_DEF).map(a=>'<button type="button" class="plain bindBtn'+(bindWait===a?' wait':'')+'" data-bind="'+a+'"><span>'+BIND_NAME[a]+'</span><kbd>'+(bindWait===a?'press a key':keyName(BINDS[a]))+'</kbd></button>').join('');}}
 /* the settings sheet is waiting for a key for bindWait: this is that key (lower case). Escape leaves it as it was */
@@ -7697,7 +7697,7 @@ function startRace(){
   RACE_PAY=carPay(CARS[ci]);RACE_HARD=carHard(CARS[ci]);
   {const T=tourLive();tourRace=null;if(T&&T.car===CARS[ci].id&&MAP_ID===T.maps[T.round]){tourRace=T;T.racing=true;if(!Array.isArray(T.field)||T.field.length!==TOUR[T.round].left-1)T.field=RIVAL_POOL.map((r,k)=>k).sort((a,b)=>RIVAL_POOL[b].skill-RIVAL_POOL[a].skill).slice(0,TOUR[T.round].left-1);store();RACE_HARD+=TOUR_HARD[T.round];}
     const ch=$('tourChip');if(ch){ch.hidden=!tourRace;if(tourRace){const R=TOUR[T.round];ch.textContent='Cup\u2002'+R.name+'\u2002'+(T.round<3?'top '+R.need+' of '+R.left+' go through':'win it');}}}
-  Object.assign(player,{s:8,x:-5.2,y:0,v:0,psi:0,th:0,lap:0,boost:.3,rings:0,hitT:0,done:false,yaw:0,beta:0,drift:0,driftT:0,chain:0,hold:0,sPrev:false,draft:0,towT:0,near:0,bumps:0,kick:0,slide:0,stv:0,hitW:0,pads:0,crash:0,arm:0,dzCr:0,fansOk:0,fanHit:0,onWall:false});ghostBuild(player.g);ghRec=[];ghNext=0;ghrRec=[];ghrNext=0;ghI=0;dmgReset();player.padT=null;player.padHits=0;player.oPrev=false;player.padTap=false;{const sk=lookOf(CARS[ci].id).k.smoke;player.smokeK=sk?sk.kit:null;}      /* the tyre smoke this car wears */
+  Object.assign(player,{s:8,x:-5.2,y:0,v:0,psi:0,th:0,lap:0,boost:.3,rings:0,hitT:0,done:false,yaw:0,beta:0,drift:0,driftT:0,chain:0,hold:0,sPrev:false,draft:0,towT:0,near:0,bumps:0,kick:0,slide:0,stv:0,hitW:0,pads:0,crash:0,dzCr:0,fansOk:0,fanHit:0,onWall:false});ghostBuild(player.g);ghRec=[];ghNext=0;ghrRec=[];ghrNext=0;ghI=0;dmgReset();player.padT=null;player.padHits=0;player.oPrev=false;player.padTap=false;{const sk=lookOf(CARS[ci].id).k.smoke;player.smokeK=sk?sk.kit:null;}      /* the tyre smoke this car wears */
   /* the field: the nine regulars, or in a cup round everyone still in it. Nine line up one behind the other as they always have; a bigger field forms rows of five
      over the same 90 m, the quickest at the front, so the player starts at the back of all of them */
   {const lesson=TUT.pending&&!tourRace;TUT.pending=false;TUT.on=false;FREE=!tourRace&&(!!save.free||lesson);$('hud').classList.toggle('free',FREE);if(FREE){const ch=$('tourChip');if(ch){ch.hidden=false;ch.textContent=lesson?'Driving lesson':'Free play\u2002no rivals, no finish';}}DZC.z=null;DZC.score=0;if(lesson)tutBegin();else tutPaint();}
@@ -8108,7 +8108,7 @@ TUT.steps=[
   ['Go',()=>'Hold '+tutKey('gas')+' to accelerate.',()=>player.v>34],
   ['Steer',()=>tutKey('left')+' and '+tutKey('right')+' steer. Change lanes a couple of times.',dt=>{if(keys.a||keys.d||Math.abs(PAD.steer)>.3)TUT.hold+=dt;return TUT.hold>1.4;}],
   ['Brake',()=>'Hold '+tutKey('brake')+' to brake. Slow down for tight bends.',dt=>{if(keys.s&&player.v>8)TUT.hold+=dt;return TUT.hold>.7;}],
-  ['Drift',()=>'At speed, hold '+tutKey('drift')+' with '+tutKey('left')+' and '+tutKey('right')+' together to break the rear loose, then keep only '+tutKey('left')+' or '+tutKey('right')+' to throw the car that way. Drifting fills the boost bar.',dt=>{if(player.drift)TUT.hold+=dt;return TUT.hold>1.3;}],
+  ['Drift',()=>'At speed, hold '+tutKey('drift')+' and steer to slide. Drifting fills the boost bar.',dt=>{if(player.drift)TUT.hold+=dt;return TUT.hold>1.3;}],
   ['Boost',()=>'Hold '+tutKey('boost')+' to spend the boost bar (the blue arc on the dial).',dt=>{if(player.boost<.5&&!player.bst)player.boost=1;if(player.bst)TUT.hold+=dt;return TUT.hold>.9;}],
   ['Boost pads',()=>'Drive over a blue pad on the road. A bar appears: press '+tutKey('pad')+' when the marker is on the dot for extra boost.',()=>(player.pads|0)>TUT.pads0||TUT.t>40],
   ['Fly',()=>'At the TAKEOFF gate the car flies. In the air '+tutKey('gas')+' climbs and '+tutKey('brake')+' dives. Rings give boost.',dt=>{frame(player.s,F2);if(F2.air>.6&&(keys.w||keys.s))TUT.hold+=dt;return TUT.hold>.8||player.rings>TUT.rings0;}],
@@ -8180,15 +8180,7 @@ function stepPlayer(dt){
   const vs=Math.min(vg,V_ROAD*(sp.road||1)*(1+.07*(p.draft||0)));
   if(road){const G=ROAD_G*sp.hand*(sp.grip||1),v=Math.max(vs,6),lim=Math.min(1.5,G/v);      // lim = the fastest the car can turn at this speed before the tyres let go
     const tapS=S&&!p.sPrev&&W;p.sPrev=S;
-    /* How a slide is started (2026-12-07, the player: "to make it more realistic to drifting can you activate shift, a and d at the same time and then a or d
-       to left or right"). On the keyboard it is now two moves, like setting a car up before throwing it in: hold Drift with BOTH steering keys and the rear
-       comes loose (p.arm: tyres smoking, the car still going straight); then keep only one of the two and the car is thrown that way, already at an angle.
-       Drift with one steering key alone no longer starts a slide. Armed lasts while Drift is held, up to 1.5 s after the two keys were last down together.
-       A controller has one stick, so there Drift + the stick starts it as before; so does a dab of brake with the throttle down. */
-    {const both=A&&D&&!auto,fast=p.v>DRIFT_MIN_V&&state==='race';
-      if(!p.drift&&fast&&H&&both){p.arm=1.5;p.slide=.2;p.v=Math.max(0,p.v-3*dt);}else if(p.arm>0){p.arm=H&&fast&&!p.drift?p.arm-dt:0;if(p.arm>0)p.slide=.2;}
-      const thrown=p.arm>0&&H&&!both&&st!==0,stick=H&&Math.abs(PAD.steer)>.2&&!A&&!D;
-      if(!p.drift&&st&&fast&&(thrown||stick||(tapS&&p.v>34))){p.drift=Math.sign(st);p.driftT=0;p.chain=0;p.hold=H?0:.9;if(thrown)p.beta=p.drift*.2;p.arm=0;}}
+    if(!p.drift&&st&&p.v>DRIFT_MIN_V&&state==='race'&&(H||(tapS&&p.v>34))){p.drift=Math.sign(st);p.driftT=0;p.chain=0;p.hold=H?0:.9;}
     p.hold=Math.max(0,(p.hold||0)-dt);
     let want=st*lim*(S&&st?1.16:1),bt=0;      // trail braking: on the brakes the nose turns in harder
     if(p.drift){const counter=Math.max(0,-st*p.drift),held=H||p.hold>0,ab=Math.abs(p.beta);
