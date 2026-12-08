@@ -1030,7 +1030,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 3:41 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 3:49 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -1727,7 +1727,11 @@ const Assets=(function(){
     if(opt.srgb)t.encoding=THREE.sRGBEncoding;if(opt.repeat){t.wrapS=t.wrapT=THREE.RepeatWrapping;if(Array.isArray(opt.repeat))t.repeat.set(opt.repeat[0],opt.repeat[1]);}
     t.anisotropy=opt.aniso===undefined?8:opt.aniso;if(opt.flipY===false)t.flipY=false;
     if(disabled)return t;
-    const img=new Image();img.onload=()=>{t.image=img;t.needsUpdate=true;if(opt.onLoad)opt.onLoad(t);};img.onerror=()=>console.warn('Assets: texture "'+file+'" not loaded');img.src=url(file);return t;}
+    /* a picture that fails to arrive is asked for again, 2, 5 and 10 seconds later (2026-12-08, the player on a weak connection: "where did all the textures go").
+       One that failed used to stay blank until the page was reloaded. */
+    let tries=0;const go=()=>{const img=new Image();img.onload=()=>{t.image=img;t.needsUpdate=true;if(opt.onLoad)opt.onLoad(t);};
+      img.onerror=()=>{if(tries<3){setTimeout(go,[2000,5000,10000][tries++]);return;}console.warn('Assets: texture "'+file+'" not loaded');};img.src=url(file);};
+    go();return t;}
   return {base,disabled,state,url,load,json,texture,get:name=>results[name]};
 })();
 /* ---------- Props: real-world objects from Poly Haven (polyhaven.com, CC0) ----------
