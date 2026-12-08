@@ -1025,7 +1025,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 12:22 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 12:25 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -7044,7 +7044,7 @@ function engineSound(v,a,on){if(!eng)return;const t=ac.currentTime,p=player,sp=p
     const rate=TS<.995?Math.pow(Math.max(.05,TS),.6):1;if(rate!==SND.rate){SND.rate=rate;const c=1200*Math.log2(rate);for(const n of SND.src)if(n.detune)n.detune.setTargetAtTime(c,t,.03);}}
   const dt=clamp(t-E.t,0,.1);E.t=t;const racing=on&&state==='race',thr=state==='count'?(keys.w?1:0):racing?(p.gas>0?1:0):0;
   const skid=racing&&a<.3?Math.max(p.drift?.4+Math.abs(p.beta):0,p.slide>0?.45:0)*clamp(p.v/40,0,1):0;
-  engUpdate(t,dt,{v,a,on,thr,bst:racing&&p.bst,vtop:V_ROAD*(sp.road||1)*1.22,skid,beta:Math.abs(p.beta)});}
+  engUpdate(t,dt,{v,a,on,thr,bst:racing&&p.bst,vtop:V_ROAD*(sp.road||1)*1.22,skid,beta:p.spin>0?Math.abs(Math.sin(p.beta)):Math.abs(p.beta)});      /* in a wall spin the angle goes right round: the tyre note follows how far across the road the car is, not the count */}
 function intakeTier(sp){const f=save.fit&&save.fit[sp.id],it=f&&f.intake&&ITEM(f.intake);return it?it.rar:-1;}
 /* ---------- music (2026-12-07) ----------
    The player: "I want to improve the game by putting in background music. Some background music I'm inspired by is like Celestia by Exodia and songs like that."
@@ -7934,7 +7934,7 @@ const SFX=(function(){
    never hurt by one touch, and a car that has been bounced off everything is likely to lose something at the next. A fault takes DMG.step off one stat (which
    one depends on what was hit: DMG.pick), up to DMG.levels faults per stat, and lasts until the race ends. The stats are the car's own (player.spec), so a
    fault acts through the same numbers as a fitted part does. Only the player's car is damaged; rivals are not. Autopilot runs (the test tools) are not damaged.
-   SPIN (now a kick, see DMG.spin). Hit the WALL while the car is in a slide and it spins (walls only: the same evening the player asked for no spin from other cars; vans went with them): one turn, or two at speed, with no steering, throttle or boost until it has come round, losing
+   SPIN (2026-12-08: one full turn again, see DMG.spin; the lines below are its history). Hit the WALL while the car is in a slide and it spins (walls only: the same evening the player asked for no spin from other cars; vans went with them): one turn, or two at speed, with no steering, throttle or boost until it has come round, losing
    speed all the way. The slide's boost pay-out is lost. */
 const DMG={
   /* 2026-12-06 late, the player: "damage from other players needs to be lowered compared to damage from pedestrian drivers, especially from the beginning of a
@@ -7947,7 +7947,11 @@ const DMG={
   pick:{rub:['hand','grip','road'],rival:['road','acc','hand','grip','intake'],wall:['hand','grip','road','tank'],van:['road','acc','hand','grip','intake','tank','top'],freight:['top','acc','intake','tank','hand']},
   /* 2026-12-06 late, the player: "not do much spin when i bounce into the wall". It was a full turn (two at speed) over 1.35 / 1.9 s. Now the tail only kicks out and
      comes back: the car swings to ang[0] radians (about 50 degrees; ang[1], about 75, above `fast` m/s) and straightens again, len s in all, never right round. */
-  spin:{len:[.9,1.15],ang:[1.25,1.85],fast:46,drag:3.5},      /* "a little more spin when I hit a wall" (a few minutes after): was .75/1 s and .85/1.3 rad. Now about 70 degrees, 105 at speed */
+  /* 2026-12-08, the player: "when I bump the wall I do a full 360 so the bump is seamless". The kick out and back (about 70 degrees, 105 at speed) read as a
+     jolt: the nose swung one way and was pulled back the other. Now the car goes once right round, the way the slide was already turning it: it starts from the
+     angle the car had at the wall, turns fast at first and settles into straight ahead, so there is no change of direction anywhere and no snap at either end.
+     Always ONE turn (never two); len = how long it takes, [ordinary, above `fast` m/s]. ang is no longer used. */
+  spin:{len:[1,1.15],ang:[1.25,1.85],fast:46,drag:3.5},      /* "a little more spin when I hit a wall" (a few minutes after): was .75/1 s and .85/1.3 rad. Now about 70 degrees, 105 at speed */
   test:false};
 function dmgReset(){const p=player;p.spec0=Object.assign({},p.spec);p.dmg={};p.dmgN=0;p.wear=0;p.dmgCd=0;p.spin=0;p.spinT=1;p.spinDir=1;p.spinN=1;p.spins=0;dmgHud();}
 function dmgApply(){const p=player;let n=0;for(const st in DMG.sys){const k=p.dmg[st]||0;n+=k;if(k||p.spec[st]!==undefined)p.spec[st]=(p.spec0[st]===undefined?1:p.spec0[st])*(1-DMG.step*k);}p.dmgN=n;
@@ -7982,11 +7986,11 @@ function dmgHit(kind,force){const p=player;if(!force&&(state!=='race'||p.done||p
 /* the odds that the next knock of this kind breaks something (for the test tools) */
 const dmgOdds=kind=>Math.min(DMG.max,DMG.odds[kind]+(player.wear||0));
 /* the car has hit something in the middle of a slide. dir = which way it turns (+1 = nose to the right) */
-function spinOut(dir){const p=player;if(p.spin>0||state!=='race'||p.done)return false;const two=p.v>DMG.spin.fast;p.spinT=p.spin=DMG.spin.len[two?1:0];p.spinN=DMG.spin.ang[two?1:0];p.spinDir=dir>=0?1:-1;p.spins=(p.spins||0)+1;
+function spinOut(dir){const p=player;if(p.spin>0||state!=='race'||p.done)return false;const two=p.v>DMG.spin.fast;p.spinT=p.spin=DMG.spin.len[two?1:0];p.spinN=DMG.spin.ang[two?1:0];p.spinDir=dir>=0?1:-1;p.spin0=p.beta*p.spinDir>0?clamp(p.beta,-1.2,1.2):0;      /* spin0: the slide angle at the wall, where the turn starts from */p.spins=(p.spins||0)+1;
   p.drift=0;p.chain=0;p.driftT=0;p.hold=0;sfxSpin(p.spinT);      /* no lettering for it any more: it is a wobble, not an event */return true;}
 /* called every step of the player's car, after its steering: while a spin lasts it owns the car's angle */
-function spinStep(dt){const p=player;if(p.dmgCd>0)p.dmgCd-=dt;if(!(p.spin>0))return;p.spin-=dt;const u=clamp(1-p.spin/p.spinT,0,1),e=Math.sin(Math.PI*Math.pow(u,.62));      /* out quickly, back more slowly */
-  p.beta=p.spinDir*p.spinN*e;p.v=Math.max(0,p.v-(DMG.spin.drag+.06*p.v)*dt);p.slide=.25;p.psi-=p.psi*Math.min(1,dt*2.5);p.yaw=0;p.drift=0;
+function spinStep(dt){const p=player;if(p.dmgCd>0)p.dmgCd-=dt;if(!(p.spin>0))return;p.spin-=dt;const u=clamp(1-p.spin/p.spinT,0,1),e=1-Math.pow(1-u,2.2);      /* quick off the wall, slowing into straight ahead */
+  p.beta=lerp(p.spin0||0,p.spinDir*Math.PI*2,e);      /* once right round; a full turn is the same as none, so the end is seamless */p.v=Math.max(0,p.v-(DMG.spin.drag+.06*p.v)*dt);p.slide=.25;p.psi-=p.psi*Math.min(1,dt*2.5);p.yaw=0;p.drift=0;
   if(p.spin<=0){p.spin=0;p.beta=0;}}
 /* ---------- extras (2026-12-07): free play, drift zones, achievements, a colour-blind mode ----------
    The player: "can you make achievements and also a mode for colorblind ... maybe a free play mode and drift zone".
