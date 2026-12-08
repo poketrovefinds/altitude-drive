@@ -860,7 +860,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
     <div id="carState"></div>
   </div>
   <div class="actions">
-    <div><button id="btnAcct2" type="button" hidden>Account</button><button id="btnOpts" type="button">Settings<kbd>O</kbd></button><button id="btnAlbum">Collection<kbd>V</kbd></button><button id="btnShop">Workshop<kbd>X</kbd></button><button id="btnAch">Awards<kbd>J</kbd></button><button id="btnTour">Cup<kbd>T</kbd></button><button class="go" id="btnMain">Race</button></div>
+    <div><button id="btnAcct2" type="button" hidden>Account</button><button id="btnOpts" type="button">Settings<kbd>O</kbd></button><button id="btnAlbum">Collection<kbd>V</kbd></button><button id="btnShop">Workshop<kbd>X</kbd></button><button id="btnAch">Awards<kbd>J</kbd></button><button id="btnTour">Cup<kbd>T</kbd></button><button id="btnTrain" type="button">Training<kbd>L</kbd></button><button class="go" id="btnMain">Race</button></div>
   </div>
   <button id="btnPrev" aria-label="Previous car"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5L5 8l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="btnNext" aria-label="Next car"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 2.5L11 8l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   <div id="help"><kbd>W</kbd><kbd>S</kbd> gas, brake &nbsp; <kbd>A</kbd><kbd>D</kbd> steer &nbsp; <kbd>Shift</kbd> drift &nbsp; <kbd>Space</kbd> boost &nbsp; <kbd>C</kbd> camera &nbsp; <kbd>G</kbd> ghost &nbsp; <kbd>Esc</kbd> pause
@@ -976,7 +976,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <section id="tutAsk" class="layer sheet" hidden>
   <div class="glass">
     <h2 class="plate">First time?</h2>
-    <p>Take the driving lesson: about two minutes on an empty road, one control at a time. It pays 1,000 credits. You can also start it later from Settings.</p>
+    <p>Take the driving lesson: about two minutes on an empty road, one control at a time. It pays 1,000 credits. You can also start it any time with the Training button beside Race.</p>
     <div class="btns"><button class="go" id="tutYes">Driving lesson<kbd>Enter</kbd></button><button id="tutNo">Skip, go racing<kbd>Esc</kbd></button></div>
   </div>
 </section>
@@ -995,7 +995,6 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
     <div class="optRow"><span class="label">Music</span><div class="vol"><input type="range" id="musicVol" data-vol="music" min="0" max="100" step="5" aria-label="Music volume"><b id="musicVolN"></b></div><small><span id="lobbyNote"></span> <button type="button" class="link" id="lobbyPick">Choose a song</button> <button type="button" class="link" id="lobbyDrop" hidden>Remove it</button></small><input type="file" id="lobbyFile" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.aac" hidden></div>
     <div class="optRow"><span class="label">Weather</span><div class="seg wrap" data-opt="wx"><button data-v="random">Random</button><button data-v="dusk">Golden hour</button><button data-v="day">Clear day</button><button data-v="overcast">Overcast</button><button data-v="fog">Fog</button><button data-v="rain">Rain</button><button data-v="sunshower">Sun shower</button><button data-v="rainbow">After the rain</button><button data-v="rays">Sun through cloud</button><button data-v="night">Night</button><button data-v="nightrain">Night rain</button><button data-v="storm">Thunderstorm</button></div><small>The sky, light and weather of the race. Random draws a different one each race. Changed while paused, it shows at once.</small></div>
     <div class="optRow"><span class="label">Colours</span><div class="seg" data-opt="cb"><button data-v="off">Standard</button><button data-v="on">Colour-blind</button></div><small>Colour-blind: rarity colours that also differ in brightness, orange and blue in place of pink and aqua. Damage always shows one to three pips as well as a colour.</small></div>
-    <div class="optRow"><span class="label">Driving lesson</span><div><button type="button" id="btnLesson">Start the lesson</button></div><small>Two minutes on an empty road, one control at a time. Started from the locker room.</small></div>
     <div class="optRow"><span class="label">Graphics</span><div class="seg" data-opt="gfx"><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high">High</button></div><small id="optGfxNote"></small></div>
     <div class="optRow"><span class="label">Controller</span><small id="optPad" style="grid-column:2"></small></div>
     <div class="optRow keysRow"><span class="label">Keys</span><div id="optKeys"></div><small>Click one, then press the key you want. If that key is in use, the two swap. <button type="button" class="link" id="bindReset">Back to the standard keys</button></small></div>
@@ -1026,7 +1025,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 12:15 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 12:22 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -8114,6 +8113,7 @@ TUT.steps=[
   ['Fly',()=>'At the TAKEOFF gate the car flies. In the air '+tutKey('gas')+' climbs and '+tutKey('brake')+' dives. Rings give boost.',dt=>{frame(player.s,F2);if(F2.air>.6&&(keys.w||keys.s))TUT.hold+=dt;return TUT.hold>.8||player.rings>TUT.rings0;}],
   ['The rest',()=>'Pass traffic closely for near misses. In a turbine hall, steer between the blades or drive up the wall. Press Enter to finish.',()=>false]];
 function tutStart(){if(tourLive())return;TUT.pending=true;$('tutAsk').hidden=true;if(typeof optsOpen==='function'&&optsOpen())optsClose();save.car=CARS[sel]&&save.owned.includes(CARS[sel].id)?CARS[sel].id:save.car;if(Core.Loader.finished)startRace();else{TUT.pending=false;toast('Still loading','try again in a moment',1.2,'mid');}}
+function trainMain(){if(state!=='garage')return;if(tourLive()){tourShow();return;}tutStart();}      /* the Training button and its key (L) in the locker room; with a cup under way it opens the cup sheet, like Race does */
 function tutBegin(){TUT.on=true;TUT.i=0;TUT.t=0;TUT.hold=0;TUT.pads0=0;TUT.rings0=0;tutPaint();}
 function tutNext(){TUT.i++;TUT.t=0;TUT.hold=0;TUT.pads0=player.pads|0;TUT.rings0=player.rings|0;blip(880,.1,'triangle',.08);if(TUT.i>=TUT.steps.length)tutDone();else tutPaint();}
 function tutDone(){TUT.on=false;const first=!save.tut;save.tut=1;if(first)save.credits+=1000;store();$('tutBox').hidden=true;toast('LESSON OVER',first?'+1,000 CR · Esc for the menu':'Esc for the menu',2.4,'mid');}
@@ -8632,6 +8632,7 @@ window.addEventListener('keydown',e=>{if(acctIsOpen()){if(e.key==='Escape')acctC
   if(state==='album'&&!e.repeat&&k==='escape'){leaveAlbum();return;}
   if(state==='garage'&&!e.repeat&&k==='t'){tourShow();return;}
   if(state==='garage'&&!e.repeat&&k==='j'){achShow();return;}
+  if(state==='garage'&&!e.repeat&&k==='l'){trainMain();return;}
   if(state==='garage'&&!e.repeat&&k==='x')toShop();else if((state==='garage'||state==='shop')&&!e.repeat&&k==='v'){const from=state;if(from==='shop')leaveShop();toAlbum(from);}
   if(raw==='escape'||raw==='p'){if(state==='pause')resume();else pause();}
   if(raw===' '&&!e.repeat)introSkip();
@@ -8673,7 +8674,7 @@ for(const ev of ['keydown','pointerdown'])window.addEventListener(ev,e=>{if(e.is
 $('climb').addEventListener('click',()=>climbEnd());
 
 $('btnAch').onclick=()=>{audioOn();achShow();};$('achBack').onclick=achClose;$('btnFree').onclick=()=>{audioOn();freeToggle();};
-$('tutYes').onclick=()=>{audioOn();tutStart();};$('tutNo').onclick=()=>{$('tutAsk').hidden=true;garageMain();};$('btnLesson').onclick=()=>{audioOn();if(state==='garage')tutStart();};
+$('tutYes').onclick=()=>{audioOn();tutStart();};$('tutNo').onclick=()=>{$('tutAsk').hidden=true;garageMain();};$('btnTrain').onclick=()=>{audioOn();trainMain();};      /* Training: the driving lesson as its own button beside Race (2026-12-08, the player: "put the option for training next to race as its own thing"); it was a row in Settings */
 /* ---------- game controllers (2026-12-07, the player: "if I plug in an Xbox controller or PS4 controller ... can the game be compatible with that?") ----------
    Any controller the browser reports through the Gamepad API (Xbox and PlayStation pads over USB or Bluetooth both come through in the "standard" layout).
    The browser only shows a controller to a page after a button on it has been pressed, so "press any button" is the way in.
