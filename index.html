@@ -1030,7 +1030,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 2:10 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 2:23 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -1709,14 +1709,18 @@ const Assets=(function(){
       if(location.protocol==='file:'){res(fail(name,'page opened from file://, open it through tools/serve.mjs or the published link'));return;}
       let settled=false;const finish=v=>{if(settled)return;settled=true;clearTimeout(timer);st.done=true;st.ms=Math.round(performance.now()-t0);res(v);};
       const timer=setTimeout(()=>finish(fail(name,'timed out')),120000);
-      const ok=g=>{results[name]=g;finish(g);},bad=e=>finish(fail(name,(e&&(e.message||e.type))||'load error'));
-      try{
+      /* A download that fails is tried twice more, 2 and 4 seconds later, before the model is given up (2026-12-08, the player on the public site: "I cant see
+         some of the cars anymore", then "they are back": the site was being republished at that moment and a few model files did not answer. A model that
+         failed used to stay missing until the page was reloaded). */
+      let tries=0;const ok=g=>{results[name]=g;finish(g);},bad=e=>{if(!settled&&tries<2){tries++;setTimeout(go,tries*2000);return;}finish(fail(name,(e&&(e.message||e.type))||'load error'));};
+      const go=()=>{try{
         if(packed){   // published page: the host serves no .glb, so the model ships as base64 text (<file>.txt) and is decoded here
           fetch(url(file+'.txt')).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.text();}).then(t=>{
             const bin=atob(t.trim()),n=bin.length,bytes=new Uint8Array(n);for(let i=0;i<n;i++)bytes[i]=bin.charCodeAt(i);st.loaded=st.total=n;
             new THREE.GLTFLoader().parse(bytes.buffer,base,ok,bad);}).catch(bad);
         }else new THREE.GLTFLoader().load(url(file),ok,e=>{if(e&&e.lengthComputable){st.loaded=e.loaded;st.total=e.total;}else if(e)st.loaded=e.loaded||0;},bad);}
-      catch(e){finish(fail(name,e.message));}});}
+      catch(e){finish(fail(name,e.message));}};
+      go();});}
   function json(file){if(disabled||location.protocol==='file:')return Promise.resolve(null);
     return fetch(url(file)).then(r=>r.ok?r.json():null).catch(()=>null);}
   function texture(file,opt){opt=opt||{};const t=new THREE.Texture();t.name=file;
@@ -9232,6 +9236,8 @@ get DMG(){return DMG;},
     views(){return Object.keys(VIEWS);},
     /** set up one of the named views, let it settle, then freeze it */
     view(name){const fn=VIEWS[name];if(!fn)throw new Error('unknown view '+name+'; have '+Object.keys(VIEWS).join(', '));api.frozen=false;camSpec=null;roadCam2D=false;fn();api.frozen=true;return true;},
+    /** assetTry(name,file): load a model file by hand (for checking what a missing or failing file does: it is tried three times) */
+    assetTry(n,f){return Assets.load(n,f);},
     get THREE(){return THREE;},get TOWERS(){return TOWERS;},clearance(x,z,r,h){const v=clearance(x,z,r,h);return [v,clearance.near];},get scene(){return scene;},get garageScene(){return garage;},get camera(){return camera;},get renderer(){return renderer;},get world(){return world;},get player(){return player;},get camT(){return CAMT;},kapAt(x){frame(x,F2);return F2.kap;},get T(){return T;},get composer(){return Post.composer;},get Core(){return Core;},get W(){return W;},get Post(){return Post;},get Reflect(){return Reflect;},get Hooks(){return Hooks;},get Assets(){return typeof Assets!=='undefined'?Assets:null;},get CARS(){return CARS;},get save(){return save;},frameAt(s){const f=mkF();frame(s,f);return {p:f.p.toArray(),t:f.t.toArray(),r:f.r.toArray(),air:f.air};}
   };
   const VIEWS={
