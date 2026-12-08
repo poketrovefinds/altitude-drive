@@ -289,6 +289,7 @@ button.cell.locked:hover .pic{filter:none}
 #shopPanel{pointer-events:auto;display:flex;flex-direction:column;min-height:0;background:var(--panel);border:1px solid var(--edge);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 18px 40px -18px rgba(8,2,18,.8);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 #shopView{flex:1;min-height:0;overflow:auto;padding:1rem;display:flex;flex-direction:column;gap:.7rem;overscroll-behavior:contain}
 #shopDetail{display:flex;align-items:center;gap:.9rem;padding:.65rem 1rem;border-top:1px solid var(--line);background:rgba(8,3,16,.5);min-height:4.4rem;box-sizing:border-box}
+@media (min-width:821px){#shopDetail{height:5.8rem;overflow:hidden}}      /* one height whatever it shows (2026-12-08): a bar that grew and shrank as the pointer moved changed the list's height, and at the bottom of the list that made the piece under the pointer jump away and back without end */
 #shopDetail .pic.paint{width:3.3rem;height:3.3rem;flex:none}#shopDetail .pic.decal{width:8.5rem;height:auto;flex:none}#shopDetail .pic.none{width:2.8rem;height:2.8rem;flex:none;color:var(--soft)}
 #shopDetail button,.lastDrop button,.emptyState button{font-size:.8rem;padding:.6em 1.1em;white-space:nowrap}
 #shopTag{padding:.5rem 1.1rem;background:rgba(10,4,20,.74);border:1px solid var(--aqua);text-align:center;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
@@ -1026,7 +1027,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 1:50 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 1:53 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -6745,7 +6746,11 @@ function shopLook(quick){const c=CARS[sel],L=lookOf(c.id),id=shopHover||shopPick
   const tag=$('shopTag'),trying=it&&lk[it.type]!==it.id;tag.hidden=!trying;
   if(trying)tag.innerHTML=`<span class="label">${save.inv.includes(it.id)?'Trying on':'Preview · not owned yet'}</span><b>${it.name}</b>`;}
 function shopDetail(){const box=$('shopDetail'),c=CARS[sel],lk=save.look[c.id]||{},multi=!!TAB_TYPES[shopTab];if(!LOOK_TYPES.includes(shopTab)&&!multi){box.hidden=true;return;}
-  let id=shopHover||shopPick||(multi?'':lk[shopTab]||('-'+shopTab));const none=!id||id[0]==='-',it=none?null:ITEM(id);if(multi&&!it){box.hidden=true;return;}      /* Body and Effects hold several kinds of piece: the bar shows the one pointed at or picked, and nothing otherwise */
+  let id=shopHover||shopPick||(multi?'':lk[shopTab]||('-'+shopTab));const none=!id||id[0]==='-',it=none?null:ITEM(id);if(multi&&!it){box.hidden=false;box.innerHTML=`${ICO.none}<div class="detTxt"><span class="label">${shopTab==='body'?'Body':'Effects'}</span><b>Point at a piece</b><small>It shows on the car while you point; click to fit it or take it off.</small></div>`;return;}
+  /* Body and Effects hold several kinds of piece: the bar shows the one pointed at or picked. With nothing pointed at it used to disappear (2026-12-08, the
+     player: "when I scroll down to the bottom on body and effects it makes this recursive dropdown glitch"): the list then grew by the bar's height, which at
+     the bottom of the list moved the piece out from under the pointer, which hid the bar, which moved it back under the pointer ... for ever. The bar now
+     stays, with a line of help in it, so the list never changes height. */
   box.hidden=false;
   if(none||!it){const fitted=!lk[shopTab];box.innerHTML=shopTab==='paint'?`<img class="pic paint" src="${paintChip(c.paint,c.finish||'metal',c.flip)}" alt=""><div class="detTxt"><span class="label">Factory colour</span><b>${c.name}</b><small>The paint this car left the factory in.</small></div>${fitted?'<span class="state">'+ICO.check+' Fitted</span>':'<button class="go" data-item="-paint">Fit</button>'}`
       :shopTab==='wheel'?`${ICO.none}<div class="detTxt"><span class="label">Factory wheels</span><b>${c.name}</b><small>The rims this car came with.</small></div>${fitted?'<span class="state">'+ICO.check+' Fitted</span>':'<button class="go" data-item="-wheel">Fit</button>'}`
