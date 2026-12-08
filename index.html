@@ -996,6 +996,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
     <div class="optRow"><span class="label">Weather</span><div class="seg wrap" data-opt="wx"><button data-v="random">Random</button><button data-v="dusk">Golden hour</button><button data-v="day">Clear day</button><button data-v="overcast">Overcast</button><button data-v="fog">Fog</button><button data-v="rain">Rain</button><button data-v="sunshower">Sun shower</button><button data-v="rainbow">After the rain</button><button data-v="rays">Sun through cloud</button><button data-v="night">Night</button><button data-v="nightrain">Night rain</button><button data-v="storm">Thunderstorm</button></div><small>The sky, light and weather of the race. Random draws a different one each race. Changed while paused, it shows at once.</small></div>
     <div class="optRow"><span class="label">Colours</span><div class="seg" data-opt="cb"><button data-v="off">Standard</button><button data-v="on">Colour-blind</button></div><small>Colour-blind: rarity colours that also differ in brightness, orange and blue in place of pink and aqua. Damage always shows one to three pips as well as a colour.</small></div>
     <div class="optRow"><span class="label">Graphics</span><div class="seg" data-opt="gfx"><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high">High</button></div><small id="optGfxNote"></small></div>
+    <div class="optRow" id="devRow" hidden><span class="label">Developer</span><div class="seg wrap" id="devBtns"><button type="button" data-dev="cr">+1,000,000 CR</button><button type="button" data-dev="cars">Every car</button><button type="button" data-dev="items">Every cosmetic</button><button type="button" data-dev="parts">One of every part</button></div><small id="devNote">Only on a save that has had the owner's code.</small></div>
     <div class="optRow"><span class="label">Controller</span><small id="optPad" style="grid-column:2"></small></div>
     <div class="optRow keysRow"><span class="label">Keys</span><div id="optKeys"></div><small>Click one, then press the key you want. If that key is in use, the two swap. <button type="button" class="link" id="bindReset">Back to the standard keys</button></small></div>
     <div class="btns"><button class="go" id="optClose">Done</button></div>
@@ -1025,7 +1026,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 12:14 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 1:42 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -1171,9 +1172,11 @@ const GIFTS={};   /* 2026-12-05: the 100,000 CR hand-out (id g1204) was taken ou
 /* Private codes (2026-12-05: the owner wanted 1,000,000 CR for themselves, not for everyone playing). The page only holds the SHA-256 of each code, so reading the source does not give a code away.
    A code is used by opening the game once with #code=THE-CODE at the end of the address (claimCode in 18-boot.js). Paid once per save, remembered in save.gifts as 'c'+the first ten hex digits.
    redeem() answers the credits paid (or 'part:<id>' for a code that gives a part), -1 = this save has had it already, 0 = no such code. The codes themselves are kept outside the public site, in dev/cloud/codes.txt. */
-const CODES={'fb9d51d6498a5a806c8edc8ae2ce716006af6ea9f0ab6db4894d0e72f8063651':1000000,'8fe0c6620754d54686e7c6c8bb1b55c2174597c9666ae6b091c2d0a60a798137':{part:'nitro5',n:1}};      /* a code is worth credits (a number) or a part ({part: its id, n: how many}): 2026-12-07, the owner asked for the Altitude boost-time part */
+const CODES={'fb9d51d6498a5a806c8edc8ae2ce716006af6ea9f0ab6db4894d0e72f8063651':1000000,'8fe0c6620754d54686e7c6c8bb1b55c2174597c9666ae6b091c2d0a60a798137':{part:'nitro5',n:1},
+  'cb26ed3fc0469409edf251773f21f21e5331d7d84b6a3768c0152880f590247e':{cr:25000000,dev:1}};      /* 2026-12-08, the owner: "this is my dev account give me a bunch of credits and dev stuff". {cr, dev:1} = credits plus the developer tools: save.dev, which shows a Developer row in Settings (devDo, 14c-extras.js) */      /* a code is worth credits (a number) or a part ({part: its id, n: how many}): 2026-12-07, the owner asked for the Altitude boost-time part */
 const redeem=async code=>{try{const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(code).trim().toUpperCase())),hex=[...new Uint8Array(buf)].map(x=>x.toString(16).padStart(2,'0')).join(''),cr=CODES[hex],id='c'+hex.slice(0,10);
   if(!cr)return 0;if(save.gifts.includes(id))return -1;
+  if(typeof cr==='object'&&cr.dev){save.credits=(save.credits|0)+(cr.cr|0);save.dev=1;save.gifts.push(id);store();return 'dev:'+(cr.cr|0);}      /* the owner's code: answered as 'dev:<credits>' */
   if(typeof cr==='object'){if(!save.parts||typeof save.parts!=='object')save.parts={};save.parts[cr.part]=(save.parts[cr.part]|0)+(cr.n||1);if(!Array.isArray(save.seen))save.seen=[];if(!save.seen.includes(cr.part))save.seen.push(cr.part);save.gifts.push(id);store();return 'part:'+cr.part;}      /* a part: answered as 'part:<id>' */
   save.credits=(save.credits|0)+cr;save.gifts.push(id);store();return cr;}catch(e){return 0;}};
 
@@ -7649,7 +7652,7 @@ function optsPaint(){if($('lobbyNote')){$('lobbyNote').textContent=LOBBY.error()
   if($('optGfxNote'))$('optGfxNote').textContent={low:'Fastest. No glow, no sun shadow, softer picture, simpler city and cars.',medium:'In between: a slightly softer picture and lighter shadows and reflections.',high:'Everything on, sharpest picture.'}[cur.gfx]+(cur.gfx!==gfxTier()?' The rest of this change comes in when the game next loads.':'');
   document.querySelectorAll('#opts .seg').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===cur[sg.dataset.opt])));
   $('optGhostNote').textContent={lap:'A see-through copy of your car drives your fastest single lap on the track you are racing. It starts again from the line each time you cross it.',race:'A see-through copy of your car drives your fastest whole race on the track you are racing, from the start lights to the flag.',off:'No ghost car. Your laps and races are still recorded, so it has something to show when you switch it back on.'}[cur.ghost]+' '+(cur.ghost==='off'?'':'On '+MAP.name+': '+ghostSay(cur.ghost).split(' · ')[0]+'.');}
-function optsShow(){$('opts').hidden=false;bindWait=null;optsPaint();bindsPaint();}
+function optsShow(){$('opts').hidden=false;bindWait=null;if($('devRow'))$('devRow').hidden=!save.dev;optsPaint();bindsPaint();}
 function optsClose(){$('opts').hidden=true;bindWait=null;if(state==='garage')refreshGarage();}
 function optsPick(opt,v){if(opt==='cb'){save.cb=v==='on';store();cbApply();optsPaint();return;}
   if(opt==='wx'){save.wx=v==='random'||WX.LIST[v]?v:'random';store();if(state==='pause'||state==='race'||state==='count'){if(v!=='random')WX.set(v);if($('wxName'))$('wxName').textContent=WX.name;}optsPaint();return;}      /* the weather: from the pause sheet it changes at once, so the looks can be tried */
@@ -8192,6 +8195,16 @@ TUT.steps=[
   ['Fly',()=>'At the TAKEOFF gate the car flies. In the air '+tutKey('gas')+' climbs and '+tutKey('brake')+' dives. Rings give boost.',dt=>{frame(player.s,F2);if(F2.air>.6&&(keys.w||keys.s))TUT.hold+=dt;return TUT.hold>.8||player.rings>TUT.rings0;}],
   ['The rest',()=>'Pass traffic closely for near misses. In a turbine hall, steer between the blades or drive up the wall. Press Enter to finish.',()=>false]];
 function tutStart(){if(tourLive())return;TUT.pending=true;$('tutAsk').hidden=true;if(typeof optsOpen==='function'&&optsOpen())optsClose();save.car=CARS[sel]&&save.owned.includes(CARS[sel].id)?CARS[sel].id:save.car;if(Core.Loader.finished)startRace();else{TUT.pending=false;toast('Still loading','try again in a moment',1.2,'mid');}}
+/* Developer tools (2026-12-08, the owner: "this is my dev account give me a bunch of credits and dev stuff"). Only a save that has had the owner's private code
+   (save.dev, set by redeem in 01-save.js) sees the Developer row in Settings; each button adds to the save and can be pressed again. Saves are kept in the
+   player's own browser, so this gives nobody anything they could not already do to their own save by hand. */
+function devDo(k){if(!save.dev)return;let msg='';
+  if(k==='cr'){save.credits=(save.credits|0)+1000000;msg='+1,000,000 CR';}
+  else if(k==='cars'){for(const c of CARS)if(!save.owned.includes(c.id))save.owned.push(c.id);msg='Every car unlocked';}
+  else if(k==='items'){for(const it of ITEMS)if(it.type!=='part'&&!save.inv.includes(it.id))save.inv.push(it.id);msg='Every cosmetic added';}
+  else if(k==='parts'){for(const it of ITEMS)if(it.type==='part'){save.parts[it.id]=(save.parts[it.id]|0)+1;if(!save.seen.includes(it.id))save.seen.push(it.id);}msg='One of every part added';}
+  else return;
+  store();blip(880,.1,'triangle',.07);if($('devNote'))$('devNote').textContent=msg+' · '+save.credits.toLocaleString()+' CR';if(state==='garage')refreshGarage();}
 function trainMain(){if(state!=='garage')return;if(tourLive()){tourShow();return;}tutStart();}      /* the Training button and its key (L) in the locker room; with a cup under way it opens the cup sheet, like Race does */
 function tutBegin(){TUT.on=true;TUT.i=0;TUT.t=0;TUT.hold=0;TUT.pads0=0;TUT.rings0=0;tutPaint();}
 function tutNext(){TUT.i++;TUT.t=0;TUT.hold=0;TUT.pads0=player.pads|0;TUT.rings0=player.rings|0;blip(880,.1,'triangle',.08);if(TUT.i>=TUT.steps.length)tutDone();else tutPaint();}
@@ -8775,7 +8788,8 @@ for(const ev of ['keydown','pointerdown'])window.addEventListener(ev,e=>{if(e.is
 $('climb').addEventListener('click',()=>climbEnd());
 
 $('btnAch').onclick=()=>{audioOn();achShow();};$('achBack').onclick=achClose;$('btnFree').onclick=()=>{audioOn();freeToggle();};
-$('tutYes').onclick=()=>{audioOn();tutStart();};$('tutNo').onclick=()=>{$('tutAsk').hidden=true;garageMain();};$('btnTrain').onclick=()=>{audioOn();trainMain();};      /* Training: the driving lesson as its own button beside Race (2026-12-08, the player: "put the option for training next to race as its own thing"); it was a row in Settings */
+$('tutYes').onclick=()=>{audioOn();tutStart();};$('tutNo').onclick=()=>{$('tutAsk').hidden=true;garageMain();};$('devBtns').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.dev){audioOn();devDo(b.dataset.dev);}};
+$('btnTrain').onclick=()=>{audioOn();trainMain();};      /* Training: the driving lesson as its own button beside Race (2026-12-08, the player: "put the option for training next to race as its own thing"); it was a row in Settings */
 /* ---------- game controllers (2026-12-07, the player: "if I plug in an Xbox controller or PS4 controller ... can the game be compatible with that?") ----------
    Any controller the browser reports through the Gamepad API (Xbox and PlayStation pads over USB or Bluetooth both come through in the "standard" layout).
    The browser only shows a controller to a page after a button on it has been pressed, so "press any button" is the way in.
@@ -9227,6 +9241,7 @@ async function claimCode(){const m=/(?:^|[#&])code=([^&]+)/.exec(location.hash);
   try{const rest=location.hash.replace(/^#/,'').split('&').filter(x=>x&&!/^code=/.test(x)).join('&');history.replaceState(null,'',location.pathname+location.search+(rest?'#'+rest:''));}catch(e){}
   let code=m[1];try{code=decodeURIComponent(code);}catch(e){}
   const r=await redeem(code);
+  if(typeof r==='string'&&r.slice(0,4)==='dev:'){notice('+'+(+r.slice(4)).toLocaleString()+' CR','Developer tools on · see Settings',6);blip(660,.15,'triangle');setTimeout(()=>blip(990,.3,'triangle'),120);if(state==='garage')refreshGarage();return;}
   if(typeof r==='string'){const it=ITEM(r.slice(5));notice(it?it.name:'Part added',(it?RARITY[it.rar].name+' · ':'')+'added to your parts · fit it in the Workshop',6);blip(660,.15,'triangle');setTimeout(()=>blip(990,.3,'triangle'),120);if(state==='garage')refreshGarage();return;}
   if(r>0){notice('+'+r.toLocaleString()+' CR','Code accepted · added to this save',5);blip(660,.15,'triangle');setTimeout(()=>blip(990,.3,'triangle'),120);if(state==='garage')refreshGarage();}
   else notice(r<0?'Already used':'No such code',r<0?'This save has had that code':'Check the code and try again',4);}
