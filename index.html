@@ -1025,7 +1025,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 12:25 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 10:32 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -3872,7 +3872,8 @@ function buildCar(spec,env,opt){return Car.build(spec,env,opt);}
 const garage=new THREE.Scene(),gcam=new THREE.PerspectiveCamera(38,1,.1,400);
 garage.environment=scene.environment;garage.add(skyMesh(300));
 const BAY=CARS.map((c,i)=>(i-(CARS.length-1)/2)*13),showCars=[],cages=[];
-const garageSpot=new THREE.SpotLight(0xfff1e0,2.5,34,.52,.7,1.1);garageSpot.position.set(0,8.4,3.2);garageSpot.target.position.set(0,.6,0);garage.add(garageSpot,garageSpot.target);
+const garageSpot=new THREE.SpotLight(0xfff1e0,1.9,34,.52,.7,1.1);      /* 1.9, was 2.5 (2026-12-08, the player: "the glare from the cars in the lobby is a little much": white and yellow cars were burnt out to a flat glowing shape; see also the glow in 12-post.js) */
+garageSpot.position.set(0,8.4,3.2);garageSpot.target.position.set(0,.6,0);garage.add(garageSpot,garageSpot.target);
 /* ---- the room (2026-12-03 rebuild: "much more realistic") ----
    What makes it read as a real place rather than a set of boxes:
    - surfaces have their own albedo, roughness and relief (normal maps made here from height drawings): sealed concrete with saw-cut joints, cracks,
@@ -3914,7 +3915,7 @@ const GARAGE=(function(){
    const d2=new THREE.DirectionalLight(new THREE.Color(.72,.80,1),.26);d2.position.set(6,9,14);garage.add(d2);}                                     // sky light from the open side
   garageSpot.castShadow=true;garageSpot.shadow.mapSize.set(low?1024:2048,low?1024:2048);garageSpot.shadow.bias=-.0004;garageSpot.shadow.normalBias=.03;garageSpot.shadow.radius=4;garageSpot.shadow.camera.near=3;garageSpot.shadow.camera.far=22;
   /* the battens either side of the bay in view, and the room's two coloured accents, as lights that travel with the camera's bay */
-  const tubeL=new THREE.PointLight(0xfff0e2,.8,26,1.5),tubeR=tubeL.clone(),pinkL=new THREE.PointLight(0xff4fa3,.42,34),cyanL=new THREE.PointLight(0x6ff3ff,.32,34);garage.add(tubeL,tubeR,pinkL,cyanL);
+  const tubeL=new THREE.PointLight(0xfff0e2,.66,26,1.5),tubeR=tubeL.clone(),pinkL=new THREE.PointLight(0xff4fa3,.42,34),cyanL=new THREE.PointLight(0x6ff3ff,.32,34);garage.add(tubeL,tubeR,pinkL,cyanL);
   const follow=x=>{tubeL.position.set(x-6.5,7.6,1.2);tubeR.position.set(x+6.5,7.6,1.2);pinkL.position.set(x-9,5,6);cyanL.position.set(x+10,4,7);};follow(0);
   Hooks.on('preRender',(dt,ctx)=>{if(ctx.scene===garage&&typeof gx!=='undefined')follow(gx);});
 
@@ -6819,7 +6820,7 @@ let Post=(function(){
     resize(w,h){if(composer)composer.setSize(w,h);},
     render(){const f=P.fx;{const k=f.garage||!bloom.enabled?0:(f.rays||0)*(f.raysVis||0);shafts.enabled=k>.01;if(k>.01){const u=shafts.uniforms;u.amt.value=k*.55;u.sunUV.value.set(f.sunX,f.sunY);u.asp.value=camera.aspect||1.6;u.time.value=f.time%10;}}
       grade.uniforms.flash.value=f.flash;grade.uniforms.time.value=f.time%10;
-      grade.uniforms.ca.value=f.garage?.0003:.0002+f.air*f.speed*.004;grade.uniforms.warp.value=f.garage?0:(f.warp||0);grade.uniforms.ctr.value.set(f.cx==null?.5:f.cx,f.cy==null?.5:f.cy);grade.uniforms.asp.value=camera.aspect||1.6;bloom.strength=f.garage?.42:.42+f.air*f.speed*.25;composer.render();},
+      grade.uniforms.ca.value=f.garage?.0003:.0002+f.air*f.speed*.004;grade.uniforms.warp.value=f.garage?0:(f.warp||0);grade.uniforms.ctr.value.set(f.cx==null?.5:f.cx,f.cy==null?.5:f.cy);grade.uniforms.asp.value=camera.aspect||1.6;bloom.strength=f.garage?.3:.42+f.air*f.speed*.25;bloom.threshold=f.garage?1.18:1;      /* indoors the glow is weaker and starts higher (2026-12-08, "the glare from the cars in the lobby is a little much"): lamps and light strips still glow, lit paint does not */composer.render();},
     bloomOn(b){if(bloom)bloom.enabled=!!b;},
     get composer(){return composer;}};
   return P;})();
