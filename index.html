@@ -1030,7 +1030,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 4:06 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 6:51 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -6902,7 +6902,7 @@ $('album').addEventListener('click',e=>{const j=e.target.closest('[data-jump]');
    Post.resize(w,h)         CSS pixel size changed
    Post.fx                  per-frame inputs set by the game: flash 0..1 (collision flash), time (s), air 0..1 (how airborne, 0 in top-down view), speed (fraction of top air speed), garage (bool) */
 let Post=(function(){
-  let composer,bloom,grade,rpass,shafts;
+  let composer,bloom,grade,rpass,shafts,visRT,visMat,visOn=false,visT=0;
   const P={name:'legacy',fx:{flash:0,time:0,air:0,speed:0,garage:true},
     setup(){
       const rt=new THREE.WebGLRenderTarget(4,4,{type:THREE.HalfFloatType,samples:(typeof GFX_NOW==='object'&&GFX_NOW?GFX_NOW.msaa:4)});      /* edge smoothing by the Graphics setting: none / 2 / 4 samples (fixed when the game starts) */
@@ -6925,10 +6925,21 @@ let Post=(function(){
          TAPS samples along each smear, started at a random point per pixel so the steps do not show. The far end of the smear is weighted to red and the near end to
          blue, which gives the streaks a thin colour fringe. It is done before the tone curve, on the bright values, so lamps streak properly. */
       const TAPS=(typeof GFX_NOW==='object'&&GFX_NOW&&GFX_NOW.warp)||12;
-      grade=new THREE.ShaderPass({uniforms:{tDiffuse:{value:null},ca:{value:.0012},time:{value:0},flash:{value:0},warp:{value:0},ctr:{value:new THREE.Vector2(.5,.5)},asp:{value:1.6}},
+      grade=new THREE.ShaderPass({uniforms:{tDiffuse:{value:null},ca:{value:.0012},time:{value:0},flash:{value:0},warp:{value:0},ctr:{value:new THREE.Vector2(.5,.5)},asp:{value:1.6},tVis:{value:null},sunUV:{value:new THREE.Vector2(.5,.5)},fl:{value:0},flWet:{value:0},flTint:{value:new THREE.Vector3(1,.8,.6)}},
         vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
         fragmentShader:`#define TAPS ${TAPS}
-        uniform sampler2D tDiffuse;uniform float ca,time,flash,warp,asp;uniform vec2 ctr;varying vec2 u;
+        uniform sampler2D tDiffuse,tVis;uniform float ca,time,flash,warp,asp,fl,flWet;uniform vec2 ctr,sunUV;uniform vec3 flTint;varying vec2 u;
+        float gho(vec2 p,vec2 c,float R){float l=length(p-c)/R;return smoothstep(1.,.86,l)*(.4+.6*smoothstep(.35,1.,l));}          /* a round ghost: a soft disc, brighter towards its rim */
+        float ghx(vec2 p,vec2 c,float R){vec2 q=abs(p-c)/R;float l=max(q.x*.866+q.y*.5,q.y);return smoothstep(1.,.9,l)*(.55+.45*smoothstep(.2,1.,l));}          /* a six-sided one (the shape of the iris) */
+        vec3 sunGlare(vec2 uv,float v){vec2 A=vec2(asp,1.),p=(uv-.5)*A,s=(sunUV-.5)*A,dd=p-s;float r=length(dd),an=atan(dd.y,dd.x)+s.x*1.1;
+          vec3 f=flTint*(.5/(1.+r*r*(240.-110.*flWet))+(.085+.06*flWet)*exp(-r*2.4));                                              /* the glow round the sun and a thin veil over the whole picture */
+          float st=pow(abs(cos(an*3.)),46.)*.5+pow(.5+.5*sin(an*13.+1.3)*sin(an*7.-.7),7.)*.3;                                     /* the star: six long points and finer uneven ones between */
+          f+=flTint*st*exp(-r*5.2)*(.5-.2*flWet);
+          f+=mix(flTint,vec3(.75,.86,1.),.45)*exp(-abs(dd.y)*(120.-55.*flWet))*exp(-abs(dd.x)*(2.9-1.1*flWet))*(.16+.14*flWet);   /* the sideways streak; longer and softer through a wet lens */
+          vec3 g=vec3(.35,1.,.8)*gho(p,s*.52,.034)*.07+vec3(1.,.55,.3)*ghx(p,s*.27,.019)*.10+vec3(.5,.7,1.)*ghx(p,s*-.2,.05)*.05
+            +vec3(1.,.4,.7)*gho(p,s*-.45,.026)*.085+vec3(.45,.9,1.)*ghx(p,s*-.74,.085)*.045+vec3(1.,.8,.4)*gho(p,s*-1.06,.042)*.06+vec3(.7,.5,1.)*gho(p,s*-1.5,.15)*.035;          /* the ghosts: a row of faint coloured discs on the line from the sun through the middle of the picture */
+          float rr=length(p+s*.08);g+=vec3(smoothstep(.02,0.,abs(rr-.39)),smoothstep(.02,0.,abs(rr-.4)),smoothstep(.02,0.,abs(rr-.41)))*.03*smoothstep(.5,-.3,dot(normalize(p+s*.08+1e-4),normalize(s+1e-4)));          /* a faint rainbow arc on the far side from the sun */
+          f+=g*(1.35-.5*flWet)*min(1.,length(s)*3.+.25);return f*v;}
         void main(){vec2 d=u-.5;float r2=dot(d,d);vec2 o=d*r2*ca*5.;vec3 c;
           if(warp>.004){vec2 dv=u-ctr;float rr=length(dv*vec2(asp,1.)),amt=warp*smoothstep(.08,.8,rr)*.125;
             float j=fract(sin(dot(u*vec2(531.,317.)+time*7.,vec2(12.9898,78.233)))*43758.5453);vec3 acc=vec3(0.),ws=vec3(0.);
@@ -6937,6 +6948,7 @@ let Post=(function(){
               acc+=min(s,vec3(40.))*w;ws+=w;}
             c=acc/ws;}
           else c=vec3(texture2D(tDiffuse,u+o).r,texture2D(tDiffuse,u).g,texture2D(tDiffuse,u-o).b);
+          {float gv=texture2D(tVis,vec2(.5)).r*fl;if(gv>.004)c+=sunGlare(u,gv);}
           c*=1.12;float l=dot(c,vec3(.2126,.7152,.0722));
           c=mix(vec3(l),c,1.08);                                  // a touch of saturation; no colour cast (the colour comes from the light)
           c=max(c,0.);c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);     // filmic roll-off
@@ -6944,13 +6956,34 @@ let Post=(function(){
           c=pow(clamp(c,0.,1.),vec3(1./2.2));
           c+=(fract(sin(dot(u*vec2(917.,613.)+time,vec2(12.9898,78.233)))*43758.5453)-.5)*.022;
           gl_FragColor=vec4(c,1.);}`});
-      composer.addPass(grade);},
+      composer.addPass(grade);
+      /* sun glare (2026-12-08, the player: "when its sunny or rainy, can there be some sun glare like lens flare"). The glare itself is drawn in the grade pass
+         above (sunGlare), over the finished picture. How much of the sun can be seen is MEASURED from the picture each frame: sixteen points spread over the sun's
+         disc are read from the frame and the share of them that are as bright as the disc is written to a one-pixel target, eased over about a fifth of a second so
+         a lamp post crossing the sun dims the glare instead of switching it. So a tower, a tunnel, the car's own roof or the edge of the screen all hide it with
+         no ray casting. P.fx.flare (0 = none) / flareTh (the disc's brightness) / flareC / flareWet / sunX / sunY are set by the weather (13c-weather.js). */
+      visRT=new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:false});grade.uniforms.tVis.value=visRT.texture;
+      visMat=new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{tDiffuse:{value:null},sunUV:{value:new THREE.Vector2(.5,.5)},rad:{value:new THREE.Vector2(.01,.01)},th:{value:9},k:{value:1}},
+        vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+        fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 sunUV,rad;uniform float th,k;
+        void main(){float a=0.;for(int i=0;i<16;i++){float fi=float(i),r=sqrt((fi+.5)/16.),an=fi*2.39996;vec2 p=sunUV+vec2(cos(an),sin(an))*r*rad;
+            vec3 s=texture2D(tDiffuse,clamp(p,0.,1.)).rgb;float l=max(s.r,max(s.g,s.b));if(!(l>=0.))l=0.;
+            a+=smoothstep(th*.62,th*.9,l)*step(0.,p.x)*step(p.x,1.)*step(0.,p.y)*step(p.y,1.);}
+          gl_FragColor=vec4(vec3(a/16.),k);}`});
+      {const r0=grade.render.bind(grade);grade.render=function(rn,wb,rb,dt,mk){const g=grade.uniforms;
+        if(g.fl.value>0){const u=visMat.uniforms,now=performance.now(),el=Math.min(.1,(now-visT)/1000);visT=now;u.tDiffuse.value=rb.texture;u.sunUV.value.copy(g.sunUV.value);
+          const ry=Math.tan(.0165)/Math.tan((camera.fov||60)*Math.PI/360)*.5;u.rad.value.set(ry/(camera.aspect||1.6),ry);u.th.value=P.dbgTh||P.fx.flareTh||9;u.k.value=visOn?1-Math.exp(-el*10):1;visOn=true;
+          const ac0=rn.autoClear;rn.autoClear=false;grade.fsQuad.material=visMat;rn.setRenderTarget(visRT);grade.fsQuad.render(rn);rn.autoClear=ac0;}
+        else visOn=false;
+        r0(rn,wb,rb,dt,mk);};}},
     view(sc,cam){rpass.scene=sc;rpass.camera=cam;},
     resize(w,h){if(composer)composer.setSize(w,h);},
     render(){const f=P.fx;{const k=f.garage||!bloom.enabled?0:(f.rays||0)*(f.raysVis||0);shafts.enabled=k>.01;if(k>.01){const u=shafts.uniforms;u.amt.value=k*.55;u.sunUV.value.set(f.sunX,f.sunY);u.asp.value=camera.aspect||1.6;u.time.value=f.time%10;}}
       grade.uniforms.flash.value=f.flash;grade.uniforms.time.value=f.time%10;
+      {const g=grade.uniforms,k=f.garage?0:(f.flare||0);g.fl.value=k;if(k>0){g.sunUV.value.set(f.sunX,f.sunY);g.flWet.value=f.flareWet||0;if(f.flareC)g.flTint.value.fromArray(f.flareC);}}
       grade.uniforms.ca.value=f.garage?.0003:.0002+f.air*f.speed*.004;grade.uniforms.warp.value=f.garage?0:(f.warp||0);grade.uniforms.ctr.value.set(f.cx==null?.5:f.cx,f.cy==null?.5:f.cy);grade.uniforms.asp.value=camera.aspect||1.6;bloom.strength=f.garage?.3:.42+f.air*f.speed*.25;bloom.threshold=f.garage?1.18:1;      /* indoors the glow is weaker and starts higher (2026-12-08, "the glare from the cars in the lobby is a little much"): lamps and light strips still glow, lit paint does not */composer.render();},
     bloomOn(b){if(bloom)bloom.enabled=!!b;},
+    glare(){const b=new Uint16Array(4);try{renderer.readRenderTargetPixels(visRT,0,0,1,1,b);}catch(e){return {err:''+e};}const g=grade.uniforms;return {seen:+THREE.DataUtils.fromHalfFloat(b[0]).toFixed(3),on:g.fl.value,x:+g.sunUV.value.x.toFixed(3),y:+g.sunUV.value.y.toFixed(3),wet:g.flWet.value};},      /* test: how much of the sun the glare pass can see just now */
     get composer(){return composer;}};
   return P;})();
 function resize(){const w=window.innerWidth,h=window.innerHeight;renderer.setSize(w,h,false);Post.resize(w,h);
@@ -7475,45 +7508,46 @@ LOBBY.boot();
    Only the race world changes; the locker room keeps its own light. Nothing here changes how the car drives. */
 const WX=(function(){
   const B=Object.assign({},SKY0,{name:'Golden hour',sun:[-.55,.085,-.83],sunC:[1,.60,.33],sunI:2.7,skyC:[.52,.55,.80],gndC:[.30,.21,.17],hemiI:.42,shC:[.62,.68,1],shI:.55,
-    fogC:[.265,.185,.215],fogD:.00021,rain:0,rainA:.3,wet:0,storm:0,shafts:0,head:2.6,wind:[4,1],odds:3,pool:.3,
+    fogC:[.265,.185,.215],fogD:.00021,rain:0,rainA:.3,wet:0,storm:0,shafts:0,head:2.6,wind:[4,1],odds:3,pool:.3,flare:.85,flareC:[1,.72,.46],      /* sun glare (12-post.js): how strong, and its colour; 0 in every weather whose sun is behind a cloud deck or is a moon */
+    
     mt:null,mtCap:null});      /* the mountain on the horizon (06-landmarks.js) takes no haze: mt / mtCap = its colour and its snow cap's in this light (null = as built), false = out of sight */
   const P=o=>Object.assign({},B,o),grey=(v,b)=>[v,v*1.04,v*(b||1.16)];
-  const NIGHT={sun:[.42,.52,-.74],zen:[.003,.005,.016],mid:[.007,.011,.032],hor0:[.030,.026,.055],hor1:[.045,.032,.06],hor2:[.06,.04,.065],band0:[.02,.02,.045],band1:[.03,.025,.05],
+  const NIGHT={flare:0,sun:[.42,.52,-.74],zen:[.003,.005,.016],mid:[.007,.011,.032],hor0:[.030,.026,.055],hor1:[.045,.032,.06],hor2:[.06,.04,.065],band0:[.02,.02,.045],band1:[.03,.025,.05],
     g0:[.012,.016,.03],g1:[.03,.04,.07],g2:[.2,.24,.34],disc:[2.6,2.8,3.2],k:[0,.4,.6,0],k2:[.52,.72,.99955,.99966],ci0:[.02,.024,.045],ci1:[.07,.08,.13],cb0:[.008,.01,.022],cb1:[.014,.016,.03],
     cl0:[.04,.05,.09],cl1:[.11,.13,.2],below:[.008,.008,.016],fx:[1,0,0,0],sunC:[.45,.55,.95],sunI:.5,skyC:[.10,.13,.26],gndC:[.07,.055,.06],hemiI:.55,shC:[.4,.5,.9],shI:.3,
     fogC:[.018,.02,.042],fogD:.00026,head:5,pool:.085,mt:[.012,.014,.03],mtCap:[.05,.06,.09]};
   const LIST={
     dusk:B,
-    day:P({name:'Clear day',odds:2,mt:[.30,.38,.56],mtCap:[.92,.94,.97],sun:[-.50,.62,-.60],zen:[.045,.12,.40],mid:[.13,.28,.62],hor0:[.46,.58,.78],hor1:[.52,.63,.80],hor2:[.70,.74,.80],band0:[.36,.50,.76],band1:[.44,.56,.78],
+    day:P({name:'Clear day',flare:1,flareC:[1,.95,.86],odds:2,mt:[.30,.38,.56],mtCap:[.92,.94,.97],sun:[-.50,.62,-.60],zen:[.045,.12,.40],mid:[.13,.28,.62],hor0:[.46,.58,.78],hor1:[.52,.63,.80],hor2:[.70,.74,.80],band0:[.36,.50,.76],band1:[.44,.56,.78],
       k:[0,.4,.7,0],k2:[.57,.76,.99962,.99985],g0:[.10,.09,.07],g1:[.25,.23,.2],g2:[1.2,1.15,1.05],disc:[14,13.5,12.5],ci0:[.80,.84,.92],ci1:[1,1,1],cb0:[.50,.56,.70],cb1:[.58,.62,.72],cl0:[1,1,1.02],cl1:[1.2,1.17,1.1],
       below:[.20,.22,.26],sunC:[1,.95,.84],sunI:3,skyC:[.50,.66,1],gndC:[.36,.33,.29],hemiI:.8,shC:[.7,.8,1],shI:.5,fogC:[.40,.50,.66],fogD:.00015}),
-    overcast:P({name:'Overcast',odds:1,mt:false,sun:[-.4,.7,-.59],k:[0,0,0,1],ovc:[.42,.44,.49],hor0:grey(.45),hor1:grey(.45),hor2:grey(.47),band0:grey(.44),band1:grey(.44),mid:grey(.42),zen:grey(.40),
+    overcast:P({name:'Overcast',flare:0,odds:1,mt:false,sun:[-.4,.7,-.59],k:[0,0,0,1],ovc:[.42,.44,.49],hor0:grey(.45),hor1:grey(.45),hor2:grey(.47),band0:grey(.44),band1:grey(.44),mid:grey(.42),zen:grey(.40),
       g0:[0,0,0],g1:[.1,.1,.1],g2:[0,0,0],below:[.15,.15,.17],sunC:[.85,.88,.95],sunI:.5,skyC:[.62,.66,.74],gndC:[.30,.29,.28],hemiI:1.05,shC:[.8,.85,1],shI:.5,fogC:[.37,.39,.43],fogD:.00034}),
     /* 2026-12-07, the player: "what about a foggy one". The sky is one pale sheet the colour of the haze, so buildings fade into it with no line where they end;
        the sun is a faint brighter patch; the road is damp; the haze is fifteen times the sunset's (half the picture gone by about 260 m, nearly all by 500). */
-    fog:P({name:'Fog',odds:1.2,mt:false,sun:[-.5,.34,-.79],k:[0,0,0,1],ovc:[.56,.58,.62],hor0:grey(.57,1.1),hor1:grey(.57,1.1),hor2:grey(.58,1.1),band0:grey(.56,1.1),band1:grey(.56,1.1),mid:grey(.56,1.1),zen:grey(.55,1.1),
+    fog:P({name:'Fog',flare:0,odds:1.2,mt:false,sun:[-.5,.34,-.79],k:[0,0,0,1],ovc:[.56,.58,.62],hor0:grey(.57,1.1),hor1:grey(.57,1.1),hor2:grey(.58,1.1),band0:grey(.56,1.1),band1:grey(.56,1.1),mid:grey(.56,1.1),zen:grey(.55,1.1),
       g0:[0,0,0],g1:[.2,.19,.16],g2:[0,0,0],below:[.5,.52,.56],sunC:[1,.94,.84],sunI:.55,skyC:[.66,.69,.75],gndC:[.36,.35,.34],hemiI:.95,shC:[.8,.85,1],shI:.35,fogC:[.56,.58,.62],fogD:.0032,wet:.45,head:4.5}),
-    rain:P({name:'Rain',odds:1.5,mt:false,sun:[-.4,.7,-.59],k:[0,0,0,1],ovc:[.25,.27,.32],hor0:grey(.27),hor1:grey(.27),hor2:grey(.28),band0:grey(.26),band1:grey(.26),mid:grey(.25),zen:grey(.24),
+    rain:P({name:'Rain',flare:0,odds:1.5,mt:false,sun:[-.4,.7,-.59],k:[0,0,0,1],ovc:[.25,.27,.32],hor0:grey(.27),hor1:grey(.27),hor2:grey(.28),band0:grey(.26),band1:grey(.26),mid:grey(.25),zen:grey(.24),
       g0:[0,0,0],g1:[.05,.05,.055],g2:[0,0,0],below:[.10,.10,.12],sunC:[.8,.85,.95],sunI:.25,skyC:[.5,.55,.66],gndC:[.26,.25,.25],hemiI:.85,shC:[.7,.78,1],shI:.4,fogC:[.23,.25,.30],fogD:.00062,
       rain:1,rainA:.34,wet:1,wind:[6,2]}),
-    sunshower:P({name:'Sun shower',odds:1,mt:[.32,.38,.52],mtCap:[.9,.9,.9],sun:[-.62,.36,-.70],zen:[.05,.12,.38],mid:[.15,.28,.58],hor0:[.46,.54,.70],hor1:[.60,.60,.66],hor2:[.95,.82,.62],band0:[.38,.48,.70],band1:[.56,.56,.66],
+    sunshower:P({name:'Sun shower',flare:.9,flareC:[1,.9,.74],odds:1,mt:[.32,.38,.52],mtCap:[.9,.9,.9],sun:[-.62,.36,-.70],zen:[.05,.12,.38],mid:[.15,.28,.58],hor0:[.46,.54,.70],hor1:[.60,.60,.66],hor2:[.95,.82,.62],band0:[.38,.48,.70],band1:[.56,.56,.66],
       k:[0,.3,.9,0],k2:[.44,.66,.99962,.99985],g0:[.16,.13,.08],g1:[.36,.3,.2],g2:[1.3,1.2,1],disc:[13,12,10],ci0:[.7,.72,.8],ci1:[1.05,1,.92],cb0:[.30,.33,.42],cb1:[.40,.40,.46],cl0:[.95,.93,.9],cl1:[1.4,1.25,1],
       below:[.18,.19,.22],fx:[0,1,0,0],sunC:[1,.88,.68],sunI:2.6,skyC:[.5,.62,.92],gndC:[.34,.31,.27],hemiI:.65,shC:[.7,.8,1],shI:.5,fogC:[.42,.46,.55],fogD:.00024,rain:.7,rainA:.5,wet:.9}),
-    rainbow:P({name:'After the rain',odds:1,mt:[.30,.25,.40],mtCap:[.95,.75,.7],sun:[-.6,.22,-.77],zen:[.04,.09,.30],mid:[.14,.24,.52],hor0:[.42,.46,.62],hor1:[.70,.55,.50],hor2:[1.1,.75,.42],band0:[.38,.42,.62],band1:[.72,.56,.52],
+    rainbow:P({name:'After the rain',flare:.85,flareC:[1,.8,.56],odds:1,mt:[.30,.25,.40],mtCap:[.95,.75,.7],sun:[-.6,.22,-.77],zen:[.04,.09,.30],mid:[.14,.24,.52],hor0:[.42,.46,.62],hor1:[.70,.55,.50],hor2:[1.1,.75,.42],band0:[.38,.42,.62],band1:[.72,.56,.52],
       k:[.2,.5,.8,0],g0:[.2,.13,.06],g1:[.45,.32,.18],g2:[1.3,1.1,.8],disc:[11,10,8],cb0:[.22,.22,.32],cb1:[.4,.32,.36],cl0:[.8,.7,.7],cl1:[1.5,1,.6],below:[.13,.12,.15],fx:[0,1.3,0,0],
       sunC:[1,.78,.5],sunI:2.8,skyC:[.5,.58,.85],gndC:[.32,.26,.22],hemiI:.55,fogC:[.33,.30,.36],fogD:.0002,wet:1}),
-    rays:P({name:'Sun through cloud',odds:1.5,mt:[.20,.18,.24],mtCap:[.6,.5,.45],sun:[-.58,.30,-.76],zen:[.06,.10,.26],mid:[.20,.26,.46],hor0:[.36,.36,.46],hor1:[.62,.50,.42],hor2:[1.2,.85,.45],band0:[.34,.36,.48],band1:[.7,.55,.42],
+    rays:P({name:'Sun through cloud',flare:.6,flareC:[1,.8,.54],odds:1.5,mt:[.20,.18,.24],mtCap:[.6,.5,.45],sun:[-.58,.30,-.76],zen:[.06,.10,.26],mid:[.20,.26,.46],hor0:[.36,.36,.46],hor1:[.62,.50,.42],hor2:[1.2,.85,.45],band0:[.34,.36,.48],band1:[.7,.55,.42],
       k:[0,.2,.97,0],k2:[.36,.56,.99962,.99985],g0:[.3,.2,.08],g1:[.6,.42,.2],g2:[1.6,1.3,.8],disc:[12,10,7],cb0:[.09,.09,.13],cb1:[.14,.12,.14],cl0:[.5,.45,.45],cl1:[1.8,1.3,.7],below:[.11,.10,.11],fx:[0,0,1,0],
       sunC:[1,.78,.48],sunI:2.3,skyC:[.45,.48,.62],gndC:[.30,.24,.2],hemiI:.45,fogC:[.30,.27,.27],fogD:.00032,shafts:1}),
     night:P(Object.assign({name:'Night',odds:2},NIGHT)),
     nightrain:P(Object.assign({},NIGHT,{name:'Night rain',odds:1,mt:false,k:[0,0,0,1],ovc:[.036,.032,.05],fx:[0,0,0,0],disc:[0,0,0],g0:[0,0,0],g1:[.02,.02,.03],g2:[0,0,0],sunI:.2,fogC:[.022,.022,.04],fogD:.0006,
       rain:1,rainA:.22,wet:1,wind:[6,2]})),
-    storm:P({name:'Thunderstorm',odds:1,mt:false,pool:.16,sun:[-.4,.7,-.59],k:[0,0,0,1],ovc:[.10,.11,.15],hor0:grey(.12),hor1:grey(.12),hor2:grey(.13),band0:grey(.115),band1:grey(.115),mid:grey(.11),zen:grey(.10),
+    storm:P({name:'Thunderstorm',flare:0,odds:1,mt:false,pool:.16,sun:[-.4,.7,-.59],k:[0,0,0,1],ovc:[.10,.11,.15],hor0:grey(.12),hor1:grey(.12),hor2:grey(.13),band0:grey(.115),band1:grey(.115),mid:grey(.11),zen:grey(.10),
       g0:[0,0,0],g1:[.02,.02,.025],g2:[0,0,0],below:[.05,.05,.065],sunC:[.6,.66,.8],sunI:.15,skyC:[.36,.40,.52],gndC:[.2,.2,.21],hemiI:.62,shC:[.6,.7,1],shI:.3,fogC:[.11,.12,.16],fogD:.0008,
       rain:1.6,rainA:.36,wet:1,storm:1,wind:[15,6],head:4})};
   const IDS=Object.keys(LIST);
   let cur=B,id='dusk',last='',time=0,rainMesh=null,rainK=0,pm=null,envMesh=null,envScene=null;const env={dusk:scene.environment};
-  const camWas=new V3(),camVel=new V3(),tmp=new V3(),fwd=new V3(),flashDir=new V3(.3,.4,-.86);let camOK=false;
+  const camWas=new V3(),camVel=new V3(),tmp=new V3(),tmp2=new V3(),fwd=new V3(),flashDir=new V3(.3,.4,-.86);let camOK=false;
   const L={next:2,t:9,boom:[]};      /* lightning: seconds to the next strike, seconds since the last, thunder still to sound */
   let aud=null;
   function skySet(u,p){for(const n in SKY0)u[n].value.fromArray(p[n]);}
@@ -7571,8 +7605,11 @@ const WX=(function(){
       const u=skyDome.material.uniforms;u.fx.value.w=f*1.4;u.flashDir.value.copy(flashDir);
       hemiLight.intensity=p.hemiI+f*2.4;scene.fog.color.setRGB(p.fogC[0]+f*.3,p.fogC[1]+f*.33,p.fogC[2]+f*.42);
       /* where the sun is on the screen, for the shafts of light (Post) */
-      if(p.shafts>0){camera.getWorldDirection(fwd);const d=fwd.dot(SUN);tmp.copy(SUN).multiplyScalar(5000).add(camera.position).project(camera);
-        Post.fx.raysVis=clamp((d-.15)/.35,0,1);Post.fx.sunX=tmp.x*.5+.5;Post.fx.sunY=tmp.y*.5+.5;}else Post.fx.raysVis=0;}};
+      /* and for the sun glare: only while the sun is ahead of the camera and on, or just off, the screen (how much of it shows is measured in Post) */
+      if(p.shafts>0||p.flare>0){camera.getWorldDirection(fwd);tmp.copy(SUN).multiplyScalar(15000).add(skyDome.position);const d=fwd.dot(tmp2.copy(tmp).sub(camera.position).normalize());tmp.project(camera);      /* the sun's disc is a place on the sky dome (radius 15 km about the middle of the map), not a direction from the camera: two kilometres out from the middle it sits several degrees from where the bare direction points */
+        Post.fx.raysVis=p.shafts>0?clamp((d-.15)/.35,0,1):0;Post.fx.sunX=tmp.x*.5+.5;Post.fx.sunY=tmp.y*.5+.5;
+        Post.fx.flare=d>.05&&Math.abs(tmp.x)<1.1&&Math.abs(tmp.y)<1.1?p.flare:0;Post.fx.flareTh=Math.max(p.disc[0],p.disc[1],p.disc[2]);Post.fx.flareC=p.flareC;Post.fx.flareWet=clamp(p.wet,0,1)*(p.rain>0?1:.6);}
+      else Post.fx.raysVis=Post.fx.flare=0;}};
   return W;})();
 /* ---------- state ---------- */
 let state='title',sel=Math.max(0,CARS.findIndex(c=>c.id===save.car)),roadCam2D=false,auto=false;
@@ -9163,7 +9200,8 @@ get DMG(){return DMG;},
     /** the cup's scoreboard: climb(round,t,place) = a still of second t after that round (0 to 3) with a made-up field and the player in that place; climb(round) plays it; climb() ends it */
     climb(round,t,place){if(round===undefined){climbEnd();return false;}climbShow(round,t,null,place);return {on:CLIMB.on,end:CLIMB.end,cut:CLIMB.cut};},tourMaps(){return tourMaps();},
     /** the weather: wx() = which is on and the list; wx(id) puts one on now; wx(id,{flash:1}) also fires a lightning strike */
-    wx(id,o){if(id)WX.set(id);return {id:WX.id,name:WX.name,choice:WX.choice(),ids:WX.IDS};},
+    glare(th){if(th!==undefined)Post.dbgTh=th;return Post.glare();},      /* sun glare: {seen 0..1 = share of the sun's disc in view, on = the weather's strength (0 = off), x,y = where the sun is on the screen}; glare(1e9) switches the glare off for a comparison, glare(0) back on */
+wx(id,o){if(id)WX.set(id);return {id:WX.id,name:WX.name,choice:WX.choice(),ids:WX.IDS};},
     /** turbine halls: turb() = the halls (start, fans), the clock, and how many fans the player has been through / hit and rivals have hit; turb(x) also gives the margin at x for each fan now */
     turbAt(t){turbT=t;turbTick(0);return turbT;},
     turb(x){return {halls:TURB.map(z=>({s0:z.s0,len:z.len,fans:z.fans.map(f=>({s:f.s,w:f.w,m:x===undefined?null:+turbMargin(f,x).toFixed(2)}))})),t:+turbT.toFixed(2),passed:TURB.passed||0,hits:TURB.hits||0,rivalHits:TURB.rivalHits||0,x:+player.x.toFixed(1)};},
