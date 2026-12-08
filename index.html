@@ -1030,7 +1030,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 2:59 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 3:41 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -6345,11 +6345,11 @@ const PSTAT={top:{name:'Air speed',jp:'速',part:'Turbine'},acc:{name:'Thrust',j
   road:{name:'Road speed',jp:'駆',part:'Gearbox',k:1.2,what:'higher top speed on the road, where every car otherwise stops at 266 km/h'},
   /* diff and regen: added 2026-12-08. I had offered them as "two more parts you could add"; the player: "can you also add the new parts please".
      diff, the Differential: sliding fills the boost bar that much faster and a finished drift pays that much more (15-sim.js). +9% Street to +54% Altitude.
-     regen, the Recharger: the boost bar fills by itself while you are not boosting, (stat - 1) x .06 of a standard bar a second: +6% Street is a full bar in
+     regen, the Recharger: the boost bar fills by itself while you are not boosting, in steps of a tenth (15-sim.js), at (stat - 1) x .06 of a standard bar a second: +6% Street is a full bar in
      about four and a half minutes, +36% Altitude one in 46 seconds. No car has any without the part. Rivals are dealt neither (their boost is worked out
      differently, and an extra draw would change the field the test runs are compared against). */
   diff:{name:'Drift boost',jp:'滑',part:'Differential',k:3,what:'drifting fills the boost bar faster and a finished drift pays more'},
-  regen:{name:'Boost regen',jp:'充',part:'Recharger',k:2,what:'the boost bar slowly refills by itself while you are not boosting'},
+  regen:{name:'Boost regen',jp:'充',part:'Recharger',k:2,what:'the boost bar refills by itself, a tenth at a time, while you are not boosting'},
   /* armor: added 2026-12-08, the player: "add a part for durability". A roll cage: every knock is that much less likely to break something, and wears the car
      that much less towards the next fault (14b-damage.js, dmgHit). +9% Street to +54% Altitude. It cannot itself be damaged. Rivals are never damaged, so they are
      not dealt one (14-state.js). Keep it LAST in this list: the locker room, the workshop and the results list the kinds in this order. */
@@ -7824,7 +7824,7 @@ function startRace(){
   RACE_PAY=carPay(CARS[ci]);RACE_HARD=carHard(CARS[ci]);
   {const T=tourLive();tourRace=null;if(T&&T.car===CARS[ci].id&&MAP_ID===T.maps[T.round]){tourRace=T;T.racing=true;if(!Array.isArray(T.field)||T.field.length!==TOUR[T.round].left-1)T.field=RIVAL_POOL.map((r,k)=>k).sort((a,b)=>RIVAL_POOL[b].skill-RIVAL_POOL[a].skill).slice(0,TOUR[T.round].left-1);store();RACE_HARD+=TOUR_HARD[T.round];}
     const ch=$('tourChip');if(ch){ch.hidden=!tourRace;if(tourRace){const R=TOUR[T.round];ch.textContent='Cup\u2002'+R.name+'\u2002'+(T.round<3?'top '+R.need+' of '+R.left+' go through':'win it');}}}
-  Object.assign(player,{s:8,x:-5.2,y:0,v:0,psi:0,th:0,lap:0,boost:.3,rings:0,hitT:0,done:false,yaw:0,beta:0,drift:0,driftT:0,chain:0,hold:0,sPrev:false,draft:0,towT:0,near:0,bumps:0,kick:0,slide:0,stv:0,hitW:0,pads:0,crash:0,dzCr:0,fansOk:0,fanHit:0,onWall:false});ghostBuild(player.g);ghRec=[];ghNext=0;ghrRec=[];ghrNext=0;ghI=0;dmgReset();player.padT=null;player.padHits=0;player.oPrev=false;player.padTap=false;{const sk=lookOf(CARS[ci].id).k.smoke;player.smokeK=sk?sk.kit:null;}      /* the tyre smoke this car wears */
+  Object.assign(player,{s:8,x:-5.2,y:0,v:0,psi:0,th:0,lap:0,boost:.3,rings:0,hitT:0,done:false,yaw:0,beta:0,drift:0,driftT:0,chain:0,hold:0,sPrev:false,draft:0,towT:0,near:0,bumps:0,kick:0,slide:0,stv:0,hitW:0,pads:0,crash:0,regenAcc:0,dzCr:0,fansOk:0,fanHit:0,onWall:false});ghostBuild(player.g);ghRec=[];ghNext=0;ghrRec=[];ghrNext=0;ghI=0;dmgReset();player.padT=null;player.padHits=0;player.oPrev=false;player.padTap=false;{const sk=lookOf(CARS[ci].id).k.smoke;player.smokeK=sk?sk.kit:null;}      /* the tyre smoke this car wears */
   /* the field: the nine regulars, or in a cup round everyone still in it. Nine line up one behind the other as they always have; a bigger field forms rows of five
      over the same 90 m, the quickest at the front, so the player starts at the back of all of them */
   {const lesson=TUT.pending&&!tourRace;TUT.pending=false;TUT.on=false;FREE=!tourRace&&(!!save.free||lesson);$('hud').classList.toggle('free',FREE);if(FREE){const ch=$('tourChip');if(ch){ch.hidden=false;ch.textContent=lesson?'Driving lesson':'Free play\u2002no rivals, no finish';}}DZC.z=null;DZC.score=0;if(lesson)tutBegin();else tutPaint();}
@@ -8329,7 +8329,12 @@ function stepPlayer(dt){
     else if(q&&q.show>0)q.show-=dt;}
   const boosting=B&&p.boost>0&&state==='race';p.bst=boosting;p.gas=W?1:S?-1:0;      /* for the engine sound: throttle and boost as the car has them, autopilot included */
   if(boosting)p.boost=Math.max(0,p.boost-dt*.22/(sp.nitro||1));
-  else if(sp.regen>1&&state==='race'&&p.boost<cap)p.boost=Math.min(cap,p.boost+dt*(sp.regen-1)*.06);      /* the Recharger (11b-cosmetics.js, PSTAT.regen): the bar fills by itself while it is not being used */
+  else if(sp.regen>1&&state==='race'){      /* the Recharger (11b-cosmetics.js, PSTAT.regen): the bar fills by itself while it is not being used */
+    /* In steps of a tenth of a bar, not a trickle (2026-12-08, the player: "I hold down space, and then it just keeps on triggering the circle boost animations
+       and sounds ... make it a +10% every whatever time"). Fed a sliver every frame, an empty bar with the boost key held went boost, empty, boost, empty many
+       times a second, and each start fired the boost's ring and sound. What the part earns is saved up out of sight (p.regenAcc) and handed over a tenth at a
+       time: at the same rate as before that is one step every 4.6 s with the Altitude part, every 28 s with the Street one. A full bar holds one step ready. */
+    p.regenAcc=(p.regenAcc||0)+dt*(sp.regen-1)*.06;if(p.regenAcc>=.1){if(p.boost<cap){p.boost=Math.min(cap,p.boost+.1);p.regenAcc-=.1;}else p.regenAcc=.1;}}
   p.kick=Math.max(0,p.kick-dt);p.slide=Math.max(0,p.slide-dt);const surge=boosting||p.kick>0;
   const vmax=lerp(V_ROAD*(sp.road||1),V_AIR*sp.top,Math.pow(a,1.4))*(surge?BST:1)*(1+.07*(p.draft||0));      // sp.road: the gearbox part (road top speed)
   const thr=lerp(W?1:0,1,ss(.15,.6,a));
