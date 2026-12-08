@@ -8128,7 +8128,8 @@ function dzPaint(){const e=$('dzBox');if(!e)return;const z=DZC.z,on=!!z&&(state=
 
 /* ---- achievements ---- */
 function achSt(){if(!save.st||typeof save.st!=='object')save.st={};const S=save.st;if(!S.wx)S.wx={};if(!S.maps)S.maps={};return S;}
-/* LEVELS (2026-12-08, the player: "for awards make levels so you can keep getting more credits the more you achieve in that specific task").
+/* On screen a level is called a GEAR ("Gear 3", "18 gears earned"): the player, the same day, "instead of levels, like maybe call it gears or something car related". The code still says level.
+   LEVELS (2026-12-08, the player: "for awards make levels so you can keep getting more credits the more you achieve in that specific task").
    An award is now a task with a ladder of levels: [goal, credits, old id]. Reaching a goal pays that level and the next one opens. Where the thing counted has
    no natural end (races, wins, near misses, crates ...) the ladder goes on for ever: `more` = [how much further each extra level is, what each pays].
    save.achL[task] = how many levels of it have been reached. The awards of the first version were single goals with their own ids (save.ach): each is now one
@@ -8168,8 +8169,8 @@ function achTick(dt){achT+=dt;if(achT<1.5)return;achT=0;if(typeof auto!=='undefi
   if(got){store();if(!$('achSheet').hidden)achPaint();if(state==='garage')refreshGarage();}
   if(achQ.length&&!achPop.on)achPop();}
 function achPop(){const e=$('achPop');if(!achQ.length||!e)return;let a=achQ.shift();
-  if(achQ.length>3){let pay=a.pay,n=1;while(achQ.length){pay+=achQ.shift().pay;n++;}a={name:n+' award levels',lvl:0,pay};}      /* a save from before levels can earn a dozen at once: one plate for the lot */
-  achPop.on=true;$('achPopName').textContent=a.name+(a.lvl?' · Level '+a.lvl:'');$('achPopPay').textContent='+'+a.pay.toLocaleString()+' CR';e.hidden=false;e.classList.add('on');
+  if(achQ.length>3){let pay=a.pay,n=1;while(achQ.length){pay+=achQ.shift().pay;n++;}a={name:n+' award gears',lvl:0,pay};}      /* a save from before levels can earn a dozen at once: one plate for the lot */
+  achPop.on=true;$('achPopName').textContent=a.name+(a.lvl?' · Gear '+a.lvl:'');$('achPopPay').textContent='+'+a.pay.toLocaleString()+' CR';e.hidden=false;e.classList.add('on');
   blip(784,.14,'triangle',.09);setTimeout(()=>blip(1175,.3,'triangle',.09),140);setTimeout(()=>{e.classList.remove('on');setTimeout(()=>{e.hidden=true;achPop.on=false;},350);},3200);}
 /* the flag has fallen: add this race to the running totals */
 function achRace(place,TR,crashes){if(typeof auto!=='undefined'&&auto&&!DBG.achTest)return;const S=achSt(),p=player;S.races=(S.races|0)+1;if(place===1)S.wins=(S.wins|0)+1;if(place<=3)S.pods=(S.pods|0)+1;if(crashes===0)S.clean=(S.clean|0)+1;
@@ -8179,11 +8180,11 @@ function achCrates(drops){const S=achSt();S.crates=(S.crates|0)+drops.length;for
 /* every frame of a race or a free drive: the things only the driving knows */
 function achDrive(dt){const p=player,S=achSt();if(typeof auto!=='undefined'&&auto&&!DBG.achTest)return;if(p.v>(S.maxV|0))S.maxV=Math.floor(p.v);if((p.chain|0)+1>(S.chain|0)&&p.drift)S.chain=(p.chain|0)+1;
   if(p.onWall)S.wallT=(S.wallT||0)+dt;if(!p.fanHit&&(p.fansOk|0)>(S.fans|0))S.fans=p.fansOk|0;if(FREE)S.freeM=(S.freeM||0)+p.v*dt;}
-function achPaint(){const B=$('achBody');if(!B)return;$('achCount').textContent=achTotal()+' level'+(achTotal()===1?'':'s')+' earned';
+function achPaint(){const B=$('achBody');if(!B)return;$('achCount').textContent=achTotal()+' gear'+(achTotal()===1?'':'s')+' earned';
   B.innerHTML=ACH.map(a=>{const k=achAt(a),L=achLevel(a,k);let v=0;try{v=a.v();}catch(e){}
-    if(!L)return `<div class="achRow done"><b>${a.name}<small>All ${k} levels</small></b><span>${a.d(a.lv[a.lv.length-1][0])}</span><em>Done</em><strong>paid</strong><i><u style="width:100%"></u></i></div>`;
+    if(!L)return `<div class="achRow done"><b>${a.name}<small>All ${k} gears</small></b><span>${a.d(a.lv[a.lv.length-1][0])}</span><em>Done</em><strong>paid</strong><i><u style="width:100%"></u></i></div>`;
     const g0=k?achLevel(a,k-1).goal:0,f=clamp((v-g0)/Math.max(1,L.goal-g0),0,1);
-    return `<div class="achRow${k?' some':''}"><b>${a.name}<small>Level ${k+1}${a.more?'':' of '+a.lv.length}</small></b><span>${a.d(L.goal)}</span><em>${Math.min(v,L.goal).toLocaleString()} / ${L.goal.toLocaleString()}</em><strong>+${L.pay.toLocaleString()} CR</strong><i><u style="width:${Math.round(100*f)}%"></u></i></div>`;}).join('');}
+    return `<div class="achRow${k?' some':''}"><b>${a.name}<small>Gear ${k+1}${a.more?'':' of '+a.lv.length}</small></b><span>${a.d(L.goal)}</span><em>${Math.min(v,L.goal).toLocaleString()} / ${L.goal.toLocaleString()}</em><strong>+${L.pay.toLocaleString()} CR</strong><i><u style="width:${Math.round(100*f)}%"></u></i></div>`;}).join('');}
 function achShow(){if(state!=='garage')return;achPaint();$('achSheet').hidden=false;}
 function achClose(){$('achSheet').hidden=true;}
 
