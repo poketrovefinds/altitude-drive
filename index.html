@@ -952,7 +952,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 </section>
 <section id="sellSheet" class="layer sheet" hidden>
   <div class="glass">
-    <h2 class="plate">Are you sure?</h2>
+    <h2 class="plate" id="sellAskHead">Are you sure?</h2>
     <p id="sellAskBody"></p>
     <div class="btns"><button class="go" id="sellNo">Keep it<kbd>Esc</kbd></button><button id="sellYes">Sell</button></div>
   </div>
@@ -1025,7 +1025,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 10:32 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 10:46 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -6430,9 +6430,21 @@ function tuned(c){const f=save.fit[c.id]||{},o=Object.assign({},c);for(const st 
   return o;}
 /* the Intake part is the one part you can see: which kind car i wears (-1 = none), on its locker-room car and its race car */
 function applyIntake(i){const f=save.fit[CARS[i].id],it=f&&f.intake&&ITEM(f.intake),t=it&&held(it.id)>0?it.rar:-1;for(const g of [showCars[i],playerCars[i]])if(g)Car.setIntake(g,t);}
+/* A fitted part stays with its car (2026-12-08, the player: "make it impossible to take a part out of a car into another car", "once you put a part in it stays").
+   There is no taking a part off any more, so a part can never go back on the shelf and on to another car. Fitting is for good; the only thing that can happen to
+   a fitted part afterwards is that another part of the same kind is fitted over it, and then the old one is scrapped for what a spare sells for (SELL), never
+   returned. Because none of this can be undone, the buttons go through fitTry, which asks first. Parts fitted before this rule are simply where they are now. */
 function fitPart(id){const c=CARS[sel],it=ITEM(id);if(!it||it.type!=='part'||!save.owned.includes(c.id))return false;const f=save.fit[c.id]||(save.fit[c.id]={});
-  if(f[it.stat]===id)delete f[it.stat];else if(spare(id)>0)f[it.stat]=id;else return false;
-  store();blip(f[it.stat]?740:330,.1,'triangle',.07);if(it.stat==='intake')applyIntake(sel);refreshShop(true);return true;}
+  if(f[it.stat]===id||spare(id)<=0)return false;
+  const old=f[it.stat]&&ITEM(f[it.stat]);f[it.stat]=id;
+  if(old&&held(old.id)>0){save.credits+=Math.round(old.value*SELL);if(--save.parts[old.id]<=0)delete save.parts[old.id];}      /* the part it replaces is scrapped, not put back */
+  store();blip(740,.1,'triangle',.07);if(it.stat==='intake')applyIntake(sel);refreshShop(true);return true;}
+function fitTry(id){const c=CARS[sel],it=ITEM(id);if(!it||it.type!=='part'||!save.owned.includes(c.id))return false;const f=save.fit[c.id]||{};if(f[it.stat]===id||spare(id)<=0)return false;
+  const old=f[it.stat]&&ITEM(f[it.stat]),R=RARITY[it.rar];sellAsk={kind:'fit',id};
+  $('sellAskHead').textContent='Fit for good?';
+  $('sellAskBody').innerHTML='<b>'+it.name+'</b> goes into the '+c.name+' and stays there: a fitted part cannot be taken off or moved to another car.'+(old?' It replaces the '+old.name+', which is scrapped for '+Math.round(old.value*SELL).toLocaleString('en-US')+' CR.':'');
+  $('sellNo').innerHTML='Not now<kbd>Esc</kbd>';$('sellYes').innerHTML=(old?'Replace':'Fit')+'<kbd>Enter</kbd>';
+  $('sellAskBody').style.setProperty('--rc',R.col);$('sellSheet').hidden=false;blip(520,.08,'square',.06);return false;}
 let sellLock=0;
 function sellPart(id){const it=ITEM(id);if(!it||it.type!=='part'||spare(id)<=0||performance.now()<sellLock)return false;save.credits+=Math.round(it.value*SELL);
   if(--save.parts[id]<=0){delete save.parts[id];sellLock=performance.now()+500;}      // the row is gone and the next one slides under the pointer: ignore the next click for a moment
@@ -6511,7 +6523,7 @@ function closeReveal(){if(!rv)return;rv.timers.forEach(clearTimeout);rv=null;$('
 $('reveal').addEventListener('click',e=>{if(!rv||e.detail===0)return;const b=e.target.closest('button');      // detail 0 = a click made by the keyboard on a focused button: the keys are handled in 17-input.js
   if(!b||rv.phase<3){revealSkip();return;}
   const d=rv.d,cr=rv.cr,m=rv.drops?rv.drops.length:1;closeReveal();
-  if(b.id==='rvAgain')openCrate(cr.id,m);else if(b.id==='rvFit'){if(d.it.type==='part')fitPart(d.it.id);else equip(d.it.id);}});
+  if(b.id==='rvAgain')openCrate(cr.id,m);else if(b.id==='rvFit'){if(d.it.type==='part')fitTry(d.it.id);else equip(d.it.id);}});
 
 /* ---- pictures of things, drawn once on a canvas and kept as data URLs (thumbCache): paint chips, part icons, crates, the cars themselves ---- */
 const shade=(hex,k)=>{const f=v=>Math.round(clamp(k<=1?v*k:v+(255-v)*(k-1),0,255));return 'rgb('+f((hex>>16)&255)+','+f((hex>>8)&255)+','+f(hex&255)+')';};      // k < 1 darker, 1..2 towards white
@@ -6705,23 +6717,23 @@ let sellAsk=null;
 function sellTry(kind,id){const ids=kind==='all'?Object.keys(save.parts):[id];let n=0,cr=0,top=null;
   for(const q of ids){const it=ITEM(q);if(!it||it.type!=='part'||it.rar<4)continue;const sp=spare(q);if(sp<=0)continue;const k=kind==='one'?1:sp;n+=k;cr+=k*Math.round(it.value*SELL);if(!top||it.rar>top.rar)top=it;}
   if(!n)return kind==='one'?sellPart(id):sellMany(kind==='all'?undefined:id);
-  sellAsk={kind,id};const R=RARITY[top.rar];
+  sellAsk={kind,id};const R=RARITY[top.rar];$('sellAskHead').textContent='Are you sure?';$('sellNo').innerHTML='Keep it<kbd>Esc</kbd>';
   const amt=cr.toLocaleString('en-US')+' CR';
   $('sellAskBody').innerHTML=(n>1?'This sells <b>'+n+' Mythic or Altitude parts</b> for '+amt+'.':'<b>'+top.name+'</b> is '+R.name+' and sells for '+amt+'.')+' Parts this rare drop very seldom, and a sale cannot be undone.';
   $('sellYes').textContent='Sell +'+amt;
   $('sellAskBody').style.setProperty('--rc',R.col);$('sellSheet').hidden=false;blip(520,.08,'square',.06);return false;}
-function sellAskClose(yes){const a=sellAsk;sellAsk=null;$('sellSheet').hidden=true;if(!yes||!a)return;sellLock=0;if(a.kind==='one')sellPart(a.id);else sellMany(a.kind==='all'?undefined:a.id);}
+function sellAskClose(yes){const a=sellAsk;sellAsk=null;$('sellSheet').hidden=true;if(!yes||!a)return;sellLock=0;if(a.kind==='fit'){fitPart(a.id);return;}if(a.kind==='one')sellPart(a.id);else sellMany(a.kind==='all'?undefined:a.id);}
 function sellAllClick(){if(performance.now()<sellArm){sellTry('all');return;}sellArm=performance.now()+4000;blip(520,.08,'square',.06);refreshShop(true);setTimeout(()=>{if(sellArm&&performance.now()>=sellArm){sellArm=0;refreshShop(true);}},4100);}
 function partsView(){const c=CARS[sel],mine=save.owned.includes(c.id),f=save.fit[c.id]||{},t=tuned(c),pct=v=>'+'+Math.round(v*100)+'%';
   const parts=ITEMS.filter(i=>i.type==='part'&&held(i.id)>0).sort((a,b)=>b.rar-a.rar||a.stat.localeCompare(b.stat));let total=0;parts.forEach(it=>total+=held(it.id));
-  let h=`<div class="viewHead"><b>Fitted to the ${c.name}</b><span class="label">one part per slot</span></div><div class="slots">`+Object.keys(PSTAT).map((st,n)=>{const it=f[st]&&ITEM(f[st]);
+  let h=`<div class="viewHead"><b>Fitted to the ${c.name}</b><span class="label">one part per slot · a fitted part stays with this car</span></div><div class="slots">`+Object.keys(PSTAT).map((st,n)=>{const it=f[st]&&ITEM(f[st]);
       return `<div class="slotCard${it?'':' empty'}" style="--rc:${it?RARITY[it.rar].col:'var(--edge)'};--i:${n}">${it?pic(it):`<img class="pic part ghost" src="${partIcon(st,0)}" alt="">`}<span class="label">${PSTAT[st].name}</span><b>${Math.round(t[st]*100)}${it?`<i>${pct(it.bonus)}</i>`:''}</b>
-        <span class="bar"><i style="width:${baseStat(c,st)/statMax(st)*100}%"></i><u style="width:${(t[st]-baseStat(c,st))/statMax(st)*100}%"></u></span><small>${it?it.name:'Empty slot'}</small>${it?`<button data-fit="${it.id}">Remove</button>`:''}</div>`;}).join('')+'</div>';
+        <span class="bar"><i style="width:${baseStat(c,st)/statMax(st)*100}%"></i><u style="width:${(t[st]-baseStat(c,st))/statMax(st)*100}%"></u></span><small>${it?it.name:'Empty slot'}</small></div>`;}).join('')+'</div>';
   h+=`<div class="viewHead sub"><b>Your parts</b><span class="label">${total?total+' held · spares sell for '+Math.round(SELL*100)+'% of their value':''}</span>${(w=>w.n?`<button class="sellAll${performance.now()<sellArm?' arm':''}" data-sellall="1">${performance.now()<sellArm?'Press again · sell '+w.n+' for +'+w.cr.toLocaleString()+' CR':'Sell all spares · '+w.n+' · +'+w.cr.toLocaleString()+' CR'}</button>`:'')(spareWorth())}</div>`;
   if(!mine)h+=`<p class="hint">Unlock the ${c.name} in the locker room to fit parts to it.</p>`;
   if(!parts.length)h+=`<div class="emptyState"><img src="${partIcon('top',0)}" alt=""><img src="${partIcon('acc',1)}" alt=""><img src="${partIcon('hand',2)}" alt=""><p>No parts yet. Turbines, thrusters and gyros raise air speed, thrust and handling; a gearbox raises top speed on the road; a nitro injector makes boost last, a fuel tank holds more of it, tyres grip the road, a magnet pulls in rings.</p><button data-tab="crates">Open a Parts Crate</button></div>`;
   else h+='<div class="partList">'+parts.map((it,n)=>{const sp=spare(it.id),on=f[it.stat]===it.id,R=RARITY[it.rar];
-      return `<div class="prow" style="--rc:${R.col};--i:${n}">${pic(it)}<div class="detTxt"><b>${it.name}</b><small><span style="color:${R.col}">${R.name}</span> · ${pct(it.bonus)} ${PSTAT[it.stat].name.toLowerCase()}</small></div><span class="count">×${held(it.id)}<small>${on?'fitted · ':''}${sp} spare</small></span><span class="acts"><button data-fit="${it.id}" ${mine&&(on||sp>0)?'':'disabled'}>${on?'Remove':'Fit'}</button><button data-sell="${it.id}" ${sp>0?'':'disabled'}>Sell one +${Math.round(it.value*SELL).toLocaleString()} CR</button>${sp>1?`<button data-sellrow="${it.id}">Sell all ${sp} +${(sp*Math.round(it.value*SELL)).toLocaleString()} CR</button>`:''}</span></div>`;}).join('')+'</div>';
+      return `<div class="prow" style="--rc:${R.col};--i:${n}">${pic(it)}<div class="detTxt"><b>${it.name}</b><small><span style="color:${R.col}">${R.name}</span> · ${pct(it.bonus)} ${PSTAT[it.stat].name.toLowerCase()}</small></div><span class="count">×${held(it.id)}<small>${on?'fitted · ':''}${sp} spare</small></span><span class="acts"><button data-fit="${it.id}" ${mine&&!on&&sp>0?'':'disabled'}>${on?'Fitted':f[it.stat]?'Replace':'Fit'}</button><button data-sell="${it.id}" ${sp>0?'':'disabled'}>Sell one +${Math.round(it.value*SELL).toLocaleString()} CR</button>${sp>1?`<button data-sellrow="${it.id}">Sell all ${sp} +${(sp*Math.round(it.value*SELL)).toLocaleString()} CR</button>`:''}</span></div>`;}).join('')+'</div>';
   return h;}
 function refreshShop(keepScroll){if(state!=='shop')return;setHiCar(sel);const c=CARS[sel],view=$('shopView'),sc=view.scrollTop;cages.forEach((g,i)=>g.visible=i!==sel&&!save.owned.includes(CARS[i].id));      // the car on the stand is shown without its cage, locked or not
   $('shopCredits').innerHTML=crHtml(save.credits);$('shopCar').textContent=c.name;$('shopCarState').textContent=save.owned.includes(c.id)?'In your locker':'Not unlocked yet';
@@ -6744,7 +6756,7 @@ function shopClick(id){const it=id[0]==='-'?null:ITEM(id);audioOn();
   if(it&&!haveItem(it)){shopPick=shopPick===id?null:id;shopHover=null;blip(330,.06,'triangle',.05);refreshShop(true);return;}      // a locked item: keep it on the car to look at
   shopPick=null;shopHover=null;equip(id);}
 $('shop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||rv||b.disabled)return;audioOn();const ds=b.dataset;
-  if(ds.crate)openCrate(ds.crate,+ds.n||1);else if(ds.item)shopClick(ds.item);else if(ds.fit)fitPart(ds.fit);else if(ds.sell)sellTry('one',ds.sell);else if(ds.sellrow)sellTry('row',ds.sellrow);else if(ds.sellall)sellAllClick();else if(ds.tab)setShopTab(ds.tab,ds.show);
+  if(ds.crate)openCrate(ds.crate,+ds.n||1);else if(ds.item)shopClick(ds.item);else if(ds.fit)fitTry(ds.fit);else if(ds.sell)sellTry('one',ds.sell);else if(ds.sellrow)sellTry('row',ds.sellrow);else if(ds.sellall)sellAllClick();else if(ds.tab)setShopTab(ds.tab,ds.show);
   else if(b.id==='btnShopBack'){leaveShop();toGarage();}else if(b.id==='btnShopAlbum'){leaveShop();toAlbum('shop');}else if(b.id==='btnShopPrev')shopCar(-1);else if(b.id==='btnShopNext')shopCar(1);});
 $('shopView').addEventListener('mouseover',e=>{const b=e.target.closest('[data-item]'),id=b?b.dataset.item:null;if(id===shopHover||rv)return;shopHover=id;shopDetail();shopLook(true);});
 $('shopView').addEventListener('mouseleave',()=>{if(!shopHover)return;shopHover=null;shopDetail();shopLook(false);});
@@ -8615,7 +8627,7 @@ function confirmKey(){if(state==='title'){audioOn();toGarage();}else if(state===
 function pause(){if(state==='race'||state==='count'){$('btnRestart').hidden=!!tourRace;$('btnQuit').textContent=tourRace?'Forfeit the cup':'Locker room';resumeTo=state;state='pause';show('pause');engineSound(0,0,false);}}
 function resume(){state=resumeTo;show('hud');}
 window.addEventListener('keydown',e=>{if(acctIsOpen()){if(e.key==='Escape')acctClose();return;}      // the account sheet is open: typing belongs to its fields
-  if(!$('sellSheet').hidden){if(e.key==='Escape'){e.preventDefault();sellAskClose(false);}return;}
+  if(!$('sellSheet').hidden){if(e.key==='Escape'){e.preventDefault();sellAskClose(false);}else if(e.key==='Enter'&&!e.repeat&&sellAsk&&sellAsk.kind==='fit'){e.preventDefault();sellAskClose(true);}return;}      /* Enter only agrees to fitting a part; a sale of a rare part still has to be clicked */
   if(!$('tourSheet').hidden){if(e.key==='Escape'){e.preventDefault();tourClose();}else if(e.key==='Enter'&&!e.repeat&&!$('tourGo').hidden&&!$('tourGo').disabled){e.preventDefault();tourMain();}return;}
   if(!$('achSheet').hidden){if(e.key==='Escape'||e.key==='Enter'||e.key.toLowerCase()==='j'){e.preventDefault();achClose();}return;}
   if(!$('tutAsk').hidden){if(e.key==='Enter'){e.preventDefault();tutStart();}else if(e.key==='Escape'){e.preventDefault();$('tutAsk').hidden=true;garageMain();}return;}
