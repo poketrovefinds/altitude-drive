@@ -1025,7 +1025,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 11:36 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 12:07 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -3264,13 +3264,19 @@ Core.Loader.add('Traffic vans',1,async()=>{const g=await Assets.load('uaz','uaz.
     else if(ti===0){if(m.name==='Material.002'||m.name==='Material.003'){m.emissive=new THREE.Color(.05,1,.85);m.emissiveIntensity=2.2;}         // the hover pads glow
       if(m.name==='glass'){m.roughness=.08;m.metalness=.6;m.color.setRGB(.02,.025,.03);}if(m.name==='light'){m.emissive=new THREE.Color(1,1,1);m.emissiveMap=m.map;m.emissiveIntensity=.9;}}
     mats[ti].set(m,q);return q;};
+  /* tail lamps (2026-12-08, the player: "make sure the red parts of the cars in the back red glow a little, the visibility of the normal cars are hard to see").
+     The van model has no rear lamps of its own: seen from behind, which is how the player always meets it, it was a dull box against a dull road. Two upright red
+     lamps on the back corners and a thin red bar under the rear window, bright enough to pick up the glow, so a van ahead reads as a vehicle from far off. */
+  const bb=new THREE.Box3();for(const o of src){o.geometry.computeBoundingBox();bb.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));}
+  const vW=bb.max.x-bb.min.x,vH=bb.max.y-bb.min.y,vx=(bb.min.x+bb.max.x)/2,tailM=new THREE.MeshBasicMaterial({color:hdr(0xff2030,3.4)}),tailG=new THREE.BoxGeometry(vW*.075,vH*.17,.06),barG=new THREE.BoxGeometry(vW*.3,vH*.022,.05);
+  const lamps=grp=>{const put=(geo,x,y)=>{const m=new THREE.Mesh(geo,tailM);m.position.set(x,y,bb.max.z-.005);m.layers.set(Core.MAIN_LAYER);grp.add(m);};for(const sd of [-1,1])put(tailG,vx+sd*vW*.305,bb.min.y+vH*.43);put(barG,vx,bb.min.y+vH*.6);};
   traffic.forEach((t,i)=>{if(t.kind)return;const ti=i%tints.length,van=new THREE.Group();      /* trucks and buses stay as built */
     van.scale.setScalar(1.22);van.rotation.y=Math.PI;      // the converted model's nose points -Z
-    for(const o of src){const m=new THREE.Mesh(o.geometry,matFor(o.material,ti));m.applyMatrix4(o.matrixWorld);m.castShadow=true;m.layers.set(Core.MAIN_LAYER);van.add(m);}
+    for(const o of src){const m=new THREE.Mesh(o.geometry,matFor(o.material,ti));m.applyMatrix4(o.matrixWorld);m.castShadow=true;m.layers.set(Core.MAIN_LAYER);van.add(m);}lamps(van);
     while(t.g.children.length)t.g.remove(t.g.children[0]);t.k=1;t.g.add(van);t.van=true;});
   // the box freighters in the sky lanes become big cargo vans of the same model (same position and collision size as before)
   freighters.forEach((f,i)=>{if(!f.g)return;const ti=(i+2)%tints.length,van=new THREE.Group();van.scale.setScalar(4.4);van.rotation.y=Math.PI;van.position.y=-4.2;
-    for(const o of src){const m=new THREE.Mesh(o.geometry,matFor(o.material,ti));m.applyMatrix4(o.matrixWorld);m.layers.set(Core.MAIN_LAYER);van.add(m);}
+    for(const o of src){const m=new THREE.Mesh(o.geometry,matFor(o.material,ti));m.applyMatrix4(o.matrixWorld);m.layers.set(Core.MAIN_LAYER);van.add(m);}lamps(van);
     while(f.g.children.length)f.g.remove(f.g.children[0]);f.g.add(van);});
 });
 /* the city bus (2026-12-03): the player's own download, "Japanese Bus Yokohama City Bus Kanagawa" by VRC-IW (CC BY-NC 4.0), in place of the box buses
@@ -3281,9 +3287,12 @@ Core.Loader.add('City bus',1,async()=>{const g=await Assets.load('bus','bus.glb'
   const ad=canvasTex(1024,192,(c,w,h)=>{c.fillStyle='#f4f2ec';c.fillRect(0,0,w,h);c.strokeStyle='#22242a';c.lineWidth=8;c.strokeRect(4,4,w-8,h-8);}),adM=new THREE.MeshStandardMaterial({map:ad,roughness:.5,metalness:0,polygonOffset:true,polygonOffsetFactor:-2});
   onLogo(img=>{const c=ad.image,q=c.getContext('2d'),w=c.width,h=c.height,lh=h-34,lw=Math.min(w-60,lh*img.width/img.height),l2=lw*img.height/img.width;q.fillStyle='#f4f2ec';q.fillRect(8,8,w-16,h-16);q.drawImage(img,(w-lw)/2,(h-l2)/2,lw,l2);ad.needsUpdate=true;});
   const adG=new THREE.PlaneGeometry(4.6,.86);
+  const bbB=new THREE.Box3();for(const o of src){o.geometry.computeBoundingBox();bbB.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));}
+  const bW=bbB.max.x-bbB.min.x,bH=bbB.max.y-bbB.min.y,bx=(bbB.min.x+bbB.max.x)/2,busTailM=new THREE.MeshBasicMaterial({color:hdr(0xff2030,3.4)}),busTailG=new THREE.BoxGeometry(bW*.11,bH*.09,.06);
   traffic.forEach(t=>{if(t.kind!=='bus')return;const bus=new THREE.Group();bus.scale.setScalar(1.2);
     for(const o of src){const m=new THREE.Mesh(o.geometry,o.material);m.applyMatrix4(o.matrixWorld);m.castShadow=true;m.layers.set(Core.MAIN_LAYER);bus.add(m);}
     for(const sd of [-1,1]){const p=new THREE.Mesh(adG,adM);p.position.set(sd*1.268,1.02,-.55);p.rotation.y=sd*Math.PI/2;p.layers.set(Core.MAIN_LAYER);bus.add(p);}
+    for(const sd of [-1,1]){const m=new THREE.Mesh(busTailG,busTailM);m.position.set(bx+sd*bW*.35,bbB.min.y+bH*.24,bbB.min.z+.01);m.layers.set(Core.MAIN_LAYER);bus.add(m);}      /* red tail lamps that glow (2026-12-08), as on the vans; the bus's nose is +Z */
     while(t.g.children.length)t.g.remove(t.g.children[0]);t.g.add(bus);t.bus=true;t.k=1;t.hl=7.5;});
 });
 let skyCars,skyData=[];
@@ -6303,7 +6312,11 @@ const PSTAT={top:{name:'Air speed',jp:'速',part:'Turbine'},acc:{name:'Thrust',j
   /* intake: added 2026-12-04, the player: "parts that give different intakes". Each tier is a different kind of intake (names), not a better copy of the same one: it shows on the
      car (src/world/car.js: setIntake), changes the engine's sound (13-sound.js: INTAKES) and makes boost push harder (15-sim.js: BST) */
   intake:{name:'Boost power',jp:'吸',part:'Intake',k:2.5,what:'boost pushes harder; each kind looks and sounds different',names:['Cold Air Intake','Ram Scoop','Velocity Stacks','Twin Turbo','Supercharger','Jet Intake']},grip:{name:'Road grip',jp:'輪',part:'Tyres',k:2,what:'more grip and harder braking on the road'},mag:{name:'Ring reach',jp:'磁',part:'Magnet',k:5,what:'collects rings and boost pads from further away'},
-  road:{name:'Road speed',jp:'駆',part:'Gearbox',k:1.2,what:'higher top speed on the road, where every car otherwise stops at 266 km/h'}};      /* road: added 2026-12-03 at the player's request (the turbine only ever raised air speed) */
+  road:{name:'Road speed',jp:'駆',part:'Gearbox',k:1.2,what:'higher top speed on the road, where every car otherwise stops at 266 km/h'},
+  /* armor: added 2026-12-08, the player: "add a part for durability". A roll cage: every knock is that much less likely to break something, and wears the car
+     that much less towards the next fault (14b-damage.js, dmgHit). +9% Street to +54% Altitude. It cannot itself be damaged. Rivals are never damaged, so they are
+     not dealt one (14-state.js). Keep it LAST in this list: the locker room, the workshop and the results list the kinds in this order. */
+  armor:{name:'Durability',jp:'堅',part:'Roll Cage',k:3,what:'knocks are less likely to break something, and wear the car less'}};      /* road: added 2026-12-03 at the player's request (the turbine only ever raised air speed) */
 const baseStat=(c,st)=>c[st]==null?1:c[st];
 /* A stat bar's full length = the highest that stat can ever be: the best car with the best part of that kind fitted. (It was a fixed number chosen before Mythic and Altitude parts
    existed, so a Prototype gyro on the Kaiser already ran off the end and the two segments were squeezed to fit.) Worked out from the tables, so a new tier or car cannot outgrow it. */
@@ -6405,7 +6418,7 @@ const ITEM=id=>ITEMS.find(i=>i.id===id);
 {const seen=new Set();for(const i of ITEMS){if(seen.has(i.id))console.error('duplicate item id: '+i.id);seen.add(i.id);}}      // an id is looked up without its type, so every item needs its own
 const CRATES=[{id:'paint',name:'Colour Crate',jp:'色',col:'#ff4fa3',cost:350,type:'paint',odds:[61,26,9,3,.8,.2],blurb:'One colour: solid paints, pearls and mattes, rarely chrome or a colour-shift.'},
   {id:'decal',name:'Decal Crate',jp:'柄',col:'#6ff3ff',cost:450,type:'decal',odds:[61,26,9,3,.8,.2],blurb:'One decal: stripes and numbers up to full-body legendary wraps.'},
-  {id:'part',name:'Parts Crate',jp:'改',col:'#ffb37a',cost:500,type:'part',odds:[61,26,9,3,.8,.2],blurb:'One upgrade part: turbine, thruster, gyro, gearbox, nitro injector, fuel tank, intake, tyres or magnet.'},
+  {id:'part',name:'Parts Crate',jp:'改',col:'#ffb37a',cost:500,type:'part',odds:[61,26,9,3,.8,.2],blurb:'One upgrade part: turbine, thruster, gyro, gearbox, nitro injector, fuel tank, intake, tyres, magnet or roll cage.'},
   {id:'wheel',name:'Wheel Crate',jp:'輪',col:'#9dff6b',cost:400,type:'wheel',odds:[61,26,9,3,.8,.2],blurb:'One set of wheels: alloys and discs up to glowing and gold rims.'},
   {id:'body',name:'Body Crate',jp:'翼',col:'#b48cff',cost:450,types:['wing','front','side','roof','bump','rear'],odds:[61,26,9,3,.8,.2],blurb:'One bolt-on for the body: a wing, a splitter, side skirts, a front or rear bumper piece, or something for the roof.'},
   {id:'fx',name:'Effects Crate',jp:'光',col:'#ff7a5a',cost:400,types:['glow','flame','smoke'],odds:[61,26,9,3,.8,.2],blurb:'An underglow, an exhaust flame or a tyre smoke, from plain colours up to ones that move.'},
@@ -6643,6 +6656,17 @@ function partIcon(stat,rar){const key='part:'+stat+rar;if(thumbCache[key])return
     gear(cx-16,cy+8,40,[12,14,16,18][rar],.1,steel(cx-70,cx+30));gear(cx+38,cy-30,20,[8,9,10,11][rar],.35,steel(cx+10,cx+66));      // a big gear driving a small one: the ratio that buys road speed
     if(rar>0)gear(cx+44,cy+34,15,8,.2,steel(cx+24,cx+64));if(rar>1){g.strokeStyle=T;g.lineWidth=3;g.beginPath();g.arc(cx-16,cy+8,56,2.2,4.6);g.stroke();}
     if(rar>2){g.fillStyle=DK.radial(g,cx,cy,20,74,[[0,T+'55'],[1,T+'00']]);g.beginPath();g.arc(cx,cy,74,0,6.3);g.fill();g.strokeStyle=T;g.lineWidth=3;g.beginPath();g.arc(cx+38,cy-30,34,-1.2,1.2);g.stroke();}}
+  else if(stat==='armor'){const w=[40,44,48,52][rar],h=[52,56,60,64][rar],sh=(x,y,sc)=>{g.beginPath();g.moveTo(x,y-h*sc);g.lineTo(x+w*sc,y-h*sc*.72);g.lineTo(x+w*sc,y+h*sc*.05);g.quadraticCurveTo(x+w*sc*.92,y+h*sc*.72,x,y+h*sc);g.quadraticCurveTo(x-w*sc*.92,y+h*sc*.72,x-w*sc,y+h*sc*.05);g.lineTo(x-w*sc,y-h*sc*.72);g.closePath();};      // a shield of plate steel with a roll-cage cross on it: bigger, thicker-rimmed and more braced with each tier
+    if(rar>2){g.fillStyle=DK.radial(g,cx,cy+4,24,78,[[0,T+'66'],[1,T+'00']]);g.beginPath();g.arc(cx,cy+4,78,0,6.3);g.fill();}
+    g.fillStyle=steel(cx-w-6,cx+w+6);sh(cx,cy+4,1.12);g.fill();g.fillStyle='#10131a';sh(cx,cy+4,1);g.fill();
+    g.fillStyle=DK.grad(g,cx-w,0,cx+w,0,[[0,'#2a2f3a'],[.45,'#596172'],[.55,'#3b4250'],[1,'#1c2029']]);sh(cx,cy+4,.92);g.fill();
+    g.save();sh(cx,cy+4,.92);g.clip();g.strokeStyle=steel(cx-w,cx+w);g.lineCap='round';g.lineWidth=[7,8,9,10][rar];
+    g.beginPath();g.moveTo(cx-w,cy-h*.62);g.lineTo(cx+w,cy+h*.62);g.moveTo(cx+w,cy-h*.62);g.lineTo(cx-w,cy+h*.62);g.stroke();      // the cross brace
+    if(rar>0){g.beginPath();g.moveTo(cx-w,cy+2);g.lineTo(cx+w,cy+2);g.stroke();}if(rar>1){g.beginPath();g.moveTo(cx,cy-h);g.lineTo(cx,cy+h+8);g.stroke();}
+    g.restore();
+    g.fillStyle=T;g.beginPath();g.arc(cx,cy+2,[9,10,11,13][rar],0,6.3);g.fill();g.fillStyle=DK.radial(g,cx-3,cy-1,1,10,[[0,'#ffffff'],[.5,T],[1,T]]);g.beginPath();g.arc(cx,cy+2,[6,7,8,9][rar],0,6.3);g.fill();
+    g.strokeStyle=T;g.lineWidth=3;sh(cx,cy+4,1.2);g.stroke();
+    g.fillStyle='#e9edf5';const rv=[4,6,8,10][rar];for(let q=0;q<rv;q++){const a=-2.6+q*(2.06/(rv/2-1||1))*(q<rv/2?1:0),sd=q<rv/2?-1:1,t=(q%(rv/2))/Math.max(1,rv/2-1);g.beginPath();g.arc(cx+sd*w*.78,cy-h*.52+t*h*.78,2.2,0,6.3);g.fill();}}
   else{const rings=[[62,20,-.5],[62,20,.62],[40,40,0],[70,70,0]].slice(0,[2,3,3,4][rar]);
     g.lineCap='round';const ring=(rx,ry,rot,front)=>{g.save();g.translate(cx,cy);g.rotate(rot);g.lineWidth=rx===ry?4:8;g.strokeStyle=rx===ry?T:steel(-rx,rx);g.beginPath();g.ellipse(0,0,rx,ry,0,front?0:Math.PI,front?Math.PI:6.2832);g.stroke();
       if(rx!==ry){g.lineWidth=2;g.strokeStyle=T;g.beginPath();g.ellipse(0,0,rx,ry,0,front?.3:Math.PI+.3,front?Math.PI-.3:6.2832-.3);g.stroke();if(front){g.fillStyle='#eef1f7';for(const sd of [-1,1]){g.beginPath();g.arc(sd*rx,0,5.5,0,6.3);g.fill();}}}g.restore();};
@@ -6748,7 +6772,7 @@ function partsView(){const c=CARS[sel],mine=save.owned.includes(c.id),f=save.fit
         <span class="bar"><i style="width:${baseStat(c,st)/statMax(st)*100}%"></i><u style="width:${(t[st]-baseStat(c,st))/statMax(st)*100}%"></u></span><small>${it?it.name:'Empty slot'}</small></div>`;}).join('')+'</div>';
   h+=`<div class="viewHead sub"><b>Your parts</b><span class="label">${total?total+' held · spares sell for '+Math.round(SELL*100)+'% of their value':''}</span>${(w=>w.n?`<button class="sellAll${performance.now()<sellArm?' arm':''}" data-sellall="1">${performance.now()<sellArm?'Press again · sell '+w.n+' for +'+w.cr.toLocaleString()+' CR':'Sell all spares · '+w.n+' · +'+w.cr.toLocaleString()+' CR'}</button>`:'')(spareWorth())}</div>`;
   if(!mine)h+=`<p class="hint">Unlock the ${c.name} in the locker room to fit parts to it.</p>`;
-  if(!parts.length)h+=`<div class="emptyState"><img src="${partIcon('top',0)}" alt=""><img src="${partIcon('acc',1)}" alt=""><img src="${partIcon('hand',2)}" alt=""><p>No parts yet. Turbines, thrusters and gyros raise air speed, thrust and handling; a gearbox raises top speed on the road; a nitro injector makes boost last, a fuel tank holds more of it, tyres grip the road, a magnet pulls in rings.</p><button data-tab="crates">Open a Parts Crate</button></div>`;
+  if(!parts.length)h+=`<div class="emptyState"><img src="${partIcon('top',0)}" alt=""><img src="${partIcon('acc',1)}" alt=""><img src="${partIcon('hand',2)}" alt=""><p>No parts yet. Turbines, thrusters and gyros raise air speed, thrust and handling; a gearbox raises top speed on the road; a nitro injector makes boost last, a fuel tank holds more of it, tyres grip the road, a magnet pulls in rings, a roll cage makes knocks break things less often.</p><button data-tab="crates">Open a Parts Crate</button></div>`;
   else h+='<div class="partList">'+parts.map((it,n)=>{const sp=spare(it.id),on=f[it.stat]===it.id,R=RARITY[it.rar];
       return `<div class="prow" style="--rc:${R.col};--i:${n}">${pic(it)}<div class="detTxt"><b>${it.name}</b><small><span style="color:${R.col}">${R.name}</span> · ${pct(it.bonus)} ${PSTAT[it.stat].name.toLowerCase()}</small></div><span class="count">×${held(it.id)}<small>${on?'fitted · ':''}${sp} spare</small></span><span class="acts"><button data-fit="${it.id}" ${mine&&!on&&sp>0?'':'disabled'}>${on?'Fitted':f[it.stat]?'Replace':'Fit'}</button><button data-sell="${it.id}" ${sp>0?'':'disabled'}>Sell one +${Math.round(it.value*SELL).toLocaleString()} CR</button>${sp>1?`<button data-sellrow="${it.id}">Sell all ${sp} +${(sp*Math.round(it.value*SELL)).toLocaleString()} CR</button>`:''}</span></div>`;}).join('')+'</div>';
   return h;}
@@ -7745,7 +7769,7 @@ function startRace(){
 function tuneRivals(){save.races=(save.races|0)+1;const rng=Core.rng('rivals-'+MAP_ID+'-'+save.races);
   /* on a premium map the draw is shifted up by .11 a step: fewer empty slots, more Race and Prototype parts, and on the hardest maps a few Mythic and Altitude ones */
   rivals.forEach(r=>{const sp={top:1,acc:1,hand:1,nitro:1,tank:1,intake:1,grip:1,mag:1,road:1},parts={};
-    for(const st in PSTAT){const q=rng()+RACE_HARD*.11+(tourRace?TOUR_PARTS[tourRace.round]:0),tier=q<.4?-1:q<.7?0:q<.88?1:q<.97?2:q<1.12?3:q<1.26?4:5;if(tier<0)continue;const it=ITEM(st+tier);if(!it)continue;parts[st]=it;sp[st]=1+it.bonus*(st==='top'||st==='acc'||st==='road'?.6:1);}
+    for(const st in PSTAT){if(st==='armor')continue;      /* rivals are never damaged: no roll cage for them (and no extra draw, so the rest of the field is dealt as before) */const q=rng()+RACE_HARD*.11+(tourRace?TOUR_PARTS[tourRace.round]:0),tier=q<.4?-1:q<.7?0:q<.88?1:q<.97?2:q<1.12?3:q<1.26?4:5;if(tier<0)continue;const it=ITEM(st+tier);if(!it)continue;parts[st]=it;sp[st]=1+it.bonus*(st==='top'||st==='acc'||st==='road'?.6:1);}
     Object.assign(r,{spec:sp,parts,boost:.3,boosting:false,useAt:(.45+rng()*.45)*sp.tank,sp:0,bumpT:0,shove:0});});
   dressRivals(rng);}
 /* a ring is worth 4 CR times the track's multiplier, but never more than x5: on the x8 and x12 maps the money is in where you finish, not in rings
@@ -8008,13 +8032,14 @@ Hooks.on('resize',()=>{if(typeof player==='object'&&player&&player.dmg)dmgHud();
 /* a knock of this kind has just happened: count it, roll for a fault. force = a stat to break whatever the dice say (test hook). Returns the stat that broke, or null */
 function dmgHit(kind,force){const p=player;if(!force&&(state!=='race'||p.done||p.dmgCd>0||(auto&&!DMG.test)))return null;if(!p.dmg)dmgReset();
   if(!force&&(kind==='rub'||kind==='rival')&&raceT<DMG.grace)return null;      /* the start: the pack is still bunched, bumps between race cars are free */
-  const odds=Math.min(DMG.max,DMG.odds[kind]+p.wear);p.wear+=DMG.wear[kind];p.dmgCd=.5;
+  const arm=clamp(2-(p.spec.armor||1),.2,1);      /* the roll cage (11b-cosmetics.js, PSTAT.armor): +9% durability = 9% less chance of a fault and 9% less wear from each knock */
+  const odds=Math.min(DMG.max,(DMG.odds[kind]+p.wear)*arm);p.wear+=DMG.wear[kind]*arm;p.dmgCd=.5;
   if(!force&&Math.random()>=odds)return null;
   const pool=(force?[force]:DMG.pick[kind]).filter(st=>(p.dmg[st]||0)<DMG.levels);if(!pool.length)return null;
   const st=pool[Math.floor(Math.random()*pool.length)];p.dmg[st]=(p.dmg[st]||0)+1;dmgApply();dmgHud(st);
   toast('−'+Math.round(DMG.step*p.dmg[st]*100)+'% '+DMG.sys[st][1].toUpperCase(),DMG.sys[st][0]+' damaged',1.5,'dmg');sfxBreak();flash=Math.max(flash,.25);return st;}
 /* the odds that the next knock of this kind breaks something (for the test tools) */
-const dmgOdds=kind=>Math.min(DMG.max,DMG.odds[kind]+(player.wear||0));
+const dmgOdds=kind=>Math.min(DMG.max,(DMG.odds[kind]+(player.wear||0))*clamp(2-(player.spec.armor||1),.2,1));
 /* the car has hit something in the middle of a slide. dir = which way it turns (+1 = nose to the right) */
 function spinOut(dir){const p=player;if(p.spin>0||state!=='race'||p.done)return false;const two=p.v>DMG.spin.fast;p.spinT=p.spin=DMG.spin.len[two?1:0];p.spinN=DMG.spin.ang[two?1:0];p.spinDir=dir>=0?1:-1;p.spin0=p.beta*p.spinDir>0?clamp(p.beta,-1.2,1.2):0;      /* spin0: the slide angle at the wall, where the turn starts from */p.spins=(p.spins||0)+1;
   p.drift=0;p.chain=0;p.driftT=0;p.hold=0;sfxSpin(p.spinT);      /* no lettering for it any more: it is a wobble, not an event */return true;}
