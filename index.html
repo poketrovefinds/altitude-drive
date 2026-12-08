@@ -160,7 +160,7 @@ button.link{background:none;border:0;padding:.2em 0;transform:none;color:var(--s
 #achSheet{z-index:41;background:rgba(11,6,22,.6);pointer-events:auto}#achSheet>div{max-width:46rem;max-height:92vh;display:flex;flex-direction:column}#achSheet h2 small{font-size:.5em;margin-left:1em;letter-spacing:.1em}
 #achBody{overflow:auto;display:flex;flex-direction:column;gap:.3rem;padding-right:.4rem;margin-bottom:.8rem}
 .achRow{display:grid;grid-template-columns:13rem 1fr 6.5rem 6.5rem;gap:.15rem 1rem;align-items:center;padding:.5rem .8rem;background:rgba(255,255,255,.05)}
-.achRow b{font-size:.92rem;letter-spacing:.04em}.achRow span{font-size:.82rem;color:var(--soft)}.achRow em{font-style:normal;font-size:.8rem;text-align:right;font-variant-numeric:tabular-nums}.achRow strong{font-size:.8rem;text-align:right;color:var(--peach);white-space:nowrap}
+.achRow b{font-size:.92rem;letter-spacing:.04em}.achRow b small{display:block;margin-top:.12rem;font-size:.66rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--peach)}.achRow.done b small{color:var(--soft)}.achRow.some{background:rgba(111,243,255,.06)}.achRow span{font-size:.82rem;color:var(--soft)}.achRow em{font-style:normal;font-size:.8rem;text-align:right;font-variant-numeric:tabular-nums}.achRow strong{font-size:.8rem;text-align:right;color:var(--peach);white-space:nowrap}
 .achRow i{grid-column:1 / -1;height:3px;background:rgba(255,255,255,.1);display:block}.achRow i u{display:block;height:100%;background:var(--aqua)}
 .achRow.done{background:rgba(111,243,255,.1)}.achRow.done b{color:var(--aqua)}.achRow.done strong{color:var(--soft)}
 #btnFree.on{background:rgba(111,243,255,.18);border-color:var(--aqua);color:var(--aqua)}#mapFree{flex:1;min-width:12rem}
@@ -1026,7 +1026,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 1:42 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 1:50 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -8080,7 +8080,7 @@ function spinStep(dt){const p=player;if(p.dmgCd>0)p.dmgCd-=dt;if(!(p.spin>0))ret
    gate the score is rated out of three stars against the zone's length, which pays boost at once and, in a race, credits at the flag (player.dzCr). The best
    score for each zone is kept (save.dz).
 
-   ACHIEVEMENTS (ACH): each has a number to reach, read from the save or from the running totals in save.st, and pays credits once. achTick() looks every
+   ACHIEVEMENTS (ACH): each is a task with levels (see LEVELS below): a number to reach, read from the save or from the running totals in save.st; every level pays credits once. achTick() looks every
    second and a half, so nothing else has to announce anything: the places that know something only add to save.st (achRace at the flag, achCrates when crates
    are opened, the driving code for the rest). Shown on a sheet from the locker room (Awards, key J), and announced by a plate at the top of the screen.
 
@@ -8123,52 +8123,62 @@ function dzPaint(){const e=$('dzBox');if(!e)return;const z=DZC.z,on=!!z&&(state=
 
 /* ---- achievements ---- */
 function achSt(){if(!save.st||typeof save.st!=='object')save.st={};const S=save.st;if(!S.wx)S.wx={};if(!S.maps)S.maps={};return S;}
+/* LEVELS (2026-12-08, the player: "for awards make levels so you can keep getting more credits the more you achieve in that specific task").
+   An award is now a task with a ladder of levels: [goal, credits, old id]. Reaching a goal pays that level and the next one opens. Where the thing counted has
+   no natural end (races, wins, near misses, crates ...) the ladder goes on for ever: `more` = [how much further each extra level is, what each pays].
+   save.achL[task] = how many levels of it have been reached. The awards of the first version were single goals with their own ids (save.ach): each is now one
+   level of a task (the third column), and a level whose old award a save already holds is passed without paying it again; any NEW level that save has already
+   earned pays at once. d(n) = the words for a goal of n. */
 const ACH=[
-  ['first','First flag','Finish a race',()=>achSt().races|0,1,500],
-  ['win1','Winner','Win a race',()=>achSt().wins|0,1,1000],
-  ['win10','Serial winner','Win 10 races',()=>achSt().wins|0,10,5000],
-  ['pod5','Podium regular','Finish in the top three 5 times',()=>achSt().pods|0,5,2000],
-  ['clean3','Not a scratch','Finish 3 races without a crash',()=>achSt().clean|0,3,2000],
-  ['near25','Close shave','25 near misses',()=>achSt().near|0,25,1500],
-  ['near100','Paint swapper','100 near misses',()=>achSt().near|0,100,5000],
-  ['ring100','Ring collector','Fly through 100 rings',()=>achSt().rings|0,100,1500],
-  ['chain3','Chain drifter','Link three drifts in one slide',()=>achSt().chain|0,3,2000],
-  ['dz1','In the zone','Earn a star in a drift zone',()=>achSt().dzStars|0,1,1000],
-  ['dz3','Sideways scholar','Earn three stars in a drift zone',()=>achSt().dzStars|0,3,4000],
-  ['v1000','Four figures','Reach 1,000 km/h',()=>Math.round((achSt().maxV|0)*3.6),1000,1500],
-  ['fans','Threaded','Pass three turbines in one race without touching a blade',()=>achSt().fans|0,3,2000],
-  ['wall','Wall rider','Spend 5 seconds on a turbine hall’s wall',()=>Math.floor(achSt().wallT||0),5,1500],
-  ['night','Night shift','Finish a race at night',()=>(achSt().wx.night||achSt().wx.nightrain)?1:0,1,1000],
-  ['wx8','Weatherproof','Race in 8 kinds of weather',()=>Object.keys(achSt().wx).length,8,3000],
-  ['maps10','Tourist','Race on 10 different tracks',()=>Object.keys(achSt().maps).length,10,4000],
-  ['cars5','Small garage','Own 5 cars',()=>save.owned.length,5,3000],
-  ['cars15','Collector','Own 15 cars',()=>save.owned.length,15,10000],
-  ['crate10','Unboxer','Open 10 crates',()=>achSt().crates|0,10,1000],
-  ['crate50','Crate habit','Open 50 crates',()=>achSt().crates|0,50,4000],
-  ['leg','Gold standard','Find something Legendary or better',()=>(achSt().best|0)>=3?1:0,1,2000],
-  ['alt','Altitude','Find something of the Altitude tier',()=>(achSt().best|0)>=5?1:0,1,10000],
-  ['cup1','Through','Get through a round of the Altitude Cup',()=>achSt().cupRounds|0,1,2000],
-  ['champ','Altitude champion','Win the Altitude Cup',()=>achSt().champ|0,1,20000],
-  ['free20','Sunday drive','Drive 20 km in free play',()=>Math.floor((achSt().freeM||0)/1000),20,1000]
-].map(a=>({id:a[0],name:a[1],desc:a[2],v:a[3],goal:a[4],pay:a[5]}));
-const achDone=a=>!!(save.ach&&save.ach[a.id]);
+  ['races','Race driver',n=>n>1?'Finish '+n+' races':'Finish a race',()=>achSt().races|0,[[1,500,'first'],[10,1500],[25,3000],[50,5000],[100,8000]],[50,5000]],
+  ['wins','Winner',n=>n>1?'Win '+n+' races':'Win a race',()=>achSt().wins|0,[[1,1000,'win1'],[5,3000],[10,5000,'win10'],[25,9000],[50,15000]],[25,10000]],
+  ['pods','Podium regular',n=>'Finish in the top three '+n+' times',()=>achSt().pods|0,[[5,2000,'pod5'],[15,4000],[30,7000],[60,12000]],[30,8000]],
+  ['clean','Not a scratch',n=>'Finish '+n+' races without a crash',()=>achSt().clean|0,[[3,2000,'clean3'],[10,5000],[25,9000]],[15,7000]],
+  ['near','Close shave',n=>n.toLocaleString()+' near misses',()=>achSt().near|0,[[25,1500,'near25'],[100,5000,'near100'],[250,9000],[500,14000]],[250,8000]],
+  ['rings','Ring collector',n=>'Fly through '+n.toLocaleString()+' rings',()=>achSt().rings|0,[[100,1500,'ring100'],[500,4000],[1500,8000],[3000,12000]],[1500,7000]],
+  ['chain','Chain drifter',n=>'Link '+n+' drifts in one slide',()=>achSt().chain|0,[[3,2000,'chain3'],[4,4000],[5,7000],[6,10000]],[1,6000]],
+  ['dz','In the zone',n=>n>1?'Earn '+n+' stars in one drift zone':'Earn a star in a drift zone',()=>achSt().dzStars|0,[[1,1000,'dz1'],[2,2500],[3,4000,'dz3']]],
+  ['speed','Top speed',n=>'Reach '+n.toLocaleString()+' km/h',()=>Math.round((achSt().maxV|0)*3.6),[[1000,1500,'v1000'],[1100,3000],[1200,5000],[1300,8000]],[100,6000]],
+  ['fans','Threaded',n=>'Pass '+n+' turbines in one race without touching a blade',()=>achSt().fans|0,[[3,2000,'fans'],[5,4000],[8,7000]],[3,5000]],
+  ['wall','Wall rider',n=>'Spend '+n+' seconds in all on a turbine hall’s wall',()=>Math.floor(achSt().wallT||0),[[5,1500,'wall'],[20,3000],[60,6000]],[60,4000]],
+  ['night','Night shift',n=>n>1?'Finish '+n+' races at night':'Finish a race at night',()=>Math.max(achSt().nightN|0,(achSt().wx.night||achSt().wx.nightrain)?1:0),[[1,1000,'night'],[5,3000],[15,6000]],[15,5000]],
+  ['wx','Weatherproof',n=>'Race in '+n+' kinds of weather',()=>Object.keys(achSt().wx).length,[[4,1500],[8,3000,'wx8'],[11,6000]]],
+  ['maps','Tourist',n=>'Race on '+n+' different tracks',()=>Object.keys(achSt().maps).length,[[5,2000],[10,4000,'maps10'],[17,7000],[25,12000]]],
+  ['cars','Collector',n=>'Own '+n+' cars',()=>save.owned.length,[[5,3000,'cars5'],[10,6000],[15,10000,'cars15'],[22,16000],[29,25000]]],
+  ['crates','Unboxer',n=>'Open '+n+' crates',()=>achSt().crates|0,[[10,1000,'crate10'],[50,4000,'crate50'],[150,8000],[300,12000]],[150,6000]],
+  ['find','Gold standard',n=>'Find something '+['','','','Legendary or better','Mythic or better','of the Altitude tier'][n],()=>achSt().best|0,[[3,2000,'leg'],[4,5000],[5,10000,'alt']]],
+  ['cup','Cup runner',n=>n>1?'Get through '+n+' rounds of the Altitude Cup':'Get through a round of the Altitude Cup',()=>achSt().cupRounds|0,[[1,2000,'cup1'],[3,5000],[10,10000]],[10,8000]],
+  ['champ','Altitude champion',n=>n>1?'Win the Altitude Cup '+n+' times':'Win the Altitude Cup',()=>Math.max(achSt().champN|0,achSt().champ|0),[[1,20000,'champ'],[3,30000],[5,40000]],[5,30000]],
+  ['free','Sunday drive',n=>'Drive '+n.toLocaleString()+' km in free play',()=>Math.floor((achSt().freeM||0)/1000),[[20,1000,'free20'],[100,3000],[300,6000]],[300,4000]]
+].map(a=>({id:a[0],name:a[1],d:a[2],v:a[3],lv:a[4],more:a[5]||null}));
+/* level k of a task (0 = the first): {goal, pay, old}, or null past the end of a ladder that has one */
+function achLevel(a,k){if(k<a.lv.length)return {goal:a.lv[k][0],pay:a.lv[k][1],old:a.lv[k][2]};if(!a.more)return null;const last=a.lv[a.lv.length-1];return {goal:last[0]+(k-a.lv.length+1)*a.more[0],pay:a.more[1]};}
+const achAt=a=>(save.achL&&save.achL[a.id])|0,achTotal=()=>ACH.reduce((n,a)=>n+achAt(a),0);
 let achT=0;const achQ=[];
 function achTick(dt){achT+=dt;if(achT<1.5)return;achT=0;if(typeof auto!=='undefined'&&auto&&!DBG.achTest)return;      /* nothing is earned by the test autopilot */
-  let got=false;for(const a of ACH){if(achDone(a))continue;let v=0;try{v=a.v();}catch(e){}if(v>=a.goal){if(!save.ach)save.ach={};save.ach[a.id]=Date.now();save.credits+=a.pay;achQ.push(a);got=true;}}
+  let got=false;for(const a of ACH){let v=0;try{v=a.v();}catch(e){}
+    for(let guard=0;guard<40;guard++){const k=achAt(a),L=achLevel(a,k);if(!L||v<L.goal)break;if(!save.achL||typeof save.achL!=='object')save.achL={};save.achL[a.id]=k+1;got=true;
+      if(L.old&&save.ach&&save.ach[L.old])continue;      /* this level is an award the save was paid for before there were levels */
+      save.credits+=L.pay;achQ.push({name:a.name,lvl:k+1,pay:L.pay});}}
   if(got){store();if(!$('achSheet').hidden)achPaint();if(state==='garage')refreshGarage();}
   if(achQ.length&&!achPop.on)achPop();}
-function achPop(){const a=achQ.shift(),e=$('achPop');if(!a||!e)return;achPop.on=true;$('achPopName').textContent=a.name;$('achPopPay').textContent='+'+a.pay.toLocaleString()+' CR';e.hidden=false;e.classList.add('on');
+function achPop(){const e=$('achPop');if(!achQ.length||!e)return;let a=achQ.shift();
+  if(achQ.length>3){let pay=a.pay,n=1;while(achQ.length){pay+=achQ.shift().pay;n++;}a={name:n+' award levels',lvl:0,pay};}      /* a save from before levels can earn a dozen at once: one plate for the lot */
+  achPop.on=true;$('achPopName').textContent=a.name+(a.lvl?' · Level '+a.lvl:'');$('achPopPay').textContent='+'+a.pay.toLocaleString()+' CR';e.hidden=false;e.classList.add('on');
   blip(784,.14,'triangle',.09);setTimeout(()=>blip(1175,.3,'triangle',.09),140);setTimeout(()=>{e.classList.remove('on');setTimeout(()=>{e.hidden=true;achPop.on=false;},350);},3200);}
 /* the flag has fallen: add this race to the running totals */
 function achRace(place,TR,crashes){if(typeof auto!=='undefined'&&auto&&!DBG.achTest)return;const S=achSt(),p=player;S.races=(S.races|0)+1;if(place===1)S.wins=(S.wins|0)+1;if(place<=3)S.pods=(S.pods|0)+1;if(crashes===0)S.clean=(S.clean|0)+1;
-  S.near=(S.near|0)+(p.near|0);S.rings=(S.rings|0)+(p.rings|0);S.wx[WX.id]=1;S.maps[MAP_ID]=1;if(TR&&TR.through)S.cupRounds=(S.cupRounds|0)+1;if(TR&&TR.champ)S.champ=1;}
+  S.near=(S.near|0)+(p.near|0);S.rings=(S.rings|0)+(p.rings|0);S.wx[WX.id]=1;S.maps[MAP_ID]=1;if(TR&&TR.through)S.cupRounds=(S.cupRounds|0)+1;if(TR&&TR.champ){S.champ=1;S.champN=Math.max(S.champN|0,0)+1;}
+  if(WX.id==='night'||WX.id==='nightrain')S.nightN=(S.nightN|0)+1;}      /* nightN, champN: counted from 2026-12-08 on (levels); a save that had the old single award starts from 1 */
 function achCrates(drops){const S=achSt();S.crates=(S.crates|0)+drops.length;for(const d of drops)S.best=Math.max(S.best|0,d.it.rar|0);}
 /* every frame of a race or a free drive: the things only the driving knows */
 function achDrive(dt){const p=player,S=achSt();if(typeof auto!=='undefined'&&auto&&!DBG.achTest)return;if(p.v>(S.maxV|0))S.maxV=Math.floor(p.v);if((p.chain|0)+1>(S.chain|0)&&p.drift)S.chain=(p.chain|0)+1;
   if(p.onWall)S.wallT=(S.wallT||0)+dt;if(!p.fanHit&&(p.fansOk|0)>(S.fans|0))S.fans=p.fansOk|0;if(FREE)S.freeM=(S.freeM||0)+p.v*dt;}
-function achPaint(){const B=$('achBody');if(!B)return;const n=ACH.filter(achDone).length;$('achCount').textContent=n+' of '+ACH.length;
-  B.innerHTML=ACH.map(a=>{const d=achDone(a);let v=0;try{v=a.v();}catch(e){}v=Math.min(a.goal,v);
-    return `<div class="achRow${d?' done':''}"><b>${a.name}</b><span>${a.desc}</span><em>${d?'Done':v.toLocaleString()+' / '+a.goal.toLocaleString()}</em><strong>${d?'paid':'+'+a.pay.toLocaleString()+' CR'}</strong><i><u style="width:${Math.round(100*(d?1:v/a.goal))}%"></u></i></div>`;}).join('');}
+function achPaint(){const B=$('achBody');if(!B)return;$('achCount').textContent=achTotal()+' level'+(achTotal()===1?'':'s')+' earned';
+  B.innerHTML=ACH.map(a=>{const k=achAt(a),L=achLevel(a,k);let v=0;try{v=a.v();}catch(e){}
+    if(!L)return `<div class="achRow done"><b>${a.name}<small>All ${k} levels</small></b><span>${a.d(a.lv[a.lv.length-1][0])}</span><em>Done</em><strong>paid</strong><i><u style="width:100%"></u></i></div>`;
+    const g0=k?achLevel(a,k-1).goal:0,f=clamp((v-g0)/Math.max(1,L.goal-g0),0,1);
+    return `<div class="achRow${k?' some':''}"><b>${a.name}<small>Level ${k+1}${a.more?'':' of '+a.lv.length}</small></b><span>${a.d(L.goal)}</span><em>${Math.min(v,L.goal).toLocaleString()} / ${L.goal.toLocaleString()}</em><strong>+${L.pay.toLocaleString()} CR</strong><i><u style="width:${Math.round(100*f)}%"></u></i></div>`;}).join('');}
 function achShow(){if(state!=='garage')return;achPaint();$('achSheet').hidden=false;}
 function achClose(){$('achSheet').hidden=true;}
 
@@ -9078,7 +9088,7 @@ get DMG(){return DMG;},
     turbAt(t){turbT=t;turbTick(0);return turbT;},
     turb(x){return {halls:TURB.map(z=>({s0:z.s0,len:z.len,fans:z.fans.map(f=>({s:f.s,w:f.w,m:x===undefined?null:+turbMargin(f,x).toFixed(2)}))})),t:+turbT.toFixed(2),passed:TURB.passed||0,hits:TURB.hits||0,rivalHits:TURB.rivalHits||0,x:+player.x.toFixed(1)};},
     /** the extras (14c-extras.js): free play, drift zones, the lesson, achievements. extras({achTest:1}) lets the autopilot earn achievements */
-    extras(o){if(o&&o.achTest!==undefined)DBG.achTest=!!o.achTest;return {free:FREE,rivals:rivals.length,dz:DZ.map(z=>[Math.round(z.s0),Math.round(z.s1)]),zone:DZC.z?DZC.z.k:null,score:Math.round(DZC.score),tut:{on:TUT.on,i:TUT.i},ach:Object.keys(save.ach||{}),st:save.st||null,cb:!!save.cb,rar:RARITY.map(r=>r.col)};},
+    extras(o){if(o&&o.achTest!==undefined)DBG.achTest=!!o.achTest;return {free:FREE,rivals:rivals.length,dz:DZ.map(z=>[Math.round(z.s0),Math.round(z.s1)]),zone:DZC.z?DZC.z.k:null,score:Math.round(DZC.score),tut:{on:TUT.on,i:TUT.i},achL:Object.assign({},save.achL||{}),ach:Object.keys(save.ach||{}),st:save.st||null,cb:!!save.cb,rar:RARITY.map(r=>r.col)};},
     tour(){return save.tour?JSON.parse(JSON.stringify(save.tour)):null;},tourEnter(maps){return tourEnter(maps);},tourGo(){tourGo();return state;},
     tourForce(place){rivals.forEach((r,i)=>{r.lap=i<place-1?LAPS+1:0;r.s=10;});player.lap=LAPS;player.s=20;finish();return {info:finishInfo,tour:save.tour&&JSON.parse(JSON.stringify(save.tour)),credits:save.credits};},
     /** show intake tier t (0-5, -1 = none) on locker-room car i without touching the save */
