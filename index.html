@@ -1025,7 +1025,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 12:07 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 8, 2026, 12:14 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -3072,7 +3072,15 @@ const gates=[],PIERS={n:0,moved:0,dropped:0,was:[]};      // PIERS: how many sup
   /* roughness: even and matt, a touch smoother in the wheel tracks and on the paint. No patches: those were what looked like leopard skin in the sun */
   const wet=canvasTex(512,8,(g,w,h)=>{g.fillStyle='#e2e2e2';g.fillRect(0,0,w,h);for(const m of [-10.4,-5.2,0,5.2,10.4]){const c=w/2+m*w/27.2;for(const d of [-17,17]){const gr=g.createLinearGradient(c+d-11,0,c+d+11,0);gr.addColorStop(0,'rgba(196,196,196,0)');gr.addColorStop(.5,'rgba(196,196,196,1)');gr.addColorStop(1,'rgba(196,196,196,0)');g.fillStyle=gr;g.fillRect(c+d-11,0,22,h);}}});
   wet.encoding=THREE.LinearEncoding;wet.wrapS=wet.wrapT=THREE.RepeatWrapping;wet.anisotropy=16;
-  const mat=new THREE.MeshStandardMaterial({map:asphalt,normalMap:grain,normalScale:new THREE.Vector2(.04,.04),roughness:1,roughnessMap:wet,metalness:0,envMap:cubeRT.texture,envMapIntensity:.28,emissive:0xffffff,emissiveMap:lane,emissiveIntensity:.22,side:THREE.DoubleSide});world.userData.roadMat=mat;      /* the weather (13c-weather.js) makes it wet */
+  const mat=new THREE.MeshStandardMaterial({map:asphalt,normalMap:grain,normalScale:new THREE.Vector2(.04,.04),roughness:1,roughnessMap:wet,metalness:0,envMap:cubeRT.texture,envMapIntensity:.28,emissive:0xffffff,emissiveMap:lane,emissiveIntensity:.22,side:THREE.DoubleSide});world.userData.roadMat=mat;
+  /* Shadows on the road that can be seen (2026-12-08, "improve shadow ... to make it more realistic"). The light that casts shadows is one of three lighting
+     the road, so a car's shadow only took about a third of the light away and was lost on dark asphalt. The road now also darkens itself by uRoadSh wherever
+     that light is blocked: the same shadow map, read once more, so it costs nothing extra. uRoadSh is set by the weather (13c-weather.js): strong under a
+     clear sun, weak under cloud or at night. With shadows off (Graphics: Low) the shader has no shadow map and nothing changes. */
+  {const U=world.userData.roadShU={value:.36};mat.onBeforeCompile=sh=>{sh.uniforms.uRoadSh=U;
+    const lf=THREE.ShaderChunk.lights_fragment_begin.replace(/directLight\.color \*= (all\( bvec2\( directLight\.visible, receiveShadow \) \) \? getShadow\( directionalShadowMap\[ i \][^;]*);/,'{float rsv=$1;roadSh=min(roadSh,rsv);directLight.color*=rsv;}');
+    sh.fragmentShader='uniform float uRoadSh;\n'+sh.fragmentShader.replace('#include <lights_fragment_begin>','float roadSh=1.0;\n'+lf).replace('#include <output_fragment>','outgoingLight*=mix(1.0-uRoadSh,1.0,roadSh);\n#include <output_fragment>');};
+    mat.customProgramCacheKey=()=>'road-sh-1';}      /* the weather (13c-weather.js) makes it wet */
   /* barrier: cast concrete in 6.5 m sections with weep holes, rain streaks and scrapes; one sponsor board and one reflector strip per 26 m (the
      wall used to be the logo, repeated every 13 m) */
   const wallTex=canvasTex(2048,128,(g,w,h)=>{g.fillStyle='#8b8780';g.fillRect(0,0,w,h);for(let i=0;i<9000;i++){const v=104+Math.floor(rnd()*62);g.fillStyle='rgba('+v+','+v+','+(v-3)+',.5)';g.fillRect(rnd()*w,rnd()*h,2,2);}
@@ -3305,6 +3313,17 @@ let skyCars,skyData=[];
   for(let i=0;i<n;i++){const lane=i%12,ang=lane*.52+.3;skyData.push({ang,off:(lane-6)*420,h:laneH[lane]+((i*7)%5)*3,t:rnd()*8000,v:90+rnd()*60});skyCars.setColorAt(i,i%3?a:b);}
   skyCars.frustumCulled=false;skyCars.visible=false;world.add(skyCars);})();      /* switched off 2026-12-08, the player: "get rid of the tiny cars going with me whenever I am flying" (asked which: "the glowing specks overhead"). Nothing draws or moves them now (16-draw.js skips them while hidden); set visible to bring them back */
 
+/* Light on the road from the vehicles themselves (2026-12-08, the player: "improve shadow and raytracing and light reflection physics to make it more realistic").
+   Every vehicle on a road throws a soft red glow on the asphalt behind it and a warm pool ahead of it: one instanced, additive quad each, laid on the road's own
+   plane (16-draw.js, roadGlowDraw, fills them in every frame). Faint at sunset, strong at night, and stretched into streaks when the road is wet, which is what
+   lamps do on wet asphalt. It is drawn light, not computed light: a real lamp per vehicle would cost a pass over the whole road each. */
+let roadGlow;const ROAD_GLOW_N=110;
+(function(){/* brightest a fifth of the way in from the end nearest the lamp (the bottom of the canvas = the quad's +Z end), fading out along the rest: light from a lamp, not a spot on the ground */
+  const tex=canvasTex(64,128,(g,w,h)=>{g.clearRect(0,0,w,h);const R=w/2,py=h*.8,half=(y0,y1,sy)=>{g.save();g.beginPath();g.rect(0,y0,w,y1-y0);g.clip();g.translate(R,py);g.scale(1,sy);const gr=g.createRadialGradient(0,0,0,0,0,R);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.3,'rgba(255,255,255,.5)');gr.addColorStop(.65,'rgba(255,255,255,.13)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(-R,-R,w,w);g.restore();};
+    half(0,py,py/R);half(py,h,(h-py)/R);});
+  const geo=new THREE.PlaneGeometry(1,1);geo.rotateX(-Math.PI/2);
+  roadGlow=new THREE.InstancedMesh(geo,new THREE.MeshBasicMaterial({map:tex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),ROAD_GLOW_N);
+  roadGlow.setColorAt(0,new THREE.Color(0,0,0));roadGlow.count=0;roadGlow.frustumCulled=false;roadGlow.renderOrder=3;roadGlow.layers.set(Core.MAIN_LAYER);world.add(roadGlow);})();
 for(let k=_w8;k<world.children.length;k++)world.children[k].userData.pass=true;
 /* ---------- the old procedural hover car: now the fallback when the real model (src/world/car.js) cannot be loaded ---------- */
 function shellGeo(top,rear,front,width,bevel,d){
@@ -7461,6 +7480,7 @@ const WX=(function(){
     scene.fog.color.fromArray(p.fogC);scene.fog.density=p.fogD;skySet(skyDome.material.uniforms,p);
     try{scene.environment=envFor(k);}catch(e){console.error('weather env: '+e);}
     if(typeof headLight==='object')headLight.intensity=p.head;
+    if(world.userData.roadShU)world.userData.roadShU.value=.14+.22*clamp(p.sunI/2.7,0,1);      /* how dark a shadow lies on the road (07-roads.js): by how strong the sun or moon is */
     {const m=world.userData.roadMat;if(m){if(m.userData.dry===undefined)m.userData.dry=[m.roughness,m.envMapIntensity];m.roughness=m.userData.dry[0]*(1-.4*p.wet);m.envMapIntensity=m.userData.dry[1]+.42*p.wet;m.color.setScalar(1-.3*p.wet);      /* 2026-12-07 "the road might be too reflective": a wet road was a mirror (roughness x.34, reflections +1.1); now damp asphalt with a sheen */}}
     {const M=world.userData.mountain;if(M)M.forEach((o,i)=>{if(!o.userData.c0)o.userData.c0=o.material.color.clone();const c=i?p.mtCap:p.mt;o.visible=p.mt!==false;if(c)o.material.color.fromArray(c);else o.material.color.copy(o.userData.c0);});}
     {const pm=world.userData.poolMat;if(pm)pm.color.setScalar(p.pool);}
@@ -8440,6 +8460,28 @@ function place(g,s,x,y,psi,th,roll){frame(s,F);const wh=g.userData.wheeled,k=wh?
   g.position.copy(F.p).addScaledVector(F.r,x).addScaledVector(UP,y+(wh?.6:.7)*k+Math.sin(raceT*3+s*.01)*.1*k);
   tmpV.copy(F.t).multiplyScalar(Math.cos(psi)).addScaledVector(F.r,Math.sin(psi)).addScaledVector(UP,Math.sin(th));g.lookAt(tgt.copy(g.position).add(tmpV));g.rotateZ(roll*k+wr);return F.air;}
 const carSt={v:0,psi:0,air:0,brake:false};
+/* Where the shadows fall (2026-12-08, "improve shadow ... to make it more realistic"). The shadow light used to stand almost overhead (62 degrees up), so a car's
+   shadow was a patch under it whatever the sky was doing. It now comes from the side the sun or moon is on, never lower than SH_ELEV (a sun on the horizon would
+   put the whole road in the shade of the nearest building and smear every shadow along it), so shadows stretch away from the light and move with the weather: long
+   at sunset, short at noon. And it moves in whole shadow-map texels (snapped along its own two axes), so the edges of shadows no longer crawl as the car drives. */
+const SH_ELEV=Math.tan(40*Math.PI/180),shDir=new V3(),shR=new V3(),shU=new V3(),shP=new V3();
+function shadowAim(pos){const h=Math.hypot(SUN.x,SUN.z)||1e-4;shDir.set(SUN.x,Math.max(SUN.y,h*SH_ELEV),SUN.z).normalize();
+  shR.crossVectors(UP,shDir).normalize();shU.crossVectors(shDir,shR);
+  const cam=shadowLight.shadow.camera,ts=(cam.right-cam.left)/shadowLight.shadow.mapSize.x,a=Math.round(pos.dot(shR)/ts)*ts,b=Math.round(pos.dot(shU)/ts)*ts,c=pos.dot(shDir);
+  shP.set(0,0,0).addScaledVector(shR,a).addScaledVector(shU,b).addScaledVector(shDir,c);
+  shadowLight.target.position.copy(shP);shadowLight.position.copy(shP).addScaledVector(shDir,150);}
+/* the glow each vehicle on a road throws on the asphalt (the mesh: 08-traffic.js, roadGlow) */
+const rgM=new THREE.Matrix4(),rgUp=new V3(),rgS=new V3(),rgC=new THREE.Color();
+function roadGlowDraw(p,a){const G=roadGlow;if(!G)return;const W0=WX.cur||{},lum=(W0.sunI==null?2.7:W0.sunI)*.25+(W0.hemiI==null?.42:W0.hemiI),k=clamp(1.3-lum,.12,.62),wet=W0.wet||0,kl=1+1.1*wet,ki=k*(1+.3*wet);let n=0;
+  const put=(s,x,len,wid,r,g,b)=>{if(n>=ROAD_GLOW_N)return;frame(wrap(s),F);if(F.air>.2)return;rgUp.crossVectors(F.t,F.r).normalize();if(rgUp.y<0)rgUp.negate();
+    rgM.makeBasis(F.r,rgUp,F.t);rgM.scale(rgS.set(wid,1,len));rgM.setPosition(F.p.x+F.r.x*x+rgUp.x*.07,F.p.y+F.r.y*x+rgUp.y*.07,F.p.z+F.r.z*x+rgUp.z*.07);G.setMatrixAt(n,rgM);G.setColorAt(n,rgC.setRGB(r*ki,g*ki,b*ki));n++;};
+  /* the quad's bright end is its +Z end: a tail glow lies with that end just under the rear bumper; a headlight pool is laid the other way round (negative length) */
+  const tail=(s,x,hl,w,br)=>{const len=4.2*kl;put(s-hl+.7-len/2,x,len,w*1.15,.34*br,.018*br,.025*br);},head=(s,x,hl,w)=>{const len=14*kl;put(s+hl-1.2+len/2,x,-len,w*1.9,.34,.29,.21);};
+  if(state==='race'||state==='count'||state==='pause'||state==='results'){
+    if(a<.25)tail(p.s,p.x,2.6,2.3,keys.s&&state==='race'?1.9:1);      /* the player's own headlights are a real lamp (headLight) */
+    for(const r of rivals){if(!r.g.visible||Math.abs(wdiff(r.s,p.s))>260)continue;tail(r.s,r.x,2.6,2.3,1);head(r.s,r.x,2.6,2.3);}
+    for(const tc of traffic){if(!tc.on||tc.exit>0||Math.abs(wdiff(tc.s,p.s))>320)continue;const hl=tc.bus?6.6:tc.kind==='bus'?5.8:tc.kind?4:2.7,w=tc.kind?2.7:2.4;      /* half lengths as drawn: city bus, box bus, truck, van */tail(tc.s,tc.lane,hl,w,1.15);head(tc.s,tc.lane,hl,w);}}
+  G.count=n;if(n){G.instanceMatrix.needsUpdate=true;G.instanceColor.needsUpdate=true;}frame(p.s,F);}
 function drawWorld(dt,t){
   const p=player,a=place(p.g,p.s,p.x,p.y,p.psi+p.beta,p.th,-p.psi*1.5);
   const fl=a*clamp(p.v/V_AIR,0,1.2),FK=p.g.userData.flameK||{len:1,wid:1};p.g.userData.flames.forEach(f=>{f.visible=fl>.03;f.scale.set((1+fl*.3)*FK.wid,(.01+fl*(3.6+Math.sin(t*40)*.5))*FK.len,(1+fl*.3)*FK.wid);});
@@ -8470,7 +8512,7 @@ function drawWorld(dt,t){
   if(skyCars.visible)skyCars.instanceMatrix.needsUpdate=true;
   p.g.userData.fans.forEach(f=>f.rotation.y+=dt*(20+p.v*.3));p.g.userData.shadow.material.opacity=.85*(1-ss(.05,.4,a));
   frame(p.s,F);
-  shadowLight.target.position.copy(p.g.position);shadowLight.position.copy(p.g.position).add(tmpV.set(SUN.x*70,130,SUN.z*70));
+  shadowAim(p.g.position);roadGlowDraw(p,a);
   if(a<.3&&state==='race'&&p.v>8&&(p.drift||p.slide>0||(Math.abs(p.psi)>.3&&p.v>24)||keys.s||(p.v<32&&keys.w)||p.hitT>.3)){const wh=p.g.userData.wheeled;   // tyre smoke from the rear wheels
     for(const sd of [-1,1]){if(p.drift&&Math.random()<.45)continue;tmpV.copy(p.g.position).addScaledVector(F.t,wh?-1.75:-2.2).addScaledVector(F.r,sd*1.05+p.psi*2);tmpV.y+=wh?.25:-.45;puff(tmpV,(Math.random()-.5)*3-F.t.x*2,1.2+Math.random()*1.5,(Math.random()-.5)*3-F.t.z*2,Kit.smokeAt(p.smokeK,sd,t));}}
   if(p.dmgN>0&&state==='race'&&Math.random()<dt*Math.min(2.4,.55*p.dmgN)){const dm=p.g.userData.dims||{nose:2.4};tmpV.copy(p.g.position).addScaledVector(F.t,dm.nose*.55);tmpV.y+=.9;puff(tmpV,(Math.random()-.5)*2+F.t.x*p.v*.25,1.6+Math.random()*1.4,(Math.random()-.5)*2+F.t.z*p.v*.25);}      /* a damaged car trails steam from under the bonnet, more of it with every fault */
@@ -8619,12 +8661,12 @@ let last=performance.now(),tAll=0;const FRAME_CTX={camera,player,air:0,speed:0,s
        for the 'low' tier: half-size road and decal textures, a tighter ring of detailed tenements, no mirror floor and a smaller shadow in the locker room, and
        each car's lighter model.
    High is what the game has always been. */
-const GFX={low:{dpr:1,bloom:false,shadow:0,reflect:6,far:800,msaa:0,warp:6},medium:{dpr:1.25,bloom:true,shadow:1024,reflect:3,far:1100,msaa:2,warp:10},high:{dpr:1.5,bloom:true,shadow:2048,reflect:2,far:1400,msaa:4,warp:14}};      /* warp = samples in the speed smear (12-post.js; fixed when the game starts) */
+const GFX={low:{dpr:1,bloom:false,shadow:0,reflect:6,far:800,msaa:0,warp:6},medium:{dpr:1.25,bloom:true,shadow:1024,reflect:3,far:1100,msaa:2,warp:10},high:{dpr:1.5,bloom:true,shadow:4096,reflect:2,cube:512,far:1400,msaa:4,warp:14}};      /* 2026-12-08: on High the shadow map is 4096 (2 cm a texel) and the reflection cube 512 (were 2048 and 256). Measured at 1440 x 900: about 6% of the frame rate. A cube face every frame instead of every second one was tried too and cost another 6% for little to see: left at 2 */      /* warp = samples in the speed smear (12-post.js; fixed when the game starts) */
 const gfxTier=()=>GFX[Core.Q.tier]?Core.Q.tier:'high';var GFX_NOW=GFX[gfxTier()];
 let DPR_TOP=Math.min(window.devicePixelRatio||1,GFX_NOW.dpr),dprNow=DPR_TOP,dprAvg=16,dprSlow=0;renderer.setPixelRatio(dprNow);
 /* put a level into effect as far as that can be done without rebuilding (the rest takes a reload) */
 function gfxApply(t){const G=GFX[t]||GFX.high;GFX_NOW=G;DPR_TOP=Math.min(window.devicePixelRatio||1,G.dpr);dprNow=DPR_TOP;dprSlow=0;dprAvg=16;renderer.setPixelRatio(dprNow);
-  Post.bloomOn(G.bloom);Reflect.every=G.reflect;
+  Post.bloomOn(G.bloom);Reflect.every=G.reflect;{const cs=G.cube||256;if(cubeRT.width!==cs){cubeRT.setSize(cs,cs);Reflect.refresh();}}
   const sh=shadowLight.shadow;shadowLight.castShadow=G.shadow>0;if(G.shadow>0&&sh.mapSize.x!==G.shadow){sh.mapSize.set(G.shadow,G.shadow);if(sh.map){sh.map.dispose();sh.map=null;}}
   if(typeof resize==='function'&&STARTED)resize();}
 function tuneDpr(ms){if(DBG.frozen||document.hidden||state!=='race'||ms>250){dprSlow=0;return;}dprAvg+=(ms-dprAvg)*.06;
