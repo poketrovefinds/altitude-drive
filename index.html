@@ -258,6 +258,26 @@ button.plain:active:not(:disabled){transform:scale(.98)}
 .cell .nm{font-weight:700;line-height:1.15;overflow-wrap:anywhere}
 .cell .rar{font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;color:var(--rc)}
 button.cell:hover{background:rgba(255,255,255,.11);transform:translateY(-2px);border-color:rgba(255,255,255,.34);border-bottom-color:var(--rc)}
+/* what a body part adds: gold chips on its card, in the bottom bar and under each section heading (2026-12-09) */
+.fxs{display:flex;flex-wrap:wrap;gap:.12rem .3rem;justify-content:center}
+.fx{font-size:.6rem;letter-spacing:.04em;text-transform:uppercase;color:var(--soft);white-space:nowrap;line-height:1.25}
+.fx i{font-style:normal;font-weight:800;color:#ffd75e;letter-spacing:0}
+.cell .fxs{flex-direction:column;align-items:center;gap:0;margin-top:.18rem;padding-top:.22rem;border-top:1px solid rgba(255,255,255,.1);width:100%}
+.cell.locked .fx i{color:#c9a94a}
+#shopDetail .fxs{justify-content:flex-start;gap:.16rem .3rem;margin:.08rem 0 .02rem}
+#shopDetail .fx{font-size:.64rem;padding:.02em .45em;background:rgba(255,215,94,.1);border:1px solid rgba(255,215,94,.38);color:var(--ink)}
+#shopDetail .fx i{font-size:.76rem;margin-right:.15em}
+.detTxt small.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* the bar is one fixed height: with two chips on two rows (a narrow bar: two buttons beside the text) the sentence under them no longer fits. A wrapping column puts
+   whatever does not fit into a second column, which is cut off, so the sentence is either whole or absent and the name and the figures always show. */
+#shopDetail .detTxt.fxd .label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* two buttons (sell a spare, fit or remove) sit one over the other, which leaves the words and the figures the width they need */
+#shopDetail .btns{display:flex;flex-direction:column-reverse;align-items:stretch;gap:.3rem;flex:none}#shopDetail .btns button{padding:.42em 1.1em;text-align:center}
+#rvNote .fxs{margin-top:.25rem}
+@media (min-width:821px){#shopDetail:has(.fxd){padding-top:.35rem;padding-bottom:.35rem}#shopDetail .detTxt.fxd{align-self:stretch;flex-flow:column wrap;justify-content:center;align-content:flex-start;overflow:hidden;gap:.04rem}#shopDetail .detTxt.fxd small{line-height:1.25;margin-top:.1rem}#shopDetail .detTxt.fxd>*{width:100%;box-sizing:border-box}}
+#rvNote{display:flex;flex-direction:column;align-items:center;gap:.4rem}#rvNote .fxs{gap:.3rem .45rem}#rvNote .fx{font-size:.8rem;padding:.18em .6em;background:rgba(255,215,94,.1);border:1px solid rgba(255,215,94,.4);color:var(--ink)}#rvNote .fx i{font-size:.95rem;margin-right:.15em}
+.fxNote{flex-basis:100%;font-size:.7rem;letter-spacing:.03em;color:var(--soft);line-height:1.35;margin-top:-.15rem}
+.fxNote i{font-style:normal;font-weight:700;color:#ffd75e}
 .cell.on{background:rgba(111,243,255,.13);border-color:var(--aqua)}
 .cell.shown{border-color:#fff;box-shadow:0 0 0 2px var(--aqua),0 0 18px rgba(111,243,255,.55)}      /* the piece "Show it" brought you to */
 button.cell.on:hover{border-color:var(--aqua)}
@@ -1037,7 +1057,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 9, 2026, 1:54 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 9, 2026, 3:44 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -6323,7 +6343,7 @@ const KIT_ITEMS=[
   const fx=T==='wing'?{grip:p(.012,.008),hand:p(.008,.005)}:T==='front'?{road:p(.01,.006),grip:p(.006,.004)}:T==='side'?{hand:p(.008,.005),road:p(.004,.003)}:T==='bump'?{hand:p(.006,.004),tank:p(.008,.005)}:T==='rear'?{top:p(.008,.005),road:p(.006,.004)}:
     T==='roof'?(k.kind==='scoop'?{intake:p(.015,.008)}:k.kind==='bar'?{mag:p(.02,.01)}:k.kind==='box'?{tank:p(.02,.01)}:k.kind==='wing'?{hand:p(.01,.005)}:{top:p(.008,.005)}):null;
   const W={grip:'road grip',hand:'handling',road:'road speed',top:'air speed',intake:'boost power',mag:'ring reach',tank:'fuel tank'};
-  return {id:a[0],name:a[1],rar:r,type:T,blurb:a[4]+(fx?' · '+Object.keys(fx).map(q=>'+'+(fx[q]*100).toFixed(1).replace('.0','')+'% '+W[q]).join(', '):''),kit:k,fx};});
+  return {id:a[0],name:a[1],rar:r,type:T,desc:a[4],blurb:a[4]+(fx?' · '+Object.keys(fx).map(q=>'+'+(fx[q]*100).toFixed(1).replace('.0','')+'% '+W[q]).join(', '):''),kit:k,fx};});
 
 /* ---- 2026-12-06, the player: "a lot of the body parts are not cohesive with the car, make sure that the body parts look like they fit, if parts need be changed
    on the actual model, go for it". Until then every part was a box or a plank placed from a handful of rays (a wing wider than the car on thin posts, a dome on the roof),
@@ -6913,16 +6933,16 @@ function openCrate(cid,n){n=n===10?10:1;const cr=CRATES.find(c=>c.id===cid);if(!
 /* ---- the opening: the crate rattles (longer for a rarer drop, its seams glowing in the rarity's colour), the lid blows off, the reward card comes out.
    The drop is already in the save when this starts, so closing or skipping it loses nothing. A click or Enter/Space skips to the card, then closes. ---- */
 let rv=null;
-const dropNote=d=>d.it.type==='part'?'+'+Math.round(d.it.bonus*100)+'% '+PSTAT[d.it.stat].name.toLowerCase()+' on the car it is fitted to'+(d.n>1?' · you now hold '+d.n:''):(d.dup?'Another copy · you now hold '+d.n+' · each copy dresses one car':'New for your collection');
+const dropNote=(d,fx)=>d.it.type==='part'?'+'+Math.round(d.it.bonus*100)+'% '+PSTAT[d.it.stat].name.toLowerCase()+' on the car it is fitted to'+(d.n>1?' · you now hold '+d.n:''):(fx&&d.it.fx?fxWords(d.it)+' · ':'')+(d.dup?'Another copy · you now hold '+d.n+' · each copy dresses one car':'New for your collection');
 function chime(rar){blip([660,784,988,1318,1568,1760][rar],.35,'triangle',.12);if(rar>=2)setTimeout(()=>blip([0,0,1318,1760,2093,2349][rar],.5,'triangle',.1),170);if(rar>=3)setTimeout(()=>blip([0,0,0,2093,2637,3136][rar],.7,'triangle',.08),340);if(rar>=4)setTimeout(()=>blip(rar>4?4186:3520,1,'triangle',.07),520);}
-const miniNote=d=>d.it.type==='part'?'+'+Math.round(d.it.bonus*100)+'% '+PSTAT[d.it.stat].name.toLowerCase():d.dup?'Copy ×'+d.n:'New';
+const miniNote=d=>d.it.type==='part'?'+'+Math.round(d.it.bonus*100)+'% '+PSTAT[d.it.stat].name.toLowerCase():(d.it.fx?Object.keys(d.it.fx).map(q=>fxPct(d.it.fx[q])+' '+PSTAT[q].name.toLowerCase()).join('<br>')+'<br>':'')+(d.dup?'Copy ×'+d.n:'New');
 /* Mythic and Altitude (class hi, Altitude also top) get their own opening, 2026-12-05: a longer build-up in which the screen goes dark, the crate lifts off and its glow
    climbs through every rarity's colour one step at a time, then a white-out, shock rings, a beam, the tier's name across the screen and a card that keeps shining.
    drops = the ten of a ten-crate opening (class multi): the card is replaced by a grid that deals itself out. */
 function startReveal(cr,d,drops){const el=$('reveal'),rar=d.it.rar,R=RARITY[rar],hi=rar>=4,T1=hi?2500+(rar-4)*600:900+rar*280;
   rv={cr,d,drops,hi,timers:[],phase:0,lock:0,cls:(hi?' hi':'')+(rar>4?' top':'')+(drops?' multi':'')};
   el.style.setProperty('--rc',hi?RARITY[0].col:R.col);el.style.setProperty('--cc',cr.col);el.style.setProperty('--t1',T1+'ms');$('rvJp').textContent=cr.jp;$('rvCrateName').textContent=drops?cr.name+' × '+drops.length:cr.name;
-  $('rvIcon').outerHTML=pic(d.it).replace('<img ','<img id="rvIcon" ');$('rvRar').textContent=R.name+' '+TYPE_NAME[d.it.type];$('rvName').textContent=d.it.name;$('rvNote').textContent=dropNote(d);
+  $('rvIcon').outerHTML=pic(d.it).replace('<img ','<img id="rvIcon" ');$('rvRar').textContent=R.name+' '+TYPE_NAME[d.it.type];$('rvName').textContent=d.it.name;$('rvNote').innerHTML=fxChips(d.it)+'<span>'+dropNote(d)+'</span>';
   $('rvGrid').innerHTML=drops?drops.map((x,i)=>`<div class="rvMini${x.it.rar>=4?' hi':''}${x.dup?' dup':''}" style="--rc:${RARITY[x.it.rar].col};--i:${i}">${pic(x.it)}<span>${RARITY[x.it.rar].name}</span><b>${x.it.name}</b><small>${miniNote(x)}</small></div>`).join(''):'';
   if($('rvSparks').children.length<36)$('rvSparks').innerHTML=Array.from({length:36},(_,k)=>`<s style="--a:${k*20+(k%3)*7+(k>17?10:0)}deg;--d:${(k>17?15:9)+(k*7%5)*2.2}rem;--w:${.25+(k%4)*.09}rem"></s>`).join('');
   if(!$('rvEmbers').children.length)$('rvEmbers').innerHTML=Array.from({length:16},(_,k)=>`<i style="--x:${(k*37%100)}%;--s:${2.6+(k*13%7)*.35}s;--dl:${-(k*.47%3).toFixed(2)}s;--w:${.18+(k%3)*.08}rem"></i>`).join('');
@@ -7114,6 +7134,13 @@ const ICO={lock:'<svg class="ico lock" viewBox="0 0 16 16" aria-hidden="true"><p
 const FIN_TEXT={gloss:'Solid gloss',metal:'Metallic',pearl:'Pearl',matte:'Matte',chrome:'Mirror chrome',aurora:'Living aurora',stars:'Living starfield',molten:'Living lava',golddust:'Living gold leaf',opal:'Living opal'},TYPE_PLURAL={paint:'Colours',decal:'Decals',part:'Parts',wheel:'Wheels',wing:'Spoilers and wings',front:'Front end',side:'Side skirts',roof:'Roof',bump:'Front bumpers',rear:'Rear bumpers',glow:'Underglow',flame:'Exhaust flames',smoke:'Tyre smoke'};
 /** the picture of any item: a paint chip, a decal on the coupe, a part */
 function pic(it,cls){const src=it.type==='paint'?paintChip(it.paint,it.finish,it.flip):it.type==='decal'?decalThumb(it.id,200):it.type==='wheel'?wheelThumb(it.id):it.kit?kitThumb(it):partIcon(it.stat,it.rar);return `<img class="pic ${it.kit?'addon ':''}${it.type}${cls?' '+cls:''}" src="${src}" alt="" draggable="false">`;}
+/* what a body part adds, shown wherever the part is (2026-12-09, the player: "I also don't know what each body parts increases stats wise": the figures were only at the
+   end of the small grey sentence in the workshop's bottom bar). fxPct = "+5.2%"; fxChips = gold chips "+5.2% Road grip" (cards, detail bar, crate reveal), named as the
+   locker room's stat rows are; SLOT_FX = one line under each section heading saying what that kind of piece is for. */
+const fxPct=v=>'+'+(v*100).toFixed(1).replace('.0','')+'%',fxChips=it=>it&&it.fx?'<span class="fxs">'+Object.keys(it.fx).map(q=>`<span class="fx"><i>${fxPct(it.fx[q])}</i> ${PSTAT[q].name}</span>`).join('')+'</span>':'',
+  fxWords=it=>it&&it.fx?Object.keys(it.fx).map(q=>fxPct(it.fx[q])+' '+PSTAT[q].name.toLowerCase()).join(', '):'',
+  SLOT_FX={wing:'Adds <i>road grip</i> and <i>handling</i>',front:'Adds <i>road speed</i> and <i>road grip</i>',side:'Adds <i>handling</i> and <i>road speed</i>',bump:'Adds <i>handling</i> and <i>fuel tank</i>',rear:'Adds <i>air speed</i> and <i>road speed</i>',
+    roof:'Scoops add <i>boost power</i> · light bars <i>ring reach</i> · boxes <i>fuel tank</i> · roof wings <i>handling</i> · fins and the rest <i>air speed</i>'};
 const itemLine=it=>it.type==='paint'?it.blurb||FIN_TEXT[it.finish]+(it.flip!=null?' · shifts colour at the edges':'')+' paint':it.type==='decal'?(it.blurb||'Decal'):it.type==='wheel'?(it.blurb||'Wheels'):it.kit?it.blurb:'+'+Math.round(it.bonus*100)+'% '+PSTAT[it.stat].name.toLowerCase()+(PSTAT[it.stat].what?' ('+PSTAT[it.stat].what+')':'');
 const crateFor=t=>CRATES.find(c=>c.type===t||(c.types&&c.types.includes(t))).name+' or Prime Crate';
 
@@ -7140,8 +7167,8 @@ function shopDetail(){const box=$('shopDetail'),c=CARS[sel],lk=save.look[c.id]||
       :`${ICO.none}<div class="detTxt"><span class="label">No decal</span><b>Bare paint</b><small>Nothing over the colour.</small></div>${fitted?'<span class="state">'+ICO.check+' Fitted</span>':'<button class="go" data-item="-decal">Fit</button>'}`;return;}
   const R=RARITY[it.rar],have=haveItem(it),on=lk[it.type]===it.id,nc=have?copies(it.id):0,fc=have?freeCopies(it.id):0,
     sellB=fc>0?`<button data-sellcos="${it.id}" title="Sell one spare copy">Sell a spare +${R.refund.toLocaleString()} CR</button>`:'';
-  box.innerHTML=`${pic(it)}<div class="detTxt"><span class="label" style="color:${R.col}">${R.name} ${TYPE_NAME[it.type]}${have?` · ×${nc} · ${fc} spare`:''}</span><b>${it.name}</b><small>${have?itemLine(it):itemLine(it)+'. Drops from the '+crateFor(it.type)+'.'}</small></div>`+
-    (on?sellB+`<button data-item="${it.id}">Remove</button>`:!have?`<span class="state locked">${ICO.lock} Locked</span>`:!canWear(it.id,c.id)?`<span class="state locked">${ICO.lock} No spare copy · on the ${boundNames(it.id)}</span>`:!boundTo(it.id).includes(c.id)&&!save.owned.includes(c.id)?`<span class="state locked">${ICO.lock} Unlock this car to fit it</span>`:sellB+`<button class="go" data-item="${it.id}">Fit</button>`);}
+  box.innerHTML=`${pic(it)}<div class="detTxt${it.fx?' fxd':''}"><span class="label" style="color:${R.col}">${R.name} ${TYPE_NAME[it.type]}${have?` · ×${nc} · ${fc} spare`:''}</span><b>${it.name}</b>${it.fx?fxChips(it)+`<small class="one">${it.desc}.</small>`:`<small>${have?itemLine(it):itemLine(it)+'. Drops from the '+crateFor(it.type)+'.'}</small>`}</div>`+
+    (on?(sellB?'<span class="btns">':'')+sellB+`<button data-item="${it.id}">Remove</button>`+(sellB?'</span>':''):!have?`<span class="state locked">${ICO.lock} Locked</span>`:!canWear(it.id,c.id)?`<span class="state locked">${ICO.lock} No spare copy · on the ${boundNames(it.id)}</span>`:!boundTo(it.id).includes(c.id)&&!save.owned.includes(c.id)?`<span class="state locked">${ICO.lock} Unlock this car to fit it</span>`:(sellB?'<span class="btns">':'')+sellB+`<button class="go" data-item="${it.id}">Fit</button>`+(sellB?'</span>':''));}
 /* sell one spare copy of a cosmetic for what a duplicate used to be refunded. Only a copy no car has had; the last copy of all leaves the collection. Mythic and Altitude ask first. */
 function sellCos(id){const it=ITEM(id);if(!it||it.type==='part'||freeCopies(id)<=0||performance.now()<sellLock)return false;const n=copies(id)-1;
   if(n<=0){save.inv=save.inv.filter(q=>q!==id);delete save.cop[id];delete save.bind[id];}else save.cop[id]=n;
@@ -7152,7 +7179,7 @@ function sellCosTry(id){const it=ITEM(id);if(!it||it.type==='part'||freeCopies(i
   $('sellAskBody').style.setProperty('--rc',R.col);$('sellSheet').hidden=false;blip(520,.08,'square',.06);return false;}
 function cratesView(){const got=t=>ITEMS.filter(i=>i.type===t&&(t==='part'?save.seen.includes(i.id):save.inv.includes(i.id))).length,all=t=>ITEMS.filter(i=>i.type===t).length;
   let h=`<div class="viewHead"><b>Crates</b><span class="rarKey">${RARITY.map(R=>`<span><i style="background:${R.col}"></i>${R.name}</span>`).join('')}</span></div>`;
-  if(lastDrop&&!rv){const R=RARITY[lastDrop.it.rar];h+=`<div class="lastDrop" style="--rc:${R.col}">${pic(lastDrop.it)}<div class="detTxt"><span class="label" style="color:${R.col}">Last drop · ${R.name} ${TYPE_NAME[lastDrop.it.type]}</span><b>${lastDrop.it.name}</b><small>${dropNote(lastDrop)}</small></div><button data-tab="${lastDrop.it.type}" data-show="${lastDrop.it.id}">Show it</button></div>`;}
+  if(lastDrop&&!rv){const R=RARITY[lastDrop.it.rar];h+=`<div class="lastDrop" style="--rc:${R.col}">${pic(lastDrop.it)}<div class="detTxt"><span class="label" style="color:${R.col}">Last drop · ${R.name} ${TYPE_NAME[lastDrop.it.type]}</span><b>${lastDrop.it.name}</b><small>${dropNote(lastDrop,1)}</small></div><button data-tab="${lastDrop.it.type}" data-show="${lastDrop.it.id}">Show it</button></div>`;}
   h+='<div class="crateGrid">'+CRATES.map((cr,n)=>{const can=save.credits>=cr.cost,types=cr.type?[cr.type]:cr.types||LOOK_TYPES.concat('part');
       return `<div class="crateRow"><button class="crateCard plain" data-crate="${cr.id}" ${can?'':'disabled'} style="--cc:${cr.col};--i:${n}"><img class="crateArt" src="${crateIcon(cr.id)}" alt=""><span class="crateTxt"><b>${cr.name}</b><small>${cr.blurb}</small>
         <span class="oddsRow" title="${cr.odds.map((o,k)=>RARITY[k].name+' '+o+'%').join(' · ')}"><span class="oddsBar">${cr.odds.map((o,k)=>`<i style="flex:${o};background:${RARITY[k].col}"></i>`).join('')}</span><span class="oddsKey">${cr.odds.map((o,k)=>`<span style="color:${RARITY[k].col}">${o}%</span>`).join('')}</span></span>
@@ -7161,9 +7188,9 @@ function cratesView(){const got=t=>ITEMS.filter(i=>i.type===t&&(t==='part'?save.
   if(!lastDrop)h+=`<p class="hint">Everything is a physical copy: one colour, decal, set of wheels or body piece dresses one car and stays with it, and a duplicate is another copy for another car. Parts stack the same way. Spares can be sold. Win credits by racing: 1,600 CR for first place out of ten, plus 4 CR a ring.</p>`;
   return h;}
 function itemsView(type){const c=CARS[sel],lk=save.look[c.id]||{},list=ITEMS.filter(i=>i.type===type),away=i=>!canWear(i.id,c.id),own=list.filter(i=>save.inv.includes(i.id)).sort((a,b)=>away(a)-away(b)||b.rar-a.rar),miss=list.filter(i=>!save.inv.includes(i.id)).sort((a,b)=>a.rar-b.rar);let n=0;
-  const cell=it=>{const have=save.inv.includes(it.id),on=lk[type]===it.id,off=have&&away(it);      /* off = yours, but it belongs to another car */return `<button class="cell plain ${type}${on?' on':''}${have&&!off?'':' locked'}" data-item="${it.id}" style="--rc:${RARITY[it.rar].col};--i:${n++}" aria-pressed="${on}">${pic(it)}<span class="nm">${it.name}</span><span class="rar"${off?' style="color:var(--soft)"':''}>${off?'On '+boundNames(it.id):RARITY[it.rar].name+(have&&copies(it.id)>1?' · ×'+copies(it.id):'')}</span>${have&&!off?'':ICO.lock}${on?'<span class="tick">'+ICO.check+'</span>':''}</button>`;};
+  const cell=it=>{const have=save.inv.includes(it.id),on=lk[type]===it.id,off=have&&away(it);      /* off = yours, but it belongs to another car */return `<button class="cell plain ${type}${on?' on':''}${have&&!off?'':' locked'}" data-item="${it.id}" style="--rc:${RARITY[it.rar].col};--i:${n++}" aria-pressed="${on}">${pic(it)}<span class="nm">${it.name}</span><span class="rar"${off?' style="color:var(--soft)"':''}>${off?'On '+boundNames(it.id):RARITY[it.rar].name+(have&&copies(it.id)>1?' · ×'+copies(it.id):'')}</span>${fxChips(it)}${have&&!off?'':ICO.lock}${on?'<span class="tick">'+ICO.check+'</span>':''}</button>`;};
   const none=`<button class="cell plain ${type}${lk[type]?'':' on'}" data-item="-${type}" style="--rc:var(--soft);--i:${n++}" aria-pressed="${!lk[type]}">${type==='paint'?`<img class="pic paint" src="${paintChip(c.paint,c.finish||'metal',c.flip)}" alt="">`:ICO.none}<span class="nm">${NONE_NAME[type]}</span><span class="rar">Standard</span>${lk[type]?'':'<span class="tick">'+ICO.check+'</span>'}</button>`;
-  return `<div class="viewHead"><b>${TYPE_PLURAL[type]}</b><span class="label">${own.length} of ${list.length} collected · one copy dresses one car</span></div><div class="cells ${type}">${none}${own.map(cell).join('')}</div>`+
+  return `<div class="viewHead"><b>${TYPE_PLURAL[type]}</b><span class="label">${own.length} of ${list.length} collected · one copy dresses one car</span>${SLOT_FX[type]?`<span class="fxNote">${SLOT_FX[type]} · the rarer the piece, the more</span>`:''}</div><div class="cells ${type}">${none}${own.map(cell).join('')}</div>`+
     (miss.length?`<div class="viewHead sub"><b>Still to find</b><span class="label">point at one to try it on · ${crateFor(type)}</span></div><div class="cells ${type}">${miss.map(cell).join('')}</div>`:`<p class="hint">You have every ${TYPE_NAME[type]} in the game.</p>`);}
 /* sell every spare at once (2026-12-05, the player: "find some way to sell all"). Spares only: a part fitted to any car is never sold. One part ('row') or all of them;
    the sell-all button has to be pressed twice (sellArm), so one stray click cannot empty the shelf. */
