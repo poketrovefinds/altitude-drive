@@ -2,7 +2,7 @@
 
 A flying-car racer through future Tokyo. Drive the expressway, hit the ramp, take the sky lanes past 1,000 km/h.
 
-Play: https://poketrovefinds.github.io/altitude-drive/
+Play: https://altitudedrive.online/
 
 A personal, non-commercial project. This folder is the built game: `index.html` plus the files it loads from `assets/`.
 
