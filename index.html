@@ -64,6 +64,11 @@
 #account .soft{color:var(--soft);font-size:.9rem;line-height:1.45;margin:0}
 #acctIn{display:flex;flex-direction:column;gap:.7rem}#acctIn[hidden],#acctForm[hidden]{display:none}
 #acctWho{font-size:1.05rem;word-break:break-all}
+#acctVerify{display:flex;flex-direction:column;gap:.7rem}#acctVerify[hidden]{display:none}#account .fine{font-size:.72rem;opacity:.75}#account .fine a{color:inherit}.grecaptcha-badge{visibility:hidden}
+/* the Sign in button (title line and locker room): red with the Choose track button's chequer while signed out, green once signed in */
+#garage .actions button.acctBtn,#garage .actions button.acctBtn:hover:not(:disabled),#acctLine button.acctBtn,#acctLine button.acctBtn:hover:not(:disabled){--sq:1.45rem;--chk:rgba(255,255,255,.16);background-image:conic-gradient(var(--chk) 25%,transparent 0 50%,var(--chk) 0 75%,transparent 0),linear-gradient(96deg,#e0182d,#ff5a3c);background-size:calc(var(--sq)*2) calc(var(--sq)*2),auto;background-repeat:repeat,no-repeat;border-color:transparent;color:#fff}
+#garage .actions button.acctBtn.in,#garage .actions button.acctBtn.in:hover:not(:disabled),#acctLine button.acctBtn.in,#acctLine button.acctBtn.in:hover:not(:disabled){background-image:conic-gradient(var(--chk) 25%,transparent 0 50%,var(--chk) 0 75%,transparent 0),linear-gradient(96deg,#12a150,#46d17c);color:#04240f}
+#garage .actions button.acctBtn:hover:not(:disabled),#acctLine button.acctBtn:hover:not(:disabled){filter:brightness(1.1)}#acctLine button.acctBtn{--sq:.9rem}button.acctBtn kbd{background:rgba(0,0,0,.45);color:#fff}
 #acctMsg{min-height:1.35em;color:var(--peach);font-size:.9rem;line-height:1.35}
 #account .btns{align-items:center}#account .btns.col{flex-direction:column;align-items:stretch}
 #account .link{background:none;border:0;padding:.2em 0;transform:none;color:var(--soft);text-decoration:underline;font-style:normal;font-weight:500;letter-spacing:0;text-transform:none;font-size:.85rem;cursor:pointer;align-self:flex-start}
@@ -963,7 +968,9 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
     <div id="acctIn" hidden>
       <div id="acctWho"></div>
       <div id="acctState" class="soft"></div>
-      <p class="soft">Your credits, cars, parts and paint are kept in your account, so they follow you to any device you sign in on. Signing out takes them off this device; they stay in the account.</p>
+      <p class="soft" id="acctInfo">Your credits, cars, parts and paint are kept in your account, so they follow you to any device you sign in on. Signing out takes them off this device; they stay in the account.</p>
+      <div id="acctVerify" hidden><p class="soft">We sent a link to this address. Open it and saving to your account switches on by itself. Until then your progress stays in this browser. If it has not arrived, look in the spam folder.</p>
+        <div class="btns"><button type="button" class="go" id="acctCheck">I have opened it</button><button type="button" id="acctResend">Send it again</button></div></div>
       <div class="btns"><button type="button" id="acctOut">Sign out</button><button type="button" class="link" id="acctDel">Delete account</button></div>
     </div>
     <div id="acctPick" hidden>
@@ -971,6 +978,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
       <div class="btns col"><button type="button" class="go" id="acctPickA">Account</button><button type="button" id="acctPickB">This device</button></div>
     </div>
     <div id="acctMsg" aria-live="polite"></div>
+    <p class="soft fine" id="acctCaptcha">Sign-in is protected by reCAPTCHA. Google's <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms of Service</a> apply.</p>
     <div class="btns"><button type="button" id="acctClose">Close</button></div>
   </div>
 </section>
@@ -1057,7 +1065,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 10, 2026, 2:37 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 10, 2026, 3:10 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -1231,7 +1239,7 @@ const redeem=async code=>{try{const buf=await crypto.subtle.digest('SHA-256',new
    Which copy wins when the two differ: settle() below. Taking the account's copy writes it to this browser and reloads the page,
    so every part of the game starts from it the ordinary way. */
 var CLOUD=null;   // var on purpose: store() in 01-save.js can run before this file does
-const CLOUD_CFG={"apiKey":"AIzaSyD0J_EIsK3BtH1Gj79o6kw5s9oRX_UEymM","projectId":"altitude-drive-63648"};   // the Firebase web app's public settings; empty = no accounts
+const CLOUD_CFG={"apiKey":"AIzaSyD0J_EIsK3BtH1Gj79o6kw5s9oRX_UEymM","projectId":"altitude-drive-63648","appId":"1:455597048787:web:3d982fcdf55b61e51e2526","siteKey":"6LcFY0QuAAAAAGw_49W1oWTriwO6Kgt45EOqHt8o"};   // the Firebase web app's public settings; empty = no accounts
 {const m=/[#&]cloud=([^&]+)/.exec(location.hash);      // tests only: #cloud=<address of a stand-in server on this machine>
   if(m&&/^(127\.0\.0\.1|localhost)$/.test(location.hostname)){CLOUD_CFG.apiKey='test';CLOUD_CFG.projectId='test';CLOUD_CFG.base=decodeURIComponent(m[1]);}}
 CLOUD=(function(){
@@ -1239,6 +1247,19 @@ CLOUD=(function(){
     AUTH=(B||'https://identitytoolkit.googleapis.com')+'/v1/accounts:',TOKEN=(B||'https://securetoken.googleapis.com')+'/v1/token'+Q,
     DOC=(B||'https://firestore.googleapis.com')+'/v1/projects/'+CLOUD_CFG.projectId+'/databases/(default)/documents/saves/';
   let sess=null,timer=0,busy=false,dirty=false,status='',pick=null;const listeners=[];
+  /* App Check (2026-12-10, "bot protection"): Google only answers the account and save services for a caller that holds a short-lived pass, and a pass is only handed
+     to a page that reCAPTCHA has scored as a real browser on this game's own address. attest() gets one (the reCAPTCHA script is loaded the first time it is needed, so a
+     player who never opens the account sheet never loads it) and keeps it for its hour. CLOUD_CFG.appId and .siteKey switch it on; a test may set window.__appCheckDebug to
+     a debug token registered for the project instead. Without a pass the call still goes out and the server refuses it. */
+  const AC=CLOUD_CFG.siteKey&&CLOUD_CFG.appId&&!B?'https://firebaseappcheck.googleapis.com/v1/projects/'+CLOUD_CFG.projectId+'/apps/'+CLOUD_CFG.appId+':':null;
+  let acTok=null,acExp=0,acLoad=null,acBusy=null;
+  const recaptcha=()=>acLoad||(acLoad=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://www.google.com/recaptcha/enterprise.js?render='+encodeURIComponent(CLOUD_CFG.siteKey);s.async=true;
+    s.onload=()=>{try{grecaptcha.enterprise.ready(()=>res(grecaptcha.enterprise));}catch(e){acLoad=null;rej(e);}};s.onerror=()=>{acLoad=null;rej(new Error('recaptcha'));};document.head.appendChild(s);}));
+  function attest(){if(!AC)return Promise.resolve(null);if(acTok&&Date.now()<acExp-60000)return Promise.resolve(acTok);if(acBusy)return acBusy;
+    return acBusy=(async()=>{try{const dbg=window.__appCheckDebug;let verb='exchangeDebugToken',body={debugToken:dbg};
+        if(!dbg){const g=await recaptcha();verb='exchangeRecaptchaEnterpriseToken';body={recaptchaEnterpriseToken:await g.execute(CLOUD_CFG.siteKey,{action:'account'})};}
+        const r=await fetch(AC+verb+Q,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j=await r.json().catch(()=>({}));
+        if(!r.ok||!j.token)return null;acTok=j.token;acExp=Date.now()+(parseFloat(j.ttl)||3600)*1000;return acTok;}catch(e){return null;}finally{acBusy=null;}})();}
   if(on)try{sess=JSON.parse(localStorage.getItem(ACCT_KEY));if(!sess||!sess.uid||!sess.refresh)sess=null;}catch(e){sess=null;}
   const reload=()=>{if(window.__noReload){window.__reloads=(window.__reloads|0)+1;return;}location.reload();};      // __noReload: tests look at what would be loaded
   const keep=()=>{try{if(sess)localStorage.setItem(ACCT_KEY,JSON.stringify(sess));else localStorage.removeItem(ACCT_KEY);}catch(e){}};
@@ -1246,9 +1267,9 @@ CLOUD=(function(){
   const WORDS={EMAIL_EXISTS:'That email already has an account. Sign in instead.',INVALID_LOGIN_CREDENTIALS:'Wrong email or password.',INVALID_PASSWORD:'Wrong email or password.',
     EMAIL_NOT_FOUND:'Wrong email or password.',INVALID_EMAIL:'That email address does not look right.',MISSING_EMAIL:'Type your email address.',WEAK_PASSWORD:'Use a password of at least 6 characters.',
     MISSING_PASSWORD:'Type a password.',USER_DISABLED:'This account has been switched off.',TOO_MANY_ATTEMPTS_TRY_LATER:'Too many tries. Wait a few minutes and try again.',
-    OPERATION_NOT_ALLOWED:'Sign-in is not switched on for this game yet.',CREDENTIAL_TOO_OLD_LOGIN_AGAIN:'Sign out, sign in again, then try once more.'};
-  async function post(url,body,form){let r;
-    try{r=await fetch(url,{method:'POST',headers:{'Content-Type':form?'application/x-www-form-urlencoded':'application/json'},body:form?body:JSON.stringify(body)});}
+    OPERATION_NOT_ALLOWED:'Sign-in is not switched on for this game yet.',UNAUTHENTICATED:'The server could not confirm this is the game. Reload the page and try again.',PERMISSION_DENIED:'The server could not confirm this is the game. Reload the page and try again.',CREDENTIAL_TOO_OLD_LOGIN_AGAIN:'Sign out, sign in again, then try once more.'};
+  async function post(url,body,form){let r;const h={'Content-Type':form?'application/x-www-form-urlencoded':'application/json'},ac=await attest();if(ac)h['X-Firebase-AppCheck']=ac;
+    try{r=await fetch(url,{method:'POST',headers:h,body:form?body:JSON.stringify(body)});}
     catch(e){throw new Error('Could not reach the server. Check your connection.');}
     const j=await r.json().catch(()=>({}));
     if(!r.ok){const code=String(j.error&&(j.error.message||j.error.status)||r.status).split(/[ :]/)[0],er=new Error(WORDS[code]||('Something went wrong ('+code+').'));er.code=code;throw er;}
@@ -1259,20 +1280,20 @@ CLOUD=(function(){
     catch(e){if(e.code&&/TOKEN_EXPIRED|USER_DISABLED|USER_NOT_FOUND|INVALID_REFRESH_TOKEN/.test(e.code)){sess=null;keep();say('');}throw e;}
     sess.id=j.id_token;sess.refresh=j.refresh_token||sess.refresh;sess.exp=Date.now()+(+j.expires_in||3600)*1000;keep();return sess.id;}
   const enter=(j,name)=>{sess={uid:j.localId,email:j.email||'',name:String(name||j.displayName||'').slice(0,24),id:j.idToken,refresh:j.refreshToken,exp:Date.now()+(+j.expiresIn||3600)*1000};keep();};
-  async function doc(method,body,keepalive){const t=await token();let r;
-    try{r=await fetch(DOC+encodeURIComponent(sess.uid),{method,headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,keepalive:!!keepalive});}
+  async function doc(method,body,keepalive){const t=await token(),h={Authorization:'Bearer '+t,'Content-Type':'application/json'},ac=await attest();let r;if(ac)h['X-Firebase-AppCheck']=ac;
+    try{r=await fetch(DOC+encodeURIComponent(sess.uid),{method,headers:h,body:body?JSON.stringify(body):undefined,keepalive:!!keepalive});}
     catch(e){throw new Error('Could not reach the server. Check your connection.');}
     if(r.status===404)return null;if(!r.ok){const er=new Error('The save server answered '+r.status+'.');er.code=r.status;throw er;}return r.json().catch(()=>({}));}
   /* the account's copy of the save, or null if it has none (what comes back is checked like any stored save: it must at least list owned cars) */
   async function pull(){const d=await doc('GET');if(!d||!d.fields||!d.fields.json)return null;
     try{const s=JSON.parse(d.fields.json.stringValue);return s&&Array.isArray(s.owned)?s:null;}catch(e){return null;}}
   /* one write at a time; a change made while one is on its way is sent after it */
-  async function push(keepalive){if(!sess)return false;if(busy){dirty=true;return false;}busy=true;dirty=false;let ok=false;
+  async function push(keepalive){if(!sess||!sess.ver)return false;if(busy){dirty=true;return false;}busy=true;dirty=false;let ok=false;
     try{await doc('PATCH',{fields:{json:{stringValue:JSON.stringify(save)},t:{integerValue:String(save.t||0)},name:{stringValue:String(sess.name||'')}}},keepalive);
       if(sess){sess.saved=Date.now();keep();}ok=true;if(!pick)say('saved');}
     catch(e){dirty=true;if(sess&&!pick)say('offline');}
     busy=false;if(dirty&&sess){clearTimeout(timer);timer=setTimeout(()=>push(),ok?3000:30000);}return ok;}
-  function touch(){if(!sess||pick)return;dirty=true;clearTimeout(timer);timer=setTimeout(()=>push(),3000);}      // called by store(): three quiet seconds, then one write
+  function touch(){if(!sess||pick||!sess.ver)return;dirty=true;clearTimeout(timer);timer=setTimeout(()=>push(),3000);}      // called by store(): three quiet seconds, then one write
   function adopt(remote){remote.acct=sess.uid;try{localStorage.setItem(KEY,JSON.stringify(remote));}catch(e){}reload();}
   /* Which copy wins:
      - the account has no save yet: this browser's progress becomes the account's.
@@ -1285,10 +1306,22 @@ CLOUD=(function(){
     if(!save.mine){adopt(remote);return 'adopted';}
     pick=remote;say('pick');return 'pick';}
   function choose(which){const r=pick;if(!r)return;pick=null;if(which==='account'){adopt(r);return;}save.acct=sess.uid;store();clearTimeout(timer);say('saving');push();}
+  /* Email confirmation (2026-12-10): a new account is sent a link, and until it has been opened nothing is written to the account (the store's rules refuse it); the
+     progress stays in this browser as if signed out. sess.ver = "this account's email is confirmed". check() asks the account service; once it says yes the sign-in is
+     renewed, because the pass the store looks at only says "confirmed" when it was issued afterwards. confirm() = check, then settle the two copies as a sign-in does.
+     It runs at start-up, when the page comes back into view, and every few seconds while the account sheet is open. A stand-in server (tests) skips all of it. */
+  async function check(){if(!sess)return false;if(sess.ver)return true;if(B){sess.ver=true;keep();return true;}
+    const j=await post(AUTH+'lookup'+Q,{idToken:await token()}),u=j.users&&j.users[0];if(!u||!u.emailVerified||!sess)return false;
+    sess.exp=0;await token();sess.ver=true;keep();return true;}
+  let confBusy=null;
+  function confirm(){if(!sess)return Promise.resolve('');if(confBusy)return confBusy;
+    return confBusy=(async()=>{try{if(await check()){say('saving');return await settle();}say('verify');return 'verify';}finally{confBusy=null;}})();}
+  async function resend(){await post(AUTH+'sendOobCode'+Q,{requestType:'VERIFY_EMAIL',idToken:await token()});}
   async function signUp(email,pass,name){const j=await post(AUTH+'signUp'+Q,{email,password:pass,returnSecureToken:true});enter(j,name);
     if(sess.name)try{await post(AUTH+'update'+Q,{idToken:j.idToken,displayName:sess.name,returnSecureToken:false});}catch(e){}
-    say('saving');return settle();}
-  async function signIn(email,pass){const j=await post(AUTH+'signInWithPassword'+Q,{email,password:pass,returnSecureToken:true});enter(j);say('saving');return settle();}
+    if(!B&&!window.__noMail)try{await resend();}catch(e){}      /* __noMail: tests make accounts at addresses that do not exist */
+    return confirm();}
+  async function signIn(email,pass){const j=await post(AUTH+'signInWithPassword'+Q,{email,password:pass,returnSecureToken:true});enter(j);return confirm();}
   async function reset(email){await post(AUTH+'sendOobCode'+Q,{requestType:'PASSWORD_RESET',email});}
   /* signing out takes the progress out of this browser (it stays in the account), so the next person here does not inherit it; it refuses if the last changes could not be saved first */
   async function signOut(){if(!sess)return;clearTimeout(timer);const own=save.acct===sess.uid&&!pick;      // own: the save in this browser is this account's
@@ -1297,11 +1330,11 @@ CLOUD=(function(){
     pick=null;sess=null;keep();if(own)try{localStorage.removeItem(KEY);}catch(e){}reload();}
   async function remove(){const t=await token();await doc('DELETE');await post(AUTH+'delete'+Q,{idToken:t});sess=null;keep();try{localStorage.removeItem(KEY);}catch(e){}reload();}
   /* at start-up: with a remembered sign-in, settle the two copies before the title appears (or carry on after 3.5 s and let it finish behind) */
-  function start(){if(!on||!sess)return Promise.resolve();say('saving');
-    return Promise.race([settle().catch(()=>{if(sess)say('offline');}),new Promise(r=>setTimeout(r,3500))]);}
+  function start(){if(!on||!sess)return Promise.resolve();say(sess.ver?'saving':'verify');
+    return Promise.race([confirm().catch(()=>{if(sess)say(sess.ver?'offline':'verify');}),new Promise(r=>setTimeout(r,3500))]);}
   if(on){addEventListener('pagehide',()=>{if(sess&&dirty&&!busy&&!pick&&sess.id&&Date.now()<sess.exp-5000){clearTimeout(timer);push(true);}});
-    document.addEventListener('visibilitychange',()=>{if(document.hidden&&sess&&dirty&&!busy&&!pick){clearTimeout(timer);push(true);}});}
-  return {on,get sess(){return sess;},get status(){return status;},get pick(){return pick;},touch,start,signUp,signIn,signOut,reset,remove,choose,
+    document.addEventListener('visibilitychange',()=>{if(document.hidden&&sess&&dirty&&!busy&&!pick){clearTimeout(timer);push(true);}if(!document.hidden&&sess&&!sess.ver)confirm().catch(()=>{});});}      /* back from the mail app: has the link been opened? */
+  return {on,get sess(){return sess;},get status(){return status;},get pick(){return pick;},touch,start,signUp,signIn,signOut,reset,remove,choose,confirm,resend,attest,
     flush(){clearTimeout(timer);return push();},onChange(f){listeners.push(f);}};
 })();
 
@@ -1311,9 +1344,11 @@ const acctSum=s=>(s.credits|0).toLocaleString('en-US')+' CR · '+(s.owned||[]).l
 function acctIsOpen(){const e=$('account');return !!e&&!e.hidden;}
 function acctPaint(msg){if(!$('account'))return;const s=CLOUD.sess,p=CLOUD.pick,st=CLOUD.status,neu=acctMode==='new';
   $('acctLine').hidden=!CLOUD.on;if($('btnAcct2'))$('btnAcct2').hidden=!CLOUD.on;if(!CLOUD.on)return;
-  const line={saved:'progress saved to your account',saving:'saving…',offline:'cannot reach the server, will try again',pick:'choose which progress to keep'}[st]||'progress saves to your account';
+  const unv=!!s&&!s.ver,line=unv?'confirm your email to switch on account saving':{saved:'progress saved to your account',saving:'saving…',offline:'cannot reach the server, will try again',pick:'choose which progress to keep'}[st]||'progress saves to your account';
   $('acctTxt').textContent=s?'Signed in'+(s.name?' as '+s.name:'')+' · '+line:'Not signed in · progress stays in this browser';
-  $('btnAcct').textContent=s?'Account':'Sign in';if($('btnAcct2'))$('btnAcct2').textContent=s?'Account':'Sign in';
+  /* 2026-12-10, the player: "put a letter on the sign in, and make the sign in red with squares in it like choose track, and when signed in it says signed in and then its green" */
+  for(const id of ['btnAcct','btnAcct2']){const b=$(id);if(!b)continue;b.innerHTML=(unv?'Confirm email':s?'Signed in':'Sign in')+'<kbd>I</kbd>';b.classList.add('acctBtn');b.classList.toggle('in',!!s&&!unv);}
+  if($('acctVerify')){$('acctVerify').hidden=!unv;$('acctInfo').hidden=unv;}
   $('acctForm').hidden=!!s;$('acctIn').hidden=!s||!!p;$('acctPick').hidden=!p;
   $('acctHead').textContent=p?'Which progress?':s?(s.name||'Your account'):neu?'Create an account':'Sign in';
   $('acctNameRow').hidden=!neu;$('acctGo').textContent=neu?'Create account':'Sign in';$('acctSwap').textContent=neu?'I have an account':'Create an account';$('acctForgot').hidden=neu;
@@ -1323,15 +1358,18 @@ function acctPaint(msg){if(!$('account'))return;const s=CLOUD.sess,p=CLOUD.pick,
   if(msg!==undefined)$('acctMsg').textContent=msg;}
 function acctOpen(){acctArm=0;$('account').hidden=false;acctPaint('');const f=CLOUD.sess?$('acctClose'):$('acctEmail');try{f.focus();}catch(e){}}
 function acctClose(){$('account').hidden=true;}
+setInterval(()=>{if(CLOUD.on&&acctIsOpen()&&CLOUD.sess&&!CLOUD.sess.ver&&!document.hidden)CLOUD.confirm().catch(()=>{});},5000);      /* the sheet is open and waiting for the email link to be opened: ask every five seconds */
 if($('account')){
-  const busyOn=b=>{for(const id of ['acctGo','acctSwap','acctOut','acctDel','acctPickA','acctPickB'])$(id).disabled=b;};
+  const busyOn=b=>{for(const id of ['acctGo','acctSwap','acctOut','acctDel','acctPickA','acctPickB','acctResend','acctCheck'])$(id).disabled=b;};
   const run=async(f,done)=>{busyOn(true);acctPaint('One moment…');try{const r=await f();acctPaint(done?done(r):'');}catch(e){acctPaint(e&&e.message||'Something went wrong.');}busyOn(false);};
   CLOUD.onChange(()=>acctPaint());
   $('btnAcct').addEventListener('click',acctOpen);if($('btnAcct2'))$('btnAcct2').addEventListener('click',acctOpen);
   $('acctClose').addEventListener('click',acctClose);
   $('acctSwap').addEventListener('click',()=>{acctMode=acctMode==='new'?'in':'new';acctPaint('');});
   $('acctForm').addEventListener('submit',e=>{e.preventDefault();const em=$('acctEmail').value.trim(),pw=$('acctPass').value,nm=$('acctName').value.trim();
-    run(()=>acctMode==='new'?CLOUD.signUp(em,pw,nm):CLOUD.signIn(em,pw),r=>{$('acctPass').value='';return r==='pick'?'':r==='adopted'?'Loading your progress…':'Signed in. Your progress is saved to your account.';});});
+    run(()=>acctMode==='new'?CLOUD.signUp(em,pw,nm):CLOUD.signIn(em,pw),r=>{$('acctPass').value='';return r==='pick'?'':r==='adopted'?'Loading your progress…':r==='verify'?'':'Signed in. Your progress is saved to your account.';});});
+  $('acctResend').addEventListener('click',()=>run(()=>CLOUD.resend(),()=>'Sent. It can take a minute to arrive.'));
+  $('acctCheck').addEventListener('click',()=>run(()=>CLOUD.confirm(),r=>r==='verify'?'Not confirmed yet. Open the link in the email, then press this again.':r==='pick'?'':r==='adopted'?'Loading your progress…':'Confirmed. Your progress is saved to your account.'));
   $('acctForgot').addEventListener('click',()=>{const em=$('acctEmail').value.trim();if(!em){acctPaint('Type your email address first.');return;}
     run(()=>CLOUD.reset(em).catch(e=>{if(e.code!=='EMAIL_NOT_FOUND')throw e;}),()=>'If that email has an account, a link to set a new password is on its way.');});
   $('acctOut').addEventListener('click',()=>run(()=>CLOUD.signOut(),()=>'Signing out…'));
@@ -9514,6 +9552,7 @@ window.addEventListener('keydown',e=>{if(acctIsOpen()){if(e.key==='Escape')acctC
   if(state==='maps'&&!e.repeat){if(k==='a'||k==='arrowleft')moveMap(-1);if(k==='d'||k==='arrowright')moveMap(1);if(k===' ')pickMap();if(k==='f'){freeToggle();return;}if(k==='escape'){if(!mapWait)toGarage();return;}}
   if(state==='shop'&&!e.repeat){if(k==='escape'){leaveShop();toGarage();return;}if(k==='a'||k==='arrowleft')shopCar(-1);if(k==='d'||k==='arrowright')shopCar(1);if(k>='1'&&k<=String(SHOP_TABS.length))setShopTab(SHOP_TABS[+k-1][0]);}
   if(state==='album'&&!e.repeat&&k==='escape'){leaveAlbum();return;}
+  if((state==='garage'||state==='title')&&!e.repeat&&raw==='i'&&CLOUD.on){e.preventDefault();acctOpen();return;}      /* I = the account sheet (sign in) */
   if(state==='garage'&&!e.repeat&&k==='t'){tourShow();return;}
   if(state==='garage'&&!e.repeat&&k==='j'){achShow();return;}
   if(state==='garage'&&!e.repeat&&k==='l'){trainMain();return;}
