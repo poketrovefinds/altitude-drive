@@ -1065,7 +1065,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 10, 2026, 3:10 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 10, 2026, 3:22 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -4668,17 +4668,102 @@ const rivals=RIVAL_POOL.slice(0,9);rivals.forEach(r=>{rivalBuild(r).visible=true
 function setField(ids){for(const r of RIVAL_POOL)if(r.g)r.g.visible=false;rivals.length=0;for(const i of ids){const r=RIVAL_POOL[i];if(!r)continue;rivalBuild(r).visible=true;rivals.push(r);}}
 // speed streaks: now in 11c-speedfx.js (SFX)
 
-// tyre-style smoke off the hover pads when the car is thrown around on the road
-const SMK=160,smPos=new Float32Array(SMK*3).fill(-9999),smCol=new Float32Array(SMK*4),smoke=[];let smI=0;
-for(let i=0;i<SMK;i++)smoke.push({life:0,vx:0,vy:0,vz:0});
-const smGeo=new THREE.BufferGeometry();smGeo.setAttribute('position',new THREE.BufferAttribute(smPos,3));smGeo.setAttribute('color',new THREE.BufferAttribute(smCol,4));
-const smTex=canvasTex(64,64,(g,w,h)=>{const gr=g.createRadialGradient(32,32,2,32,32,32);gr.addColorStop(0,'rgba(255,255,255,.9)');gr.addColorStop(.5,'rgba(255,255,255,.35)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,w,h);});
-const smokePts=new THREE.Points(smGeo,new THREE.PointsMaterial({map:smTex,size:6.5,sizeAttenuation:true,transparent:true,vertexColors:true,depthWrite:false}));smokePts.frustumCulled=false;scene.add(smokePts);
-function puff(pos,vx,vy,vz,col){const i=smI=(smI+1)%SMK,q=smoke[i];q.life=1;q.vx=vx;q.vy=vy;q.vz=vz;if(col){q.r=col[0];q.g=col[1];q.b=col[2];q.k=col[3];}else{q.r=.8;q.g=.78;q.b=.8;q.k=1;}      /* col = a smoke item's colour (Kit.smokeAt), else the plain grey */smPos[i*3]=pos.x;smPos[i*3+1]=pos.y;smPos[i*3+2]=pos.z;}
-function stepSmoke(dt){for(let i=0;i<SMK;i++){const q=smoke[i];if(q.life<=0){smCol[i*4+3]=0;continue;}q.life-=dt*.75;smPos[i*3]+=q.vx*dt;smPos[i*3+1]+=q.vy*dt;smPos[i*3+2]+=q.vz*dt;q.vx*=.96;q.vz*=.96;
-    smCol[i*4]=q.r;smCol[i*4+1]=q.g;smCol[i*4+2]=q.b;smCol[i*4+3]=Math.max(0,q.life)*.24*(q.k||1);}
-  smGeo.attributes.position.needsUpdate=true;smGeo.attributes.color.needsUpdate=true;}
+// tyre smoke: 11d-smoke.js (2026-12-10)
 
+/* ---------- tyre smoke ----------
+   2026-12-10, the player: "can you improve the drift smoke, make it more realistic and graphically precise".
+   Before: 160 soft dots of one fixed size and one flat grey, a couple thrown out per frame from a point behind the car.
+   Now each puff is a small billow that behaves the way tyre smoke does:
+   - it leaves the contact patch of each rear tyre (the car's own position and heading, not the road's), small and thick, laid along the path the tyre has
+     moved since the last frame, so the trail is a continuous ribbon at any speed and any frame rate;
+   - it is carried a short way by the car's wake, then the air stops it and it hangs over the road, swelling to several metres, turning slowly, curling in
+     the breeze, lifting a little as it thins, and is gone in two or three seconds;
+   - how much there is follows how hard the tyres are slipping (a full drift pours it out; braking or a small slide only wisps);
+   - it is lit by the scene: sky light from above, the sun or moon on the side that faces it, darker underneath and where it is thick. So it is warm-edged at
+     sunset, white at noon, dim blue-grey at night, instead of the same grey everywhere. Coloured smoke items keep most of their own colour;
+   - each puff is one of four cloud shapes with a broken edge (drawn once, below), not a round gradient, and fades out as it nears the camera, so driving
+     back through your own smoke does not white the screen out.
+   Drawn as one instanced mesh of camera-facing quads (points have a size limit and vanish when their centre leaves the screen). */
+const SMK=620,smoke=[],smWheel=[new THREE.Vector3(),new THREE.Vector3()],smPrev=[new THREE.Vector3(),new THREE.Vector3()],smAcc=[0,0];let smI=0,smWas=false,smT=0;
+for(let i=0;i<SMK;i++)smoke.push({age:1,ttl:1,x:0,y:0,z:0,vx:0,vy:0,vz:0,gy:0,s0:1,s1:1,rot:0,spin:0,a:0,r:1,g:1,b:1,self:0,ph:0,tb:0,lift:0,drag:2,cell:0});
+const smTex=canvasTex(512,512,(g,w,h)=>{let sd=20261210;const rnd=()=>((sd=(sd*1664525+1013904223)>>>0)/4294967296);      /* four cloud shapes, 256 px each; the same four every time */
+  for(let c=0;c<4;c++){const cx=(c%2)*256+128,cy=(c>>1)*256+128,R=128;g.save();g.beginPath();g.rect(cx-R,cy-R,2*R,2*R);g.clip();
+    const blob=(x,y,r,a)=>{const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,255,255,'+a+')');gr.addColorStop(.55,'rgba(255,255,255,'+a*.55+')');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();};
+    g.globalCompositeOperation='source-over';blob(cx,cy,R*.78,.5);
+    const lobes=5+((rnd()*3)|0),a0=rnd()*6.283;      /* a few big lobes give each shape its own outline */
+    for(let i=0;i<lobes;i++){const an=a0+i/lobes*6.283+rnd()*.5,d=R*(.3+rnd()*.2),r=R*(.36+rnd()*.14);blob(cx+Math.cos(an)*d,cy+Math.sin(an)*d,Math.min(r,R*.97-d),.5);}
+    for(let i=0;i<70;i++){const an=rnd()*6.283,d=R*.7*Math.sqrt(rnd()),r=Math.min(R*(.1+rnd()*.17),R*.97-d);blob(cx+Math.cos(an)*d,cy+Math.sin(an)*d,r,.16);}      /* small billows over them */
+    g.globalCompositeOperation='destination-out';      /* bites out of the rim and thin patches inside: a broken, wispy edge */
+    for(let i=0;i<16;i++){const an=rnd()*6.283,d=R*(.62+rnd()*.3),r=R*(.1+rnd()*.14);blob(cx+Math.cos(an)*d,cy+Math.sin(an)*d,r,.4);}
+    for(let i=0;i<18;i++){const an=rnd()*6.283,d=R*.6*rnd(),r=R*(.07+rnd()*.11);blob(cx+Math.cos(an)*d,cy+Math.sin(an)*d,r,.24);}
+    g.globalCompositeOperation='destination-in';{const gr=g.createRadialGradient(cx,cy,R*.22,cx,cy,R*.98);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(cx-R,cy-R,2*R,2*R);}      /* nothing reaches the edge of its square */
+    g.restore();}});
+const smGeo=new THREE.InstancedBufferGeometry();smGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));smGeo.setIndex([0,1,2,0,2,3]);
+const smA=new THREE.InstancedBufferAttribute(new Float32Array(SMK*4),4),smB=new THREE.InstancedBufferAttribute(new Float32Array(SMK*4),4),smC=new THREE.InstancedBufferAttribute(new Float32Array(SMK*4),4);
+smA.setUsage(THREE.DynamicDrawUsage);smB.setUsage(THREE.DynamicDrawUsage);smC.setUsage(THREE.DynamicDrawUsage);smGeo.setAttribute('iA',smA);smGeo.setAttribute('iB',smB);smGeo.setAttribute('iC',smC);smGeo.instanceCount=0;
+const smMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:true,
+  uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{map:{value:null},uAmb:{value:new THREE.Color(.5,.5,.6)},uSun:{value:new THREE.Color(.4,.3,.2)},uSunV:{value:new THREE.Vector3(0,1,0)}}]),
+  vertexShader:`attribute vec4 iA,iB,iC;varying vec2 vUv,vQ;varying vec4 vCol;varying float vSelf;
+    #include <common>
+    #include <fog_pars_vertex>
+    #include <logdepthbuf_pars_vertex>
+    void main(){vec4 mvPosition=modelViewMatrix*vec4(iA.xyz,1.);float c=cos(iB.x),s=sin(iB.x);vec2 q=position.xy,r=vec2(q.x*c-q.y*s,q.x*s+q.y*c);
+      float d=-mvPosition.z;mvPosition.xy+=r*iA.w;vQ=r;      /* vQ: where on the puff this corner is, as seen (the light is worked out from it); the cloud shape itself turns */
+      vUv=(q*.5+.5)*.5+vec2(mod(iB.z,2.),floor(iB.z*.5))*.5;vCol=vec4(iC.rgb,iB.y*smoothstep(.8,3.6,d));vSelf=iC.a;      /* fades out close to the camera */
+      gl_Position=projectionMatrix*mvPosition;
+      #include <logdepthbuf_vertex>
+      #include <fog_vertex>
+    }`,
+  fragmentShader:`uniform sampler2D map;uniform vec3 uAmb,uSun,uSunV;varying vec2 vUv,vQ;varying vec4 vCol;varying float vSelf;
+    #include <common>
+    #include <fog_pars_fragment>
+    #include <logdepthbuf_pars_fragment>
+    void main(){
+      #include <logdepthbuf_fragment>
+      float dens=texture2D(map,vUv).a,a=dens*vCol.a;if(a<.004)discard;
+      vec2 n2=vQ*.72;vec3 n=normalize(vec3(n2,sqrt(max(0.,1.-dot(n2,n2)))+.3));      /* treated as a rounded body: facing the camera in the middle, turning away at the rim */
+      float up=n.y*.5+.5,sun=max(0.,dot(n,uSunV)*.6+.4);
+      vec3 light=uAmb*(.6+.4*up)+uSun*sun*sun;light*=mix(1.,.8,dens*dens*(1.-up));      /* sky from above, sun on its side, thick parts shade their own underside */
+      light=mix(min(light,vec3(1.)),vec3(.95),vSelf);
+      gl_FragColor=vec4(vCol.rgb*light,a);
+      #include <tonemapping_fragment>
+      #include <encodings_fragment>
+      #include <fog_fragment>
+    }`});
+smMat.uniforms.map.value=smTex;
+const smokeMesh=new THREE.Mesh(smGeo,smMat);smokeMesh.frustumCulled=false;smokeMesh.visible=false;scene.add(smokeMesh);
+const SMK_NAT=[.9,.9,.92];      // tyre smoke: white with the faintest blue
+/* one puff. o: {vx,vy,vz, ttl, s0,s1 (half-size at birth and at the end, metres), a (thickness), col ([r,g,b,k] of a smoke item, or null), drag, lift, tb (how much the air shoves it about)} */
+function smokeEmit(x,y,z,o){const q=smoke[smI=(smI+1)%SMK],c=o.col;q.age=0;q.ttl=o.ttl;q.x=x;q.y=y;q.z=z;q.gy=y;q.vx=o.vx;q.vy=o.vy;q.vz=o.vz;q.s0=o.s0;q.s1=o.s1;
+  q.rot=Math.random()*6.283;q.spin=(Math.random()-.5)*1.5;q.ph=Math.random()*6.283;q.cell=(Math.random()*4)|0;q.drag=o.drag||1.9;q.lift=o.lift||.6;q.tb=o.tb===undefined?1.5:o.tb;
+  if(c){q.r=c[0];q.g=c[1];q.b=c[2];q.a=o.a*(c[3]||1);q.self=.5;}else{const j=.84+Math.random()*.2;q.r=SMK_NAT[0]*j;q.g=SMK_NAT[1]*j;q.b=SMK_NAT[2]*j;q.a=o.a;q.self=0;}}      /* no two puffs quite the same white: the billows stay readable where they overlap */
+const smO={vx:0,vy:0,vz:0,ttl:1,s0:.4,s1:2,a:.4,col:null,drag:1.9,lift:.6,tb:1.5};
+/* a wisp of steam or smoke from anywhere (a damaged engine): the old call, kept */
+function puff(pos,vx,vy,vz,col){smO.vx=vx;smO.vy=vy;smO.vz=vz;smO.ttl=1.1+Math.random()*.6;smO.s0=.3;smO.s1=1.5+Math.random()*.7;smO.a=.3;smO.col=col||null;smO.drag=1.4;smO.lift=1.1;smO.tb=1.2;smokeEmit(pos.x,pos.y,pos.z,smO);}
+/* smoke off the two rear tyres of car p this frame. amt 0..1 = how hard they are slipping; 0 only keeps track of where the tyres are */
+function tyreSmoke(p,dt,t,amt){const g=p.g,wh=g.userData.wheeled,tier=GFX_NOW.smoke||1,dense=p.smokeK&&p.smokeK.dense?1.25:1;
+  for(let k=0;k<2;k++){const sd=k?1:-1,W=smWheel[k],P=smPrev[k];W.set(sd*(wh?.8:.95),wh?.16:-.45,wh?-1.38:-2.05).applyQuaternion(g.quaternion).add(g.position);
+    if(!smWas||W.distanceToSquared(P)>100)P.copy(W);      /* the first frame of a slide, or the car was moved somewhere else */
+    if(amt>0&&dt>0){smAcc[k]+=dt*72*tier*(.2+.8*amt);let n=Math.min(9,smAcc[k]|0);smAcc[k]-=n;if(smAcc[k]>2)smAcc[k]=0;
+      const ux=(W.x-P.x)/dt,uy=(W.y-P.y)/dt,uz=(W.z-P.z)/dt,col=Kit.smokeAt(p.smokeK,sd,t),big=.7+.5*amt;
+      for(let j=0;j<n;j++){const f=Math.random(),carry=.3+Math.random()*.28;      /* the car's wake drags the new smoke along for a moment before the air stops it */
+        smO.vx=ux*carry+(Math.random()-.5)*2.2;smO.vy=Math.max(0,uy*carry)+.5+Math.random()*1.1;smO.vz=uz*carry+(Math.random()-.5)*2.2;
+        smO.ttl=(1.7+Math.random()*1.4)*dense;smO.s0=.42+Math.random()*.2;smO.s1=(1.3+Math.random()*1.05)*big*(tier<1?1.15:1);smO.a=(.27+Math.random()*.15)*(.5+.5*amt)*dense*(tier<1?1.2:1);smO.col=col;smO.drag=2.3+Math.random()*.7;smO.lift=.45+Math.random()*.5;smO.tb=1.5;
+        smokeEmit(P.x+(W.x-P.x)*f+(Math.random()-.5)*.22,P.y+(W.y-P.y)*f+Math.random()*.12,P.z+(W.z-P.z)*f+(Math.random()-.5)*.22,smO);}}
+    P.copy(W);}
+  smWas=true;}
+const smV=new THREE.Vector3();
+function stepSmoke(dt){let n=0;const A=smA.array,B=smB.array,C=smC.array;smT+=dt;const wx=Math.sin(smT*.13)*.5+.35,wz=Math.cos(smT*.11)*.4;      /* a light, slowly turning breeze */
+  for(let i=0;i<SMK;i++){const q=smoke[i];if(q.age>=q.ttl)continue;q.age+=dt;const u=q.age/q.ttl;if(u>=1)continue;
+    const dr=Math.exp(-q.drag*dt),w=q.ph+q.age*1.9;q.vx=q.vx*dr+Math.sin(w)*q.tb*dt;q.vz=q.vz*dr+Math.cos(w*1.31+1.)*q.tb*dt;q.vy=q.vy*Math.exp(-1.3*dt)+q.lift*dt;
+    const ease=Math.min(1,q.age*1.2);q.x+=(q.vx+wx*ease)*dt;q.y+=q.vy*dt;q.z+=(q.vz+wz*ease)*dt;
+    const size=q.s0+(q.s1-q.s0)*(1-Math.pow(1-u,3.2));if(q.y<q.gy+size*.4)q.y+=(q.gy+size*.4-q.y)*Math.min(1,dt*9);      /* it swells fast, then slowly; and it rides up as it swells, so it sits on the road instead of sinking into it */
+    const o=n*4;A[o]=q.x;A[o+1]=q.y;A[o+2]=q.z;A[o+3]=size;B[o]=q.rot+q.spin*q.age*(1-.5*u);B[o+1]=q.a*Math.min(1,u*22)*Math.pow(1-u,2.1);B[o+2]=q.cell;C[o]=q.r;C[o+1]=q.g;C[o+2]=q.b;C[o+3]=q.self;n++;}
+  smGeo.instanceCount=n;smokeMesh.visible=n>0;if(!n)return;smA.needsUpdate=smB.needsUpdate=smC.needsUpdate=true;
+  const U=smMat.uniforms,hOn=!!hemiLight.parent,sOn=!!sunLight.parent&&sunLight.visible;      /* a sky module may have taken the lights out: then a plain daylight */
+  if(hOn)U.uAmb.value.copy(hemiLight.color).multiplyScalar(hemiLight.intensity*1.4).addScalar(.28);else U.uAmb.value.setRGB(.8,.82,.88);
+  if(sOn)U.uSun.value.copy(sunLight.color).multiplyScalar(Math.min(3,sunLight.intensity)*.16);else U.uSun.value.setRGB(0,0,0);
+  U.uSunV.value.copy(smV.copy(sunLight.position).normalize().transformDirection(camera.matrixWorldInverse));}
 /* ---------- decal kit (v2, 2026-12-02) ----------
    A decal is artwork for five PANELS of the car. decalDraw() paints them on one square atlas and the paint shader (decalize() in src/world/car.js)
    projects each onto the faces that look that way. Artwork is written in panel units and never in pixels: the same code draws the 2048 px atlas,
@@ -9334,8 +9419,11 @@ function drawWorld(dt,t){
   p.g.userData.fans.forEach(f=>f.rotation.y+=dt*(20+p.v*.3));p.g.userData.shadow.material.opacity=.85*(1-ss(.05,.4,a));
   frame(p.s,F);
   shadowAim(p.g.position);roadGlowDraw(p,a);
-  if(a<.3&&state==='race'&&p.v>8&&(p.drift||p.slide>0||(Math.abs(p.psi)>.3&&p.v>24)||keys.s||(p.v<32&&keys.w)||p.hitT>.3)){const wh=p.g.userData.wheeled;   // tyre smoke from the rear wheels
-    for(const sd of [-1,1]){if(p.drift&&Math.random()<.45)continue;tmpV.copy(p.g.position).addScaledVector(F.t,wh?-1.75:-2.2).addScaledVector(F.r,sd*1.05+p.psi*2);tmpV.y+=wh?.25:-.45;puff(tmpV,(Math.random()-.5)*3-F.t.x*2,1.2+Math.random()*1.5,(Math.random()-.5)*3-F.t.z*2,Kit.smokeAt(p.smokeK,sd,t));}}
+  {let amt=0;      /* tyre smoke from the rear wheels (11d-smoke.js): how hard they are slipping. A full drift or a spin pours it out; braking and a launch from low speed only wisp */
+    if(a<.3&&state==='race'&&p.v>8){const ang=Math.abs(p.psi);
+      if(p.drift)amt=Math.max(amt,(.5+Math.min(.5,ang*1.1))*ss(8,26,p.v));if(p.slide>0)amt=1;if(ang>.3&&p.v>24)amt=Math.max(amt,.45+Math.min(.4,(ang-.3)*1.3));
+      if(keys.s)amt=Math.max(amt,.32*ss(8,45,p.v));if(p.v<32&&keys.w)amt=Math.max(amt,.2+.6*(1-p.v/32));if(p.hitT>.3)amt=Math.max(amt,.5);amt*=1-a/.3*.6;}
+    tyreSmoke(p,dt,t,amt);}
   if(p.dmgN>0&&state==='race'&&Math.random()<dt*Math.min(2.4,.55*p.dmgN)){const dm=p.g.userData.dims||{nose:2.4};tmpV.copy(p.g.position).addScaledVector(F.t,dm.nose*.55);tmpV.y+=.9;puff(tmpV,(Math.random()-.5)*2+F.t.x*p.v*.25,1.6+Math.random()*1.4,(Math.random()-.5)*2+F.t.z*p.v*.25);}      /* a damaged car trails steam from under the bonnet, more of it with every fault */
   stepSmoke(dt);
   tmpV.copy(F.t);headLight.position.copy(p.g.position).addScaledVector(tmpV,3).add(new V3(0,.6,0));headLight.target.position.copy(p.g.position).addScaledVector(tmpV,60);
@@ -9482,7 +9570,7 @@ let last=performance.now(),tAll=0;const FRAME_CTX={camera,player,air:0,speed:0,s
        for the 'low' tier: half-size road and decal textures, a tighter ring of detailed tenements, no mirror floor and a smaller shadow in the locker room, and
        each car's lighter model.
    High is what the game has always been. */
-const GFX={low:{dpr:1,bloom:false,shadow:0,reflect:6,far:800,msaa:0,warp:6},medium:{dpr:1.25,bloom:true,shadow:1024,reflect:3,far:1100,msaa:2,warp:10},high:{dpr:1.5,bloom:true,shadow:4096,reflect:2,cube:512,far:1400,msaa:4,warp:14}};      /* 2026-12-08: on High the shadow map is 4096 (2 cm a texel) and the reflection cube 512 (were 2048 and 256). Measured at 1440 x 900: about 6% of the frame rate. A cube face every frame instead of every second one was tried too and cost another 6% for little to see: left at 2 */      /* warp = samples in the speed smear (12-post.js; fixed when the game starts) */
+const GFX={low:{dpr:1,bloom:false,shadow:0,reflect:6,far:800,msaa:0,warp:6,smoke:.45},medium:{dpr:1.25,bloom:true,shadow:1024,reflect:3,far:1100,msaa:2,warp:10,smoke:.72},high:{dpr:1.5,bloom:true,shadow:4096,reflect:2,cube:512,far:1400,msaa:4,warp:14}};      /* 2026-12-08: on High the shadow map is 4096 (2 cm a texel) and the reflection cube 512 (were 2048 and 256). Measured at 1440 x 900: about 6% of the frame rate. A cube face every frame instead of every second one was tried too and cost another 6% for little to see: left at 2 */      /* warp = samples in the speed smear (12-post.js; fixed when the game starts) */
 const gfxTier=()=>GFX[Core.Q.tier]?Core.Q.tier:'high';var GFX_NOW=GFX[gfxTier()];
 let DPR_TOP=Math.min(window.devicePixelRatio||1,GFX_NOW.dpr),dprNow=DPR_TOP,dprAvg=16,dprSlow=0;renderer.setPixelRatio(dprNow);
 /* put a level into effect as far as that can be done without rebuilding (the rest takes a reload) */
@@ -9862,6 +9950,8 @@ const DBG=(function(){
     /** the cup: tour() = its state; tourEnter(maps) enters with the selected car (maps = four map ids, default as the game picks); tourForce(place) ends the race
         that is running with the player in that place */
     /** where the camera is and which way it looks, this frame: [x,y,z, qx,qy,qz,qw] */
+    /** sideCam(dx,dy,dz): a camera fixed in the world, dx m to the car's right, dy up, dz ahead of where the car is now, looking at that spot (the car then drives through the picture) */
+    sideCam(dx,dy,dz,fov){const g=player.g,r=new THREE.Vector3(1,0,0).applyQuaternion(g.quaternion),f=new THREE.Vector3(0,0,1).applyQuaternion(g.quaternion),p=g.position.clone().addScaledVector(r,dx).addScaledVector(f,dz);p.y+=dy;const l=g.position.clone().addScaledVector(f,(dz>0?-1:1)*4);l.y+=.8;camSpec={pos:p.toArray(),look:l.toArray(),fov:fov||50};return true;},
     camPos(){return camera.position.toArray().concat(camera.quaternion.toArray());},
     /** how many of the field are drawn, and how far the hidden ones really are from the camera (a hidden car that is close is a bug) */
     fieldVis(){frame(player.s,F);const out={n:rivals.length,shown:0,hiddenNear:0,nearest:[]};for(const r of rivals){if(r.g.visible)out.shown++;else{frame(r.s,F2);const d=Math.round(Math.hypot(F2.p.x-camera.position.x,F2.p.y-camera.position.y,F2.p.z-camera.position.z));if(d<400){out.hiddenNear++;if(out.nearest.length<6)out.nearest.push(r.name+' '+d+'m');}}}return out;},
