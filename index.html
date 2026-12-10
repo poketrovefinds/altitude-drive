@@ -611,7 +611,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 /* the ghost's line under the clock: which ghost it is (best lap or best race), its time, and how far ahead of or behind it you are right now */
 #ghostChip{display:flex;width:max-content;align-items:center;gap:.6rem;margin:.5rem -3rem 0 auto;      /* a line of its own: beside the cup plate the two overlapped (the player: "I dont like the overlap") */
   padding:.5rem 3.6rem .5rem 1.5rem;background:var(--plate);clip-path:polygon(.8rem 0,100% 0,100% 100%,0 100%);font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#bfe6f5;white-space:nowrap}
-#ghostChip b{font-size:1rem;letter-spacing:.02em;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right;color:var(--ink)}#ghostChip b.ahead{color:var(--aqua)}#ghostChip b.behind{color:#ff8fbf}#ghostChip b:empty{display:none}
+#ghostChip b{font-size:1rem;letter-spacing:.02em;font-variant-numeric:tabular-nums;min-width:4.4em;text-align:right;color:var(--ink)}#ghostChip b.ahead{color:var(--aqua)}#ghostChip b.behind{color:#ff8fbf}#ghostChip b:empty{display:none}
 /* settings */
 #opts{z-index:41;background:rgba(11,6,22,.6);pointer-events:auto}
 #opts>div{max-width:40rem;max-height:94vh;overflow:auto;gap:1rem}
@@ -906,7 +906,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
     <div class="label" id="trackName"></div>
   </div>
   <div id="mode" class="road">ROAD</div>
-  <div class="tr"><div class="label">Time</div><div class="big" id="time">0:00.0</div><div class="label" id="lapBest"></div><div id="ghostChip" hidden><span id="ghLabel"></span><b id="ghGap"></b></div><div id="tourChip" hidden></div></div>
+  <div class="tr"><div class="label">Time</div><div class="big" id="time">0:00.000</div><div class="label" id="lapBest"></div><div id="ghostChip" hidden><span id="ghLabel"></span><b id="ghGap"></b></div><div id="tourChip" hidden></div></div>
   <div id="dzBox" hidden><span class="label">Drift zone</span><b id="dzScore">0</b><small id="dzInfo"></small></div>
   <div id="tutBox" hidden><span class="label" id="tutStep"></span><b id="tutText"></b><small>Enter skips this step</small></div>
   <div id="paneWrap"><canvas id="pane" width="230" height="200"></canvas></div>
@@ -977,7 +977,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <section id="creditsSheet" class="layer sheet" hidden>
   <div class="glass">
     <h2 class="plate">Credits</h2>
-    <div id="modelCredits">3D models, adapted for this game: “2024 Kimera EVO 38” by OUTPISTON (CC BY-NC-SA 4.0) · “Full Gameready City Buildings IV [HongKong]” by abhayexe · “Lamborghini Urus” by Steven Grey (CC BY-NC 4.0) · “LB Works Ferrari F40” and “Brian’s R34” (vecarz.com) · “Flying car UAZ - Bukhanka” by _GStep_ (CC BY 4.0) · “Japanese Bus Yokohama City Bus Kanagawa” by VRC-IW (CC BY-NC 4.0) · “Nissan GTR R35 Nismo” by DRIVER-FIRE (CC BY 4.0) · “2024 Porsche 992 GT3 R” by Dave Love (CC BY 4.0) · “1974 Lamborghini Countach LP400” by Ddiaz Design (CC BY-NC-SA 4.0) · “Car Concept” © 2024 Darmstadt Graphics Group, Khronos glTF Sample Assets (CC BY 4.0) · “1972 Datsun 240K GT” and “Porsche 911 Carrera 4S” by Karol Miklas (CC BY-SA 4.0) · “Ferrari 458 Italia” by vicent091036 · “2021 Lexus BEV Sport Concept” by Ddiaz Design (CC BY-NC-SA 4.0) · “Bugatti Destrier” by let’s not care abt it (CC BY 4.0) · “1979 Ferrari 512 BB LM” by vecarz (CC BY-NC 4.0) · “Mazda LM55 Vision”, “Pagani Huayra Codalunga” and “Ferrari Daytona SP3” (vecarz.com) · “2017 Ford GT”, “2017 Dodge Viper ACR Vooodoo II”, “2023 SSC Tuatara Striker” and “2024 BYD Yangwang U9” by Ddiaz Design (CC BY-NC-SA 4.0) · “1989 Lamborghini Countach 25th Anniversary” by Ddiaz Design (CC BY 4.0) · “2023 | Hennessey Venom F5 Revolution Roadster” by kevin / sohyalebret (CC BY 4.0) · “2026 Redbull RB22” by Dave Love (CC BY 4.0) · “Koenigsegg One Pro” by Allay Design (CC BY 4.0) · “Honda NSX 1990” by Lexyc16 (CC BY 4.0) · “2019 porsche taycan” by David_Holiday (CC BY 4.0) · “1969-dodge-charger-daytona” by holder / HypePerformance (CC BY 4.0) · “1970 Pontiac Firebird Trans Am” by everhard (CC BY 4.0) · skyline buildings: “City pack 3” by Pasha (Sketchfab Standard) and the “futuristic-city” pack · CARLA map: road network “TownBig” from the CARLA simulator (MIT). Workshop props from Poly Haven (CC0). Personal, non-commercial project · “Cyberpunk skyscrapers set” by Artemis (CC BY 4.0, sketchfab.com/Artemis26) · “Office building 2” by Nikitos &amp; 3130 (CC BY 4.0, sketchfab.com/vrcityphoto).</div>
+    <div id="modelCredits">3D models, adapted for this game: “2024 Kimera EVO 38” by OUTPISTON (CC BY-NC-SA 4.0) · “Full Gameready City Buildings IV [HongKong]” by abhayexe · “Lamborghini Urus” by Steven Grey (CC BY-NC 4.0) · “LB Works Ferrari F40” and “Brian’s R34” (vecarz.com) · “Flying car UAZ - Bukhanka” by _GStep_ (CC BY 4.0) · “Japanese Bus Yokohama City Bus Kanagawa” by VRC-IW (CC BY-NC 4.0) · “Nissan GTR R35 Nismo” by DRIVER-FIRE (CC BY 4.0) · “2024 Porsche 992 GT3 R” by Dave Love (CC BY 4.0) · “1974 Lamborghini Countach LP400” by Ddiaz Design (CC BY-NC-SA 4.0) · “Car Concept” © 2024 Darmstadt Graphics Group, Khronos glTF Sample Assets (CC BY 4.0) · “1972 Datsun 240K GT” and “Porsche 911 Carrera 4S” by Karol Miklas (CC BY-SA 4.0) · “Ferrari 458 Italia” by vicent091036 · “2021 Lexus BEV Sport Concept” by Ddiaz Design (CC BY-NC-SA 4.0) · “Bugatti Destrier” by let’s not care abt it (CC BY 4.0) · “1979 Ferrari 512 BB LM” by vecarz (CC BY-NC 4.0) · “Mazda LM55 Vision”, “Pagani Huayra Codalunga” and “Ferrari Daytona SP3” (vecarz.com) · “2017 Ford GT”, “2017 Dodge Viper ACR Vooodoo II”, “2023 SSC Tuatara Striker” and “2024 BYD Yangwang U9” by Ddiaz Design (CC BY-NC-SA 4.0) · “1989 Lamborghini Countach 25th Anniversary” by Ddiaz Design (CC BY 4.0) · “2023 | Hennessey Venom F5 Revolution Roadster” by kevin / sohyalebret (CC BY 4.0) · “2026 Redbull RB22” by Dave Love (CC BY 4.0) · “Koenigsegg One Pro” by Allay Design (CC BY 4.0) · “Chevrolet Corvette (C7)” by Martin Trafas (CC BY 4.0) · “1967 Chevrolet Camaro SS 350 Coupe” by Ddiaz Design (CC BY-NC-SA 4.0) · “Honda NSX 1990” by Lexyc16 (CC BY 4.0) · “2019 porsche taycan” by David_Holiday (CC BY 4.0) · “1969-dodge-charger-daytona” by holder / HypePerformance (CC BY 4.0) · “1970 Pontiac Firebird Trans Am” by everhard (CC BY 4.0) · skyline buildings: “City pack 3” by Pasha (Sketchfab Standard) and the “futuristic-city” pack · CARLA map: road network “TownBig” from the CARLA simulator (MIT). Workshop props from Poly Haven (CC0). Personal, non-commercial project · “Cyberpunk skyscrapers set” by Artemis (CC BY 4.0, sketchfab.com/Artemis26) · “Office building 2” by Nikitos &amp; 3130 (CC BY 4.0, sketchfab.com/vrcityphoto).</div>
     <div class="btns"><button class="go" id="creditsClose">Close</button></div>
   </div>
 </section>
@@ -990,7 +990,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 </section>
 <section id="tourSheet" class="layer sheet" hidden>
   <div class="glass">
-    <h2 class="plate">Altitude Cup</h2>
+    <h2 class="plate" id="tourTitle">Altitude Cup</h2>
     <div id="tourBody"></div>
     <div class="btns"><button class="go" id="tourGo">Enter</button><button id="tourAlt" hidden>Withdraw</button><button id="tourBack">Back<kbd>Esc</kbd></button></div>
   </div>
@@ -1057,7 +1057,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 10, 2026, 11:58 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 10, 2026, 1:30 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -1178,7 +1178,16 @@ const CARS=[
   paint:0xdfe3ea,accent:0xff7a1a,w:2.05,wing:false},
  {id:'taurus',name:'TAURUS RB22',jp:'牡牛 · タウルス',cost:520000,top:1.25,acc:1.34,hand:1.3,grip:1.12,road:1.08,nitro:1.08,model:'rb22',finish:'matte',
   blurb:'A 2026 grand prix car: open wheels, one seat in the middle, half its power electric. Nothing else here turns or stops like it. Not the highest top speed; everywhere else, the fastest.',
-  paint:0x101a4a,accent:0xffd21f,w:1.95,wing:false}
+  paint:0x101a4a,accent:0xffd21f,w:1.95,wing:false},
+ /* 2026-12-10, the player: "add the stingray and find 1967 camaro ss ... and for the camaro, instead of buy, to unlock it you have to win a race against a bunch of them cup style".
+    win:1 = a car that is not for sale: it is won in its Showdown (14-state.js, SHOW). Its cost is never charged; it only says what class the car is (prize money, how quick
+    the field is) and where its bay stands in the row. */
+ {id:'manta',name:'MANTA STINGRAY',jp:'鱝 · マンタ',cost:125000,top:1.17,acc:1.19,hand:1.1,grip:1.07,road:1.06,intake:1.04,model:'stingray',finish:'metal',
+  blurb:'A C7 Corvette Stingray: a 6.2 litre V8 up front, the gearbox between the rear wheels, and edges where every Corvette before it had curves. Supercar pace for sports car money.',
+  paint:0x0d4f9e,accent:0xffd21f,w:1.95,wing:false},
+ {id:'renegade',name:'RENEGADE CAMARO',jp:'無法者 · レネゲード',cost:64000,win:1,top:1.13,acc:1.14,hand:1.02,tank:1.06,road:1.05,nitro:1.04,model:'camaro',finish:'gloss',
+  blurb:'A 1967 Camaro SS 350, the first year of the car built to chase the Mustang. Nobody sells one of these. You take it from the people who drive them.',
+  paint:0xb3151c,accent:0xf2efe8,w:1.9,wing:false}
 ];
 /* 2026-12-06, the player: "make adjustments to the other metrics, and reorganize by relative cost from least expensive to most expensive".
    (1) A car may now carry its own value for the six stats that only parts used to change (nitro = boost time, tank, intake = boost power, grip, mag = ring reach, road = road speed);
@@ -3875,12 +3884,18 @@ const Car=(function(){
     venomf5:{file:'venomf5.glb',exhaust:[0,.6,-2.25],rules:[[/^venomf5r$/,'paint'],[/^venomf5r_secondary$/,'accent'],[/^venomf5r_glass$/,'glass'],[/taillight|GlassRed|signalinvis/,'tail'],[/highbeam|lowbeam|drl_/,'head'],[/^venomf5r_(lights|reverselight|chrome)$|^mirror$/,'chrome'],
       [/TireA/,'rubber'],[/Wheel1F/,'dark2'],[/CaliperAZonePaint/,'accent'],[/CaliperAZone$/,'metal'],[/scintilla_engine|EngineA/,'metal'],[/InteriorColour2A/,'trim'],[/Carbon1|Coloured|Grille/,'dark2'],[/./,'dark']]},
     rb22:{file:'rb22.glb',exhaust:[0,.45,-2.3],rules:[[/^redbull_paint/,'paint'],[/^rear_light/,'tail'],[/^glass/,'lens'],[/^sidewall/,'rubber'],[/^redbull_wheel_hub/,'dark2'],[/^discs/,'metal'],[/^chrome/,'chrome'],[/^redbull_color/,'accent'],[/^redbull_carbon/,'dark2'],[/./,'dark']]},
-    koenigsegg:{file:'koenigsegg.glb',exhaust:[0,.5,-2.2],rules:[[/^KOP_Body/,'paint'],[/^kop_lights_rear$/,'tail'],[/^kop_lights_front$/,'head'],[/^KOP_Tyre/,'rubber'],[/^KOP_Rims/,'dark2'],[/^KOP_(DiskBrake|Steel)/,'metal'],[/^KOP_(In|Out)CarbonFiber|^KOP_Grills/,'dark2'],[/^KOP_Seats/,'trim'],[/./,'dark']]}
+    koenigsegg:{file:'koenigsegg.glb',exhaust:[0,.5,-2.2],rules:[[/^KOP_Body/,'paint'],[/^kop_lights_rear$/,'tail'],[/^kop_lights_front$/,'head'],[/^KOP_Tyre/,'rubber'],[/^KOP_Rims/,'dark2'],[/^KOP_(DiskBrake|Steel)/,'metal'],[/^KOP_(In|Out)CarbonFiber|^KOP_Grills/,'dark2'],[/^KOP_Seats/,'trim'],[/./,'dark']]},
+    /* the player's downloads of 2026-12-10: "add the stingray and find 1967 camaro ss" */
+    stingray:{file:'stingray.glb',exhaust:[0,.36,-2.2],rules:[[/^Car_Paint$/,'paint'],[/^Car_Paint_2$/,'dark2'],[/^Windows$/,'glass'],[/^Tail_Lights_Red_Cover|^Spoiler_Light_Cover$/,'tail'],[/^Side_Reflectors_Cover$/,'amber'],[/^Daylight_Cover$/,'head'],
+      [/^(Main_Headlight_Lens|Headlight_Cover|Blinker_Glass_Cover|Tail_Lights_White_Cover)$/,'lens'],[/^TireMaterial$/,'rubber'],[/^(Chrome|Side_Mirrors|Reflectors)$/,'chrome'],[/^(Brake_Disc|Lug_Nuts|Exhaust)$/,'metal'],[/^Brake_Caliper$/,'accent'],
+      [/^(material|Glossy_Plastic)$/,'dark2'],[/./,'dark']]},
+    camaro:{file:'camaro.glb',exhaust:[.42,.26,-2.3],rules:[[/^CarPaint$/,'paint'],[/^Windows$/,'glass'],[/^Red_glass$|^camaro_lights_rear$/,'tail'],[/^camaro_lights_front$/,'head'],[/^Light_glass$/,'lens'],[/^tire$/,'rubber'],
+      [/^(CarP_trim|chrome|Niquel|mirror|rimMat)$/,'chrome'],[/^(AlumR|rotor|misc|Engine)$/,'metal'],[/./,'dark']]}
   };
   /* the driver's eye for the steering-wheel camera, per model, in the model's own metres: [x (+ = the car's left), y above the ground, z ahead of the middle].
      Found by looking: each model has its seat, wheel and dashboard somewhere else, and some are right-hand drive. */
   const EYES={kimera:[.37,.98,-.03],r34:[-.35,1.08,-.12],f40:[.3,.9,-.05],concept:[0,1.01,.22],urus:[.38,1.27,.15],gtr:[-.38,1.12,-.06],gt3r:[.33,.9,-.1],countach:[.36,.86,.22],datsun:[-.36,1.12,-.1],p911:[.37,1.08,-.05],f458:[.38,1.02,.02],
-    lexus:[.39,.93,-.6],destrier:[.36,.86,.15],lm55:[-.1,.73,.32],huayra:[.33,.95,.02],f512:[.26,.92,.03],sp3:[-.33,.93,.08],fordgt:[.265,.9,0],nsx:[.34,.97,.15],taycan:[.37,1.13,-.07],daytona:[.384,1.05,-.15],transam:[.394,1.03,-.3],viper:[.384,.99,-.55],tuatara:[.317,.99,.2],u9:[.325,1.04,.1],countach25:[.338,.89,.06],venomf5:[.278,.92,.2],rb22:[0,.79,.2],koenigsegg:[.314,.88,.18]};      // the Lexus sits far back behind a long bonnet; the LM55 and the SP3 are right-hand drive
+    lexus:[.39,.93,-.6],destrier:[.36,.86,.15],lm55:[-.1,.73,.32],huayra:[.33,.95,.02],f512:[.26,.92,.03],sp3:[-.33,.93,.08],fordgt:[.265,.9,0],nsx:[.34,.97,.15],taycan:[.37,1.13,-.07],daytona:[.384,1.05,-.15],transam:[.394,1.03,-.3],viper:[.384,.99,-.55],tuatara:[.317,.99,.2],u9:[.325,1.04,.1],countach25:[.338,.89,.06],venomf5:[.278,.92,.2],rb22:[0,.79,.2],koenigsegg:[.314,.88,.18],stingray:[.43,1.02,-.2],camaro:[.388,1.05,-.25]};      // the Lexus sits far back behind a long bonnet; the LM55 and the SP3 are right-hand drive
   const kitId=spec=>spec.model==='hover'?null:(KITS[spec.model]?spec.model:'kimera');
   const lin=hex=>new THREE.Color(hex).convertSRGBToLinear();
   const kits={};                                               // id -> {lods}|null once loaded (undefined while loading)
@@ -4030,7 +4045,7 @@ const Car=(function(){
      along the car (metres ahead of the middle of the wheelbase), or 'roof' = the highest point of the cabin; a vertical line dropped through the body's triangles there
      gives the height, and the heights just ahead and behind give the slope the part leans with. The pieces are baked in the car's own space, so the painted ones take
      the paint, its finish and the decal like any other panel. Front-engined cars carry it on the bonnet, the others on the roof (the open 458 on its engine cover). */
-  const INTAKE_AT={u9:1.4,daytona:1.25,transam:1.2,viper:1.3,taycan:1.5,kimera:'roof',r34:1.18,f40:'roof',concept:1.8,urus:1.3,gtr:1.2,gt3r:'roof',countach:'roof',datsun:1.2,p911:'roof',f458:-1.25,lexus:1.5,destrier:'roof',lm55:'roof',huayra:'roof',f512:'roof',sp3:'roof'},IM={};
+  const INTAKE_AT={stingray:1.25,camaro:1.25,u9:1.4,daytona:1.25,transam:1.2,viper:1.3,taycan:1.5,kimera:'roof',r34:1.18,f40:'roof',concept:1.8,urus:1.3,gtr:1.2,gt3r:'roof',countach:'roof',datsun:1.2,p911:'roof',f458:-1.25,lexus:1.5,destrier:'roof',lm55:'roof',huayra:'roof',f512:'roof',sp3:'roof'},IM={};
   function topAt(meshes,x,z){let best=-1e9;for(const m of meshes){const ge=m.geometry,P=ge.attributes.position,I=ge.index,n=I?I.count:P.count;if(!ge.boundingBox)ge.computeBoundingBox();const bb=ge.boundingBox;if(x<bb.min.x||x>bb.max.x||z<bb.min.z||z>bb.max.z)continue;
       for(let i=0;i<n;i+=3){const a=I?I.getX(i):i,b=I?I.getX(i+1):i+1,c=I?I.getX(i+2):i+2,ax=P.getX(a)-x,az=P.getZ(a)-z,bx=P.getX(b)-x,bz=P.getZ(b)-z,cx=P.getX(c)-x,cz=P.getZ(c)-z;
         const d1=ax*bz-az*bx,d2=bx*cz-bz*cx,d3=cx*az-cz*ax;if((d1<0||d2<0||d3<0)&&(d1>0||d2>0||d3>0))continue;const s=d1+d2+d3;if(Math.abs(s)<1e-10)continue;
@@ -4119,7 +4134,8 @@ const Car=(function(){
     transam:{c:[.394,.787,.133],a:[0,-.24,.971],r:.22,ax:[-.05,.06,.1]},daytona:{c:[.384,.79,.289],a:[0,-.355,.935],r:.21,ax:[-.05,.06,.1]},taycan:{c:[.37,.875,.35],a:[0,-.3,.954],r:.18,ax:[-.05,.06,.1]},
     viper:{c:[.384,.742,-.125],a:[0,-.268,.963],r:.2,ax:[-.05,.06,.1]},
     countach25:{c:[.338,.657,.471],a:[0,-.281,.96],r:.185,ax:[-.05,.06,.1]},u9:{c:[.325,.786,.608],a:[0,-.362,.932],r:.19,ax:[-.05,.06,.1]},tuatara:{c:[.317,.758,.62],a:[0,-.352,.936],r:.18,ax:[-.05,.06,.1]},
-    venomf5:{c:[.278,.737,.749],a:[0,-.083,.997],r:.17,ax:[-.05,.06,.1]},koenigsegg:{c:[.314,.637,.611],a:[0,-.018,1],r:.175,ax:[-.05,.06,.1]},rb22:{c:[.001,.639,.671],a:[0,.043,.999],r:.16,ax:[-.05,.07,.1]}};
+    venomf5:{c:[.278,.737,.749],a:[0,-.083,.997],r:.17,ax:[-.05,.06,.1]},koenigsegg:{c:[.314,.637,.611],a:[0,-.018,1],r:.175,ax:[-.05,.06,.1]},rb22:{c:[.001,.639,.671],a:[0,.043,.999],r:.16,ax:[-.05,.07,.1]},
+    stingray:{c:[.432,.809,.224],a:[0,-.279,.96],r:.18,ax:[-.05,.06,.1]},camaro:{c:[.388,.785,.184],a:[0,-.345,.939],r:.21,ax:[-.05,.06,.1]}};
   function splitWheel(meshes,W){const al=Math.hypot(W.a[0],W.a[1],W.a[2]),A=W.a.map(v=>v/al),C=W.c,RS=(W.r+.13)*(W.r+.13),out=[];
     for(const m of meshes){const geo=m.geometry,p=geo.attributes.position;if(!p||m.material.transparent)continue;const n=geo.index?geo.index.count:p.count,ix=k=>geo.index?geo.index.getX(k):k;
       const near=v=>{const dx=p.getX(v)-C[0],dy=p.getY(v)-C[1],dz=p.getZ(v)-C[2];return dx*dx+dy*dy+dz*dz<RS;};
@@ -4589,12 +4605,26 @@ const RIVAL_NAMES=['TEAL','GOLD','CRIMSON','LIME','SILVER','PINK','ONYX','COBALT
 const RIVAL_DOTS=['#19c8c2','#ffc531','#ff3350','#8be04a','#c9ced6','#ff6fb0','#6b6f7a','#3a6cff','#ff8a2a'];
 const RIVAL_DEF=[[0x0e8f96,0xfff06a,'kaze',.98],[0xe0a21c,0xff5030,'rosso',1.0],[0xc81e34,0x6ff3ff,'toro',1.045],[0x5fae1e,0xff4fa3,'raijin',.99],[0xb9bec6,0xff7a3c,'mirai',1.025],
   [0xff5fa8,0x6ff3ff,'cuneo',1.01],[0x16161a,0x39ff9a,'destrier',.97],[0x1a46d0,0xffd21f,'oni',1.035],[0xf07a18,0x39ff9a,'kaiser',1.015]];
+const BUYABLE=CARS.map((c,i)=>i).filter(i=>!CARS[i].win),CUP_N=RIVAL_NAMES.length;      /* a car that is won, not bought (the Camaro), is not handed to a cup rival; CUP_N = how many of the pool are the cup's */
 const RIVAL_POOL=RIVAL_NAMES.map((name,i)=>{let d=RIVAL_DEF[i],ci,dot=RIVAL_DOTS[i];
   if(d)ci=CARS.findIndex(c=>c.id===d[2]);      /* by id: the roster is sorted by price */
-  else{const rg=Core.rng('rival-'+i),col=new THREE.Color().setHSL(rg(),.55+.4*rg(),.28+.3*rg()),acc=new THREE.Color().setHSL(rg(),1,.6);ci=Math.floor(rg()*CARS.length);
+  else{const rg=Core.rng('rival-'+i),col=new THREE.Color().setHSL(rg(),.55+.4*rg(),.28+.3*rg()),acc=new THREE.Color().setHSL(rg(),1,.6);ci=BUYABLE[Math.floor(rg()*BUYABLE.length)];
     d=[col.getHex(),acc.getHex(),CARS[ci].id,+(.95+.085*ci/(CARS.length-1)+(rg()-.5)*.03).toFixed(3)];dot='#'+col.getHexString();}
   return {g:null,ci,def:d,dot,s:0,x:0,y:0,v:0,lap:0,skill:d[3],lane:LANES[i%5],phase:i*2.1,name,car:CARS[ci].name,spec:{top:1,acc:1,hand:1,nitro:1,grip:1,mag:1},parts:{},boost:.3,boosting:false,useAt:.6,sp:0,bumpT:0,shove:0};});
 function rivalBuild(r){if(r.g)return r.g;r.g=buildCar(Object.assign({},CARS[r.ci],{paint:r.def[0],accent:r.def[1]}),undefined,{lod:'lod1',legacyScale:1.1,layer:Core.MAIN_LAYER,lite:RIVAL_POOL.indexOf(r)>=9});r.g.visible=false;scene.add(r.g);return r.g;}      // a rival is ~30 draws: they stay out of the reflection cube, like the traffic
+/* ---- the Showdown (2026-12-10) ----
+   The player: "for the camaro, instead of buy, to unlock it you have to win a race against a bunch of them cup style". The Camaro (the car with win:1 in CARS) has no
+   price. Its bay opens a sheet like the cup's, and from it one race against nineteen Camaros, on the track that is loaded, in any car the player owns, starting at the
+   back of the grid as in a cup round. Win it and the car is theirs; anything else and they may try again at once. It costs nothing to enter and pays what a race pays.
+   The nineteen stand in RIVAL_POOL after the cup's forty-nine (SHOW_IDS = their places): each is named after a Chevrolet colour of the late sixties and painted in
+   it, with no decal and the car's own wheels, so the grid looks like a car park of them. Their skills run from below the regulars' to as good as the best of them. */
+const SHOW={on:false,sheet:false,wait:false,car:null,won:false},SHOW_CI=CARS.findIndex(c=>c.win),SHOW_IDS=[];
+if(SHOW_CI>=0)[['TUXEDO',0x0e0e11,0xe8e6de],['ERMINE',0xe6e3da,0x15171c],['NANTUCKET',0x1f4f8f,0xe8e6de],['DEEPWATER',0x13264e,0xe8e6de],['MARINA',0x2a63b8,0xe8e6de],['GRANADA',0xa8822f,0x15171c],['MOUNTAIN',0x1c5637,0xe8e6de],
+  ['EMERALD',0x0f6f68,0xe8e6de],['TAHOE',0x38a096,0x15171c],['PLUM',0x461634,0xe8e6de],['MADEIRA',0x56121e,0xe8e6de],['BOLERO',0xb3151c,0xe8e6de],['SIERRA',0x95754e,0x15171c],['CAPRI',0xe2d5a2,0x15171c],
+  ['BUTTERNUT',0xdcb233,0x15171c],['HUGGER',0xe2540f,0xe8e6de],['DAYTONA',0xf0c51a,0x15171c],['RALLYE',0x2b7426,0xe8e6de],['CORTEZ',0xb0b4ba,0x15171c]].forEach((d,k,all)=>{
+    SHOW_IDS.push(RIVAL_POOL.length);RIVAL_POOL.push({g:null,ci:SHOW_CI,def:[d[1],d[2],CARS[SHOW_CI].id,+(.962+.083*((k*7)%all.length)/(all.length-1)).toFixed(3)],dot:'#'+new THREE.Color(d[1]).lerp(new THREE.Color(0xffffff),.12).getHexString(),s:0,x:0,y:0,v:0,lap:0,skill:0,
+      lane:LANES[k%5],phase:k*2.1+50,name:d[0],car:CARS[SHOW_CI].name,spec:{top:1,acc:1,hand:1,nitro:1,grip:1,mag:1},parts:{},boost:.3,boosting:false,useAt:.6,sp:0,bumpT:0,shove:0});});
+for(const i of SHOW_IDS)RIVAL_POOL[i].skill=RIVAL_POOL[i].def[3];
 const rivals=RIVAL_POOL.slice(0,9);rivals.forEach(r=>{rivalBuild(r).visible=true;});
 /* put these members of the pool on the grid (their places in RIVAL_POOL) and take everyone else off the road */
 function setField(ids){for(const r of RIVAL_POOL)if(r.g)r.g.visible=false;rivals.length=0;for(const i of ids){const r=RIVAL_POOL[i];if(!r)continue;rivalBuild(r).visible=true;rivals.push(r);}}
@@ -7122,7 +7152,8 @@ function setHiCar(i){if(i===lookHi)return;const o=lookHi;lookHi=i;applyLook(o);a
 /* the rivals wear decals and wheels too (small atlases), so the artwork is out on the track and not only in the locker room. At the start of a race
    dressRivals(rng) deals each of them a new decal and set of wheels. */
 const RIVAL_DECALS=['chevron','stripes','flames','number','checker','duo','rally','hazard','pin'];
-function dressRivals(rng){const decs=ITEMS.filter(i=>i.type==='decal'&&i.rar<3&&DECALS[i.id]),whl=ITEMS.filter(i=>i.type==='wheel');
+function dressRivals(rng){if(SHOW.on){rivals.forEach(r=>{r.decal=null;r.wheel=null;Car.setLook(r.g,null);});return;}      /* the Showdown's Camaros run as they left the factory */
+  const decs=ITEMS.filter(i=>i.type==='decal'&&i.rar<3&&DECALS[i.id]),whl=ITEMS.filter(i=>i.type==='wheel');
   rivals.forEach((r,i)=>{const id=rng?(rng()<.75?decs[Math.floor(rng()*decs.length)].id:null):RIVAL_DECALS[i],D=id&&DECALS[id],w=rng&&rng()<.8?whl[Math.floor(rng()*whl.length)]:null;r.decal=id;r.wheel=w?w.id:null;
     Car.setLook(r.g,D||w?{paint:null,finish:null,flip:null,flipK:0,tex:D?decalTexture(id,false):null,glow:D?D.glow||0:0,mat:D?D.mat:null,wheel:w?wheelLook(w.id):null}:null);});}
 dressRivals();
@@ -7633,6 +7664,8 @@ const ENGINES={
   rb22:{cyl:6,red:11500,idle:1800,rough:.04,bright:.92,turbo:.6,pops:.5,f1:520,f2:2500,vol:1},
   u9:{ev:1,cyl:1,red:1,idle:0,rough:0,bright:1.65,turbo:0,pops:0,f1:520,f2:2500,vol:.8},
   countach25:{cyl:12,red:7500,idle:1000,rough:.04,bright:1.18,turbo:0,pops:.35,f1:370,f2:1650,vol:.98},
+  stingray:{cyl:8,red:6600,idle:800,rough:.09,burble:.3,bright:1.18,turbo:0,pops:.6,f1:270,f2:1200,vol:1.05},
+  camaro:{cyl:8,red:5600,idle:720,rough:.17,burble:.48,bright:1.15,turbo:0,pops:.45,f1:215,f2:940,vol:1.07},
   viper:{cyl:10,red:6400,idle:800,rough:.1,burble:.3,bright:1.2,turbo:0,pops:.6,f1:260,f2:1150,vol:1.08},
   hover:{cyl:3,red:6000,idle:1500,rough:.3,bright:1.3,turbo:0,pops:0,f1:300,f2:1200,vol:.5}};
 /* what each tier of Intake does to the sound: gain and pitch of the induction roar, its sharpness (q), ram = air rush with speed, turbo = whistle and blow-off (flutter: the
@@ -8297,7 +8330,7 @@ function ghostGap(G,race,t){const d=G.d,n=d.length/4,DT=race?GHR_DT:GH_DT,S=(rac
   if(d[0]>S)return t;if(ghI>=n-1)return t-G.t;const s0=d[ghI*4],s1=d[ghI*4+4];return t-(ghI+(s1>s0?(S-s0)/(s1-s0):0))*DT;}
 function ghostHud(m,G,race,t){const el=$('ghostChip');if(!el)return;let lab='',gap='',cls='';
   if(m!=='off'&&(state==='race'||state==='count'||state==='pause')){lab='Ghost\u2002'+GHOST_NAME[m].toLowerCase()+'\u2002'+(G?fmt(G.t):'none yet');
-    if(G&&state==='race'&&!player.done&&t>1.5){const g=ghostGap(G,race,t);gap=(g>=0?'+':'−')+Math.abs(g).toFixed(1);cls=g>.05?'behind':g<-.05?'ahead':'';}}
+    if(G&&state==='race'&&!player.done&&t>1.5){const g=ghostGap(G,race,t);gap=(g>=0?'+':'−')+Math.abs(g).toFixed(3);cls=g>.05?'behind':g<-.05?'ahead':'';}}
   const key=lab+'|'+gap+'|'+cls;if(key===ghChip)return;ghChip=key;el.hidden=!lab;$('ghLabel').textContent=lab;const b=$('ghGap');b.textContent=gap;b.className=cls;}
 const ghostSay=m=>m==='lap'?(GH?'your fastest lap here, '+fmt(GH.t)+' · restarts every lap':'no lap recorded here yet · finish a lap'):m==='race'?(GHR?'your fastest whole race here, '+fmt(GHR.t):'no race recorded here yet · finish a race'):'no ghost car';
 function ghostSet(m){save.ghostMode=m;save.ghost=m!=='off';ghI=0;store();}
@@ -8351,7 +8384,7 @@ function optsPick(opt,v){if(opt==='cb'){save.cb=v==='on';store();cbApply();optsP
 function nextCam(){roadCam2D=false;camMode=(camMode+1)%CAMS.length;save.cam=camMode;store();if(state==='race'||state==='count'){const c=CAMS[camMode];toast(c[0],c[1],.9,'mid');}}
 let raceT=0,lapT=0,lapBest=0,countT=0,shake=0,flash=0,toastT=0,camBlend=0,gx=0,finishInfo=null,resumeTo='race';
 const keys={};
-const fmt=t=>{const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1);};
+const fmt=t=>{const ms=Math.max(0,Math.floor(t*1000+1e-6)),m=Math.floor(ms/60000),s=ms-m*60000;return m+':'+String(Math.floor(s/1000)).padStart(2,'0')+'.'+String(s%1000).padStart(3,'0');};      /* 2026-12-10, the player: "put it down to the milliseconds" (was tenths). Cut, not rounded, so the clock never shows a time that has not been reached */
 function show(id){$('cineBars').classList.toggle('on',id==='hud'&&state==='count'&&countT>COUNT_LEN);document.documentElement.classList.toggle('attitle',id==='title');['title','garage','maps','shop','album','hud','pause','results'].forEach(k=>{$(k).hidden=!(k===id||(k==='hud'&&(id==='pause'||id==='results')));});}
 /* Words on the race screen. Boost and bonus words (pads, drifts, chains, near misses, slipstream, rings) go to #fxToast on the left, in the player's own lettering:
    two big lines, the number first and a + after the word ("20%" over "BOOST+"). Everything else (where='mid': damage, the countdown, laps, camera and ghost names,
@@ -8378,18 +8411,20 @@ function refreshGarage(){const c=CARS[sel],own=save.owned.includes(c.id);setHiCa
     $('carKit').innerHTML=`<button class="kit plain part" data-tab="paint" title="Colour: ${lk.p?lk.p.name:'Factory colour'}">${lk.p?pic(lk.p):`<img class="pic paint" src="${paintChip(c.paint,c.finish||'metal',c.flip)}" alt="">`}</button><button class="kit plain${lk.d?' pad':''}" data-tab="decal" title="${lk.d?'Decal: '+lk.d.name:'Decal'}">${lk.d?`<img class="pic decal" src="${decalSwatch(lk.d.id)}" alt="">`:ICO.none}</button><button class="kit plain part${lk.w?'':' off'}" data-tab="wheel" title="${lk.w?'Wheels: '+lk.w.name:'Factory wheels'}" aria-label="${lk.w?'Wheels: '+lk.w.name:'Factory wheels'}"><img class="pic wheel" src="${wheelThumb(lk.w?lk.w.id:'spoke5')}" alt=""></button>`+
       Object.keys(PSTAT).map(st=>{const it=f[st]&&ITEM(f[st]);return `<button class="kit plain part${it?'':' off'}" data-tab="part" title="${PSTAT[st].name}: ${it?it.name:'empty slot'}" aria-label="${PSTAT[st].name}: ${it?it.name:'empty slot'}"><img class="pic part" src="${partIcon(st,it?it.rar:0)}" alt=""></button>`;}).join('');}
   $('credits').innerHTML=crHtml(save.credits);
-  $('carState').textContent=own?'Owned':'Locked · '+c.cost.toLocaleString()+' CR';$('carState').classList.toggle('own',own);
+  $('carState').textContent=own?'Owned':c.win?'Not for sale · win the Showdown':'Locked · '+c.cost.toLocaleString()+' CR';$('carState').classList.toggle('own',own);
   if($('carPay'))$('carPay').innerHTML='Prize money <b>×'+carPay(c)+'</b>';
   const b=$('btnMain');if(tourLive()){b.textContent='Cup · '+TOUR[tourLive().round].name+' ▸';b.disabled=false;}
   else if(own){b.textContent='Choose track ▸';b.disabled=false;}
+  else if(c.win){b.textContent='Showdown · race for it ▸';b.disabled=false;}
   else if(save.credits>=c.cost){b.textContent=carArm===c.id?'Press again to pay '+c.cost.toLocaleString()+' CR':'Unlock for '+c.cost.toLocaleString()+' CR';b.disabled=false;}
   else{b.textContent='Need '+(c.cost-save.credits).toLocaleString()+' more CR';b.disabled=true;}
   cages.forEach((g,i)=>g.visible=!save.owned.includes(CARS[i].id));}
-function toGarage(){climbEnd();tourHome();state='garage';show('garage');Post.view(garage,gcam);refreshGarage();engineSound(0,0,false);if(save.tour&&!save.tour.live)tourShow();}
+function toGarage(){climbEnd();tourHome();SHOW.on=false;if(SHOW.won){SHOW.won=false;sel=SHOW_CI;}state='garage';show('garage');Post.view(garage,gcam);refreshGarage();engineSound(0,0,false);if(save.tour&&!save.tour.live)tourShow();}
 /* a car now costs as much as a real one (2026-12-04), so buying takes two presses: the first arms it, the second pays. Looking at another car disarms it. */
 let carArm=null;
 function garageMain(){if(tourLive()){tourShow();return;}const c=CARS[sel];if(!save.tut&&!save.tutAsked&&!(save.races>0)&&save.owned.includes(c.id)){save.tutAsked=1;store();$('tutAsk').hidden=false;return;}      /* the very first time: offer the driving lesson */
   if(save.owned.includes(c.id)){save.car=c.id;store();toMaps();}
+  else if(c.win)showOpen();
   else if(save.credits>=c.cost&&carArm!==c.id){carArm=c.id;blip(520,.08,'square',.06);refreshGarage();}
   else if(save.credits>=c.cost){carArm=null;save.credits-=c.cost;save.owned.push(c.id);save.car=c.id;store();blip(660,.15,'triangle');setTimeout(()=>blip(990,.3,'triangle'),120);refreshGarage();}}
 /* ---- the track screen: the locker room only picks the car; this picks where to race.
@@ -8436,7 +8471,7 @@ function refreshMaps(){const N=MAP_IDS.length,cur=MAPS[MAP_IDS[mapSel]],cbest=sa
     b.classList.toggle('sel',i===mapSel);b.classList.toggle('side',ad>0);b.classList.toggle('far',ad>4);b.tabIndex=ad>4?-1:0;b.classList.toggle('locked',!own);b.classList.toggle('premium',!!m.cost);
     b.querySelector('.price').textContent=m.cost?(own?'Owned · +'+(m.cost/8000).toFixed(m.cost%8000?1:0)+'% everywhere':'Locked · '+cost):'';
     b.querySelector('.state').textContent=mapWait&&i===mapSel?(m.id===MAP_ID?'Building the city… '+Math.round(Core.Loader.progress*100)+'%':'Loading…'):(i!==mapSel?'':own?'Enter to race ▸':save.credits<m.cost?'Needs '+cost+' · you have '+save.credits.toLocaleString():mapArm===m.id?'Press again to pay '+cost+' ▸':'Unlock for '+cost+' ▸');});}
-function toMaps(){freePaint();state='maps';mapWait=false;mapArm=null;show('maps');Post.view(garage,gcam);refreshMaps();engineSound(0,0,false);}
+function toMaps(){SHOW.on=false;freePaint();state='maps';mapWait=false;mapArm=null;show('maps');Post.view(garage,gcam);refreshMaps();engineSound(0,0,false);}
 function moveMap(d){if(mapWait)return;mapArm=null;mapSel=(mapSel+d+MAP_IDS.length)%MAP_IDS.length;blip(440,.06,'square',.05);refreshMaps();}
 /* 2026-12-06, the player: "moving my mouse to each side auto scrolls", then of the first version: "its only activating really far to the right and more to the
    right the faster it scrolls, but dont make too senstiive". The fan turns towards the pointer once it is a quarter of the screen out from the middle (just
@@ -8452,19 +8487,20 @@ function pickMap(){if(mapWait)return;const id=MAP_IDS[mapSel],m=MAPS[id];
   save.car=CARS[sel].id;store();mapWait=true;refreshMaps();
   if(id!==MAP_ID){setMap(id,true);return;}
   if(Core.Loader.finished){mapWait=false;startRace();}}                     // else boot's progress callback starts the race when the city is ready
-function mapsProgress(){if(tourWait&&Core.Loader.finished){tourWait=false;tourGo();return;}if(state!=='maps')return;if(mapWait&&MAP_IDS[mapSel]===MAP_ID&&Core.Loader.finished){mapWait=false;startRace();}else refreshMaps();}
+function mapsProgress(){if(tourWait&&Core.Loader.finished){tourWait=false;tourGo();return;}if(SHOW.wait&&Core.Loader.finished){SHOW.wait=false;showGo();return;}if(state!=='maps')return;if(mapWait&&MAP_IDS[mapSel]===MAP_ID&&Core.Loader.finished){mapWait=false;startRace();}else refreshMaps();}
 function pick(d){carArm=null;sel=(sel+d+CARS.length)%CARS.length;blip(440,.06,'square',.05);refreshGarage();}
 
 function startRace(){
   const ci=CARS.findIndex(c=>c.id===save.car);setHiCar(ci);player.spec=tuned(CARS[ci]);playerCars.forEach((g,i)=>g.visible=i===ci);player.g=playerCars[ci];
   RACE_PAY=carPay(CARS[ci]);RACE_HARD=carHard(CARS[ci]);
-  {const T=tourLive();tourRace=null;if(T&&T.car===CARS[ci].id&&MAP_ID===T.maps[T.round]){tourRace=T;T.racing=true;if(!Array.isArray(T.field)||T.field.length!==TOUR[T.round].left-1)T.field=RIVAL_POOL.map((r,k)=>k).sort((a,b)=>RIVAL_POOL[b].skill-RIVAL_POOL[a].skill).slice(0,TOUR[T.round].left-1);store();RACE_HARD+=TOUR_HARD[T.round];}
+  {const T=tourLive();tourRace=null;if(T&&T.car===CARS[ci].id&&MAP_ID===T.maps[T.round]){tourRace=T;T.racing=true;if(!Array.isArray(T.field)||T.field.length!==TOUR[T.round].left-1)T.field=RIVAL_POOL.slice(0,CUP_N).map((r,k)=>k).sort((a,b)=>RIVAL_POOL[b].skill-RIVAL_POOL[a].skill).slice(0,TOUR[T.round].left-1);store();RACE_HARD+=TOUR_HARD[T.round];}
     const ch=$('tourChip');if(ch){ch.hidden=!tourRace;if(tourRace){const R=TOUR[T.round];ch.textContent='Cup\u2002'+R.name+'\u2002'+(T.round<3?'top '+R.need+' of '+R.left+' go through':'win it');}}}
   Object.assign(player,{s:8,x:-5.2,y:0,v:0,psi:0,th:0,lap:0,boost:.3,rings:0,hitT:0,done:false,yaw:0,beta:0,drift:0,driftT:0,chain:0,hold:0,sPrev:false,draft:0,towT:0,near:0,bumps:0,kick:0,slide:0,stv:0,hitW:0,pads:0,crash:0,regenAcc:0,dzCr:0,fansOk:0,fanHit:0,onWall:false});ghostBuild(player.g);ghRec=[];ghNext=0;ghrRec=[];ghrNext=0;ghI=0;dmgReset();player.padT=null;player.padHits=0;player.oPrev=false;player.padTap=false;{const sk=lookOf(CARS[ci].id).k.smoke;player.smokeK=sk?sk.kit:null;}      /* the tyre smoke this car wears */
   /* the field: the nine regulars, or in a cup round everyone still in it. Nine line up one behind the other as they always have; a bigger field forms rows of five
      over the same 90 m, the quickest at the front, so the player starts at the back of all of them */
-  {const lesson=TUT.pending&&!tourRace;TUT.pending=false;TUT.on=false;FREE=!tourRace&&(!!save.free||lesson);$('hud').classList.toggle('free',FREE);if(FREE){const ch=$('tourChip');if(ch){ch.hidden=false;ch.textContent=lesson?'Driving lesson':'Free play\u2002no rivals, no finish';}}DZC.z=null;DZC.score=0;if(lesson)tutBegin();else tutPaint();}
-  {const want=tourRace?tourRace.field:FREE?[]:[0,1,2,3,4,5,6,7,8];if(want.length!==rivals.length||want.some((q,k)=>RIVAL_POOL[q]!==rivals[k])){setField(want);dressRivals();}
+  {const lesson=TUT.pending&&!tourRace&&!SHOW.on;TUT.pending=false;TUT.on=false;FREE=!tourRace&&!SHOW.on&&(!!save.free||lesson);$('hud').classList.toggle('free',FREE);if(FREE){const ch=$('tourChip');if(ch){ch.hidden=false;ch.textContent=lesson?'Driving lesson':'Free play\u2002no rivals, no finish';}}DZC.z=null;DZC.score=0;if(lesson)tutBegin();else tutPaint();
+    if(SHOW.on){const ch=$('tourChip');if(ch){ch.hidden=false;ch.classList.remove('ok');ch.textContent='Showdown\u2002win it to take the car';}}}
+  {const want=tourRace?tourRace.field:SHOW.on?SHOW_IDS:FREE?[]:[0,1,2,3,4,5,6,7,8];if(want.length!==rivals.length||want.some((q,k)=>RIVAL_POOL[q]!==rivals[k])){setField(want);dressRivals();}
     const n=rivals.length,LN=[3,1,4,0,2];
     if(n<=9)rivals.forEach((r,i)=>Object.assign(r,{s:20+i*10,x:LANES[LN[i%5]],y:0,v:0,lap:0,lane:LANES[LN[i%5]]}));
     else{const rows=Math.ceil(n/5),gap=clamp(92/Math.max(1,rows-1),9.4,24);rivals.slice().sort((a,b)=>a.skill-b.skill).forEach((r,k)=>Object.assign(r,{s:20+Math.floor(k/5)*gap,x:LANES[LN[k%5]],y:0,v:0,lap:0,lane:LANES[LN[k%5]]}));}}
@@ -8495,17 +8531,18 @@ const nearPayOf=()=>30*Math.min(RACE_PAY,5),cleanPayOf=()=>Math.round(500*Math.m
 const PRIZES=[1600,1100,800,600,460,360,280,220,170,130],ORDINAL=['1st','2nd','3rd','4th','5th','6th','7th','8th','9th','10th'];
 function finish(){player.done=true;const place=1+rivals.filter(r=>r.lap*L+r.s>player.lap*L+player.s).length;
   const RING_PAY=ringPay(),NEAR_PAY=nearPayOf(),CLEAN_PAY=cleanPayOf(),TR=tourRace?tourResult(place):null;
+  const SW=SHOW.on&&SHOW_CI>=0?{car:CARS[SHOW_CI],won:place===1&&!save.owned.includes(CARS[SHOW_CI].id)}:null;if(SW&&SW.won){save.owned.push(SW.car.id);SHOW.won=true;}      /* the Showdown: first place takes the car */
   const prize=TR?0:Math.round((PRIZES[place-1]||100)*RACE_PAY*MAP_LEN/10)*10,bonus=player.rings*RING_PAY,newBest=lapBest&&(!save[BEST_KEY]||lapBest<save[BEST_KEY]);
   const nears=player.near|0,nearPay=nears*NEAR_PAY,crashes=(player.crash|0)+(player.hitW|0),cleanPay=crashes===0?CLEAN_PAY:crashes<=2?CLEAN_PAY/2:0;
   const venue=Math.round((prize+bonus+nearPay+cleanPay)*(venueK()-1));
   const newRace=ghostRace(raceT);save.credits+=prize+bonus+nearPay+cleanPay+venue+(TR?TR.won:0)+(player.dzCr|0);achRace(place,TR,crashes);if(newBest)save[BEST_KEY]=lapBest;store();
-  finishInfo={place,prize,bonus,nearPay,cleanPay,crashes,venue};if($('resMap'))$('resMap').textContent=(TR?'Altitude Cup · '+TR.R.name+' · ':'')+MAP.name+' · '+LAPS+' laps';state='results';show('results');if(TR)climbShow(TR.i,undefined,climbRows());
-  {const a=$('btnAgain'),t=$('btnTracks');a.hidden=!!TR&&!TR.through;a.textContent=TR?'Next round ▸':'Race again';t.hidden=!!TR;$('btnBack').textContent=TR&&!TR.through?'Continue':'Locker room';}
+  finishInfo={place,prize,bonus,nearPay,cleanPay,crashes,venue};if($('resMap'))$('resMap').textContent=(TR?'Altitude Cup · '+TR.R.name+' · ':SW?'Showdown · ':'')+MAP.name+' · '+LAPS+' laps';state='results';show('results');if(TR)climbShow(TR.i,undefined,climbRows());
+  {const a=$('btnAgain'),t=$('btnTracks');a.hidden=(!!TR&&!TR.through)||(!!SW&&save.owned.includes(SW.car.id));a.textContent=TR?'Next round ▸':SW?'Try again ▸':'Race again';t.hidden=!!TR||!!SW;$('btnBack').textContent=TR&&!TR.through?'Continue':SW&&SW.won?'See it in the locker room ▸':'Locker room';}
   $('resHead').textContent=(ORDINAL[place-1]||place+'th')+' place';
   {const me=player.lap*L+player.s,rows=rivals.map((r,i)=>({n:r.name,car:r.car,d:r.lap*L+r.s,col:r.dot,parts:r.parts})).concat([{n:'YOU',car:player.spec.name,d:me+.5,me:true,col:'#ff4fa3',parts:Object.fromEntries(Object.keys(PSTAT).map(st=>[st,(save.fit[player.spec.id]||{})[st]&&ITEM(save.fit[player.spec.id][st])]).filter(q=>q[1]))}]).sort((a,b)=>b.d-a.d);
     const cut=TR&&TR.i<3?TR.R.need:99;if($('resStand'))$('resStand').innerHTML=rows.map((q,k)=>`<span class="pl${k>=cut?' out':''}">${k+1}</span><span class="nm${q.me?' me':''}${k>=cut?' out':''}"><i style="background:${q.col}"></i>${q.n}<small>${q.car}</small></span><span class="up">${Object.keys(PSTAT).map(st=>q.parts[st]?`<img src="${partIcon(st,q.parts[st].rar)}" alt="" title="${q.parts[st].name}">`:'').join('')||'<small>no parts</small>'}</span>`).join('');}
-  $('resRows').innerHTML=`<span>Race time${newRace?' · your best race here':GHR?' · best '+fmt(GHR.t):''}</span><b>${fmt(raceT)}</b><span>Best lap${newBest?' · new record':''}</span><b>${lapBest?fmt(lapBest):'–'}</b>${TR?`<span>${TR.champ?'Cup winner · you beat all fifty':TR.through?'Through · '+TOUR[TR.i+1].left+' of '+TR.R.left+' cars go on':TR.i<3?'Out · only the top '+TR.R.need+' of '+TR.R.left+' went through':'Final · '+(ORDINAL[place-1]||place+'th')}</span><b>+${TR.won.toLocaleString()} CR</b><span>Cup winnings so far</span><b>${TR.T.bank.toLocaleString()} CR</b>`:`<span>Finish prize${RACE_PAY>1?' · your car pays ×'+RACE_PAY:''}</span><b>+${prize.toLocaleString()} CR</b>`}<span>Rings · ${player.rings} × ${RING_PAY}</span><b>+${bonus} CR</b><span>Near misses · ${nears} × ${NEAR_PAY}</span><b>+${nearPay.toLocaleString()} CR</b><span>${crashes===0?'Clean race · no crashes':crashes<=2?'Nearly clean · '+crashes+(crashes>1?' crashes':' crash'):'Crashes · '+crashes}</span><b>+${cleanPay.toLocaleString()} CR</b>${venue?`<span>Venue licences · +${Math.round((venueK()-1)*100)}%</span><b>+${venue.toLocaleString()} CR</b>`:''}${player.dzCr?`<span>Drift zones</span><b>+${(player.dzCr|0).toLocaleString()} CR</b>`:''}<span>Credits</span><b>${save.credits.toLocaleString()} CR</b>`;
-  blip(523,.2,'triangle');setTimeout(()=>blip(784,.4,'triangle'),180);}
+  $('resRows').innerHTML=`${SW?`<span>${SW.won?'Showdown won · the '+SW.car.name+' is yours':'Showdown · only the winner takes the car'}</span><b>${SW.won?'Unlocked':(ORDINAL[place-1]||place+'th')+' of '+(rivals.length+1)}</b>`:''}<span>Race time${newRace?' · your best race here':GHR?' · best '+fmt(GHR.t):''}</span><b>${fmt(raceT)}</b><span>Best lap${newBest?' · new record':''}</span><b>${lapBest?fmt(lapBest):'–'}</b>${TR?`<span>${TR.champ?'Cup winner · you beat all fifty':TR.through?'Through · '+TOUR[TR.i+1].left+' of '+TR.R.left+' cars go on':TR.i<3?'Out · only the top '+TR.R.need+' of '+TR.R.left+' went through':'Final · '+(ORDINAL[place-1]||place+'th')}</span><b>+${TR.won.toLocaleString()} CR</b><span>Cup winnings so far</span><b>${TR.T.bank.toLocaleString()} CR</b>`:`<span>Finish prize${RACE_PAY>1?' · your car pays ×'+RACE_PAY:''}</span><b>+${prize.toLocaleString()} CR</b>`}<span>Rings · ${player.rings} × ${RING_PAY}</span><b>+${bonus} CR</b><span>Near misses · ${nears} × ${NEAR_PAY}</span><b>+${nearPay.toLocaleString()} CR</b><span>${crashes===0?'Clean race · no crashes':crashes<=2?'Nearly clean · '+crashes+(crashes>1?' crashes':' crash'):'Crashes · '+crashes}</span><b>+${cleanPay.toLocaleString()} CR</b>${venue?`<span>Venue licences · +${Math.round((venueK()-1)*100)}%</span><b>+${venue.toLocaleString()} CR</b>`:''}${player.dzCr?`<span>Drift zones</span><b>+${(player.dzCr|0).toLocaleString()} CR</b>`:''}<span>Credits</span><b>${save.credits.toLocaleString()} CR</b>`;
+  blip(523,.2,'triangle');setTimeout(()=>blip(784,.4,'triangle'),180);if(SW&&SW.won)setTimeout(()=>blip(1047,.5,'triangle'),380);}
 /* ---- the Altitude Cup (2026-12-06) ----
    The player: "add a tournament option so starts with 50 cars and then slowly through games, the best remains and you get more and more credits until final which is
    way more credits than anyone could get from a single game, but its really hard because you need to win the previous games, and it locks players in for a long session".
@@ -8541,11 +8578,11 @@ const mapPlayable=()=>mapOwned(MAP_ID)||!!(tourLive()&&tourLive().maps[tourLive(
 /* the cup is over and it ended on a map the player does not own: the next visit starts on the map they entered from */
 function tourHome(){const T=save.tour;if(tourLive()||!MAPS[save.map]||mapOwned(save.map))return;save.map=T&&T.home&&mapOwned(T.home)?T.home:MAP_IDS.find(mapOwned)||'tokyo';store();}
 function tourEnter(maps){const c=CARS[sel];if(tourLive()||!save.owned.includes(c.id)||save.credits<tourFee(c))return false;save.credits-=tourFee(c);
-  save.tour={live:true,car:c.id,round:0,maps:maps||tourMaps(),home:mapOwned(MAP_ID)?MAP_ID:(MAP_IDS.find(mapOwned)||'tokyo'),bank:0,fee:tourFee(c),racing:false,field:RIVAL_POOL.map((r,k)=>k)};store();blip(660,.12,'triangle',.1);blip(990,.3,'triangle',.1);tourGo();return true;}
+  save.tour={live:true,car:c.id,round:0,maps:maps||tourMaps(),home:mapOwned(MAP_ID)?MAP_ID:(MAP_IDS.find(mapOwned)||'tokyo'),bank:0,fee:tourFee(c),racing:false,field:RIVAL_POOL.slice(0,CUP_N).map((r,k)=>k)};store();blip(660,.12,'triangle',.1);blip(990,.3,'triangle',.1);tourGo();return true;}
 function tourGo(){const T=tourLive();if(!T)return;sel=Math.max(0,CARS.findIndex(c=>c.id===T.car));save.car=T.car;store();const id=T.maps[T.round];
   if(id!==MAP_ID){tourPaint('Loading '+MAPS[id].name+'…');$('tourSheet').hidden=false;setMap(id,true);return;}
   $('tourSheet').hidden=true;if(Core.Loader.finished)startRace();else{tourWait=true;tourPaint('Building the city…');$('tourSheet').hidden=false;}}
-function tourPaint(msg){const T=save.tour,c=T?CARS.find(q=>q.id===T.car)||CARS[sel]:CARS[sel],unit=tourUnit(c),cr=n=>Math.round(n).toLocaleString()+' CR',B=$('tourBody'),go=$('tourGo'),alt=$('tourAlt');tourArm=false;
+function tourPaint(msg){SHOW.sheet=false;$('tourTitle').textContent='Altitude Cup';const T=save.tour,c=T?CARS.find(q=>q.id===T.car)||CARS[sel]:CARS[sel],unit=tourUnit(c),cr=n=>Math.round(n).toLocaleString()+' CR',B=$('tourBody'),go=$('tourGo'),alt=$('tourAlt');tourArm=false;
   const ladder=at=>'<div class="tourLadder">'+TOUR.map((R,i)=>`<span class="${at===i?'on':at>i?'done':''}">${R.name}</span><span>${R.left} cars</span><span>${i<3?'top '+R.need+' go through':'win it'}</span><b>${cr(R.units*unit)}</b>`).join('')+'</div>';
   if(msg){B.innerHTML='<p>'+msg+'</p>';go.hidden=alt.hidden=true;return;}
   go.hidden=false;alt.hidden=true;
@@ -8556,14 +8593,24 @@ function tourPaint(msg){const T=save.tour,c=T?CARS.find(q=>q.id===T.car)||CARS[s
   else{const own=save.owned.includes(c.id),fee=tourFee(c);B.innerHTML='<p>Fifty cars on one grid, and four races. After each, the slowest go home: thirty are left, then twenty, then ten for the final. Each round pays more than the last, and the final pays more than anything else in the game.</p>'+ladder(-1)+`<p class="fine">Prizes shown are for the ${c.name} (prize money ×${carPay(c)}${venueK()>1?', venue licences +'+Math.round((venueK()-1)*100)+'%':''}). Only the quick ones survive, and every round they are quicker and carry better parts. Rounds can be on any track in the game, including ones you have not unlocked. No restarts, and leaving a round counts as going out; what you have won so far is yours either way.</p>`;
     go.textContent=!own?'Unlock this car first':save.credits<fee?'Entry '+cr(fee)+' · you have '+cr(save.credits):'Enter · '+cr(fee);go.disabled=!own||save.credits<fee;}}
 /* the forty extra cars are built a few at a time while the cup's sheet is open, so that none of them is still arriving when the fly-over starts */
-let rivalWarmI=9;function rivalWarm(){if(rivalWarmI>=RIVAL_POOL.length)return;for(let k=0;k<3&&rivalWarmI<RIVAL_POOL.length;k++)rivalBuild(RIVAL_POOL[rivalWarmI++]);setTimeout(rivalWarm,60);}
+let rivalWarmI=9;function rivalWarm(){if(rivalWarmI>=CUP_N)return;for(let k=0;k<3&&rivalWarmI<CUP_N;k++)rivalBuild(RIVAL_POOL[rivalWarmI++]);setTimeout(rivalWarm,60);}
 function tourShow(){if(state!=='garage')return;tourPaint();$('tourSheet').hidden=false;rivalWarm();}
-function tourClose(){$('tourSheet').hidden=true;tourArm=false;}
-function tourMain(){const T=save.tour;if(T&&T.live)tourGo();else if(T){save.tour=null;store();tourClose();refreshGarage();}else tourEnter();}
-function tourAlt(){const T=tourLive();if(!T)return;if(!tourArm){tourArm=true;$('tourAlt').textContent='Press again to withdraw';return;}T.live=false;T.out='w';store();tourHome();tourPaint();refreshGarage();}
+function tourClose(){$('tourSheet').hidden=true;tourArm=false;SHOW.sheet=false;SHOW.wait=false;}
+function tourMain(){if(SHOW.sheet){showGo();return;}const T=save.tour;if(T&&T.live)tourGo();else if(T){save.tour=null;store();tourClose();refreshGarage();}else tourEnter();}
+function tourAlt(){if(SHOW.sheet){showCar(1);return;}const T=tourLive();if(!T)return;if(!tourArm){tourArm=true;$('tourAlt').textContent='Press again to withdraw';return;}T.live=false;T.out='w';store();tourHome();tourPaint();refreshGarage();}
 /* leaving a race from the pause menu: in a cup round that is going out of the cup */
 function quitRace(){if(tourRace){Object.assign(tourRace,{live:false,racing:false,out:tourRace.round,left:true});tourRace=null;store();}toGarage();}
-function againMain(){if(tourLive())tourGo();else if(save.tour||!mapPlayable())toGarage();else startRace();}
+/* the Showdown's sheet (the cup's sheet with other words in it) and its start. SHOW.car = the car the player brings: the one they last raced, or with "Change car"
+   any other they own. */
+function showPaint(msg){const c=CARS[SHOW_CI],B=$('tourBody'),go=$('tourGo'),alt=$('tourAlt'),mine=CARS.find(q=>q.id===SHOW.car)||CARS[0],n=SHOW_IDS.length;$('tourTitle').textContent='Showdown';tourArm=false;
+  if(msg){B.innerHTML='<p>'+msg+'</p>';go.hidden=alt.hidden=true;return;}
+  B.innerHTML=`<p><b>Nobody sells the ${c.name}.</b> ${n===19?'Nineteen':n} of them line up on ${MAP.name}, and you start behind every one. Win the race and the car is yours.</p><p>You bring: <b>${mine.name}</b></p><p class="fine">The field is as quick as the car you bring, as in any race, so any car can win it. It costs nothing to enter, it pays what a race pays, and you can try as often as you like.</p>`;
+  go.hidden=false;go.disabled=false;go.textContent='Race ▸';alt.hidden=save.owned.length<2;alt.textContent='Change car';}
+function showWarm(k){k=k||0;if(k>=SHOW_IDS.length||!SHOW.sheet)return;rivalBuild(RIVAL_POOL[SHOW_IDS[k]]);setTimeout(()=>showWarm(k+1),50);}      /* the nineteen are built one at a time while the sheet is read */
+function showOpen(){if(state!=='garage'||SHOW_CI<0||tourLive()||save.owned.includes(CARS[SHOW_CI].id))return;SHOW.car=save.owned.includes(save.car)?save.car:save.owned[0];SHOW.sheet=true;showPaint();$('tourSheet').hidden=false;blip(520,.08,'square',.06);showWarm();}
+function showCar(d){const own=CARS.filter(c=>save.owned.includes(c.id)),i=own.findIndex(c=>c.id===SHOW.car);SHOW.car=own[(i+d+own.length)%own.length].id;blip(440,.06,'square',.05);showPaint();}
+function showGo(){if(!Core.Loader.finished){SHOW.wait=true;showPaint('Building the city…');return;}$('tourSheet').hidden=true;SHOW.sheet=false;SHOW.wait=false;SHOW.on=true;save.car=SHOW.car;store();startRace();}
+function againMain(){if(SHOW.on&&!tourLive()){if(SHOW_CI>=0&&save.owned.includes(CARS[SHOW_CI].id))toGarage();else startRace();return;}if(tourLive())tourGo();else if(save.tour||!mapPlayable())toGarage();else startRace();}
 
 
 /* ---- the cup scoreboard (2026-12-07) ----
@@ -9377,7 +9424,7 @@ function drawHud(a){const p=player,D=drawHud;{const n=spdN(p.v);if(D.n!==n){D.n=
     if(D.cap!==cap){D.cap=cap;$('boostTrack').setAttribute('stroke-dasharray',Math.min(100,cap*BOOST_ARC)+' 200');const m=$('boostMark'),an=BOOST_ARC/100*Math.PI/2,c=Math.cos(an),s=Math.sin(an),on=cap>1.01;
       m.setAttribute('x1',190-c*152);m.setAttribute('y1',190-s*152);m.setAttribute('x2',190-c*(on?170:152));m.setAttribute('y2',190-s*(on?170:152));}}
   
-  $('lap').textContent=FREE?String(p.lap+1):Math.min(LAPS,p.lap+1)+'/'+LAPS;{const pl=1+rivals.filter(r=>r.lap*L+r.s>p.lap*L+p.s).length,ps=pl+'/'+(rivals.length+1);if(D.ps!==ps){D.ps=ps;$('pos').innerHTML='<b class="p'+pl+'">'+pl+'</b>/'+(rivals.length+1);}      /* gold, silver or bronze on the podium (classes p1 to p3), white otherwise */if(tourRace)$('tourChip').classList.toggle('ok',pl<=TOUR[tourRace.round].need);}$('time').textContent=fmt(raceT);
+  $('lap').textContent=FREE?String(p.lap+1):Math.min(LAPS,p.lap+1)+'/'+LAPS;{const pl=1+rivals.filter(r=>r.lap*L+r.s>p.lap*L+p.s).length,ps=pl+'/'+(rivals.length+1);if(D.ps!==ps){D.ps=ps;$('pos').innerHTML='<b class="p'+pl+'">'+pl+'</b>/'+(rivals.length+1);}      /* gold, silver or bronze on the podium (classes p1 to p3), white otherwise */if(tourRace)$('tourChip').classList.toggle('ok',pl<=TOUR[tourRace.round].need);else if(SHOW.on)$('tourChip').classList.toggle('ok',pl===1);}$('time').textContent=fmt(raceT);
   const m=$('mode'),air=a>.5;if(D.air!==air){D.air=air;$('dial').setAttribute('class',air?'air':'');}if(m.classList.contains('air')!==air){m.className=air?'air':'road';m.textContent=air?'AIR':'ROAD';if(state==='race'){if(air)toast('TAKEOFF',actName('gas')+' climb\u2003'+actName('brake')+' dive',1.1,'mid');sfxAir(air);}}
   {const q=p.padT,vis=!!q&&(q.on||q.show>0)&&(state==='race'||state==='pause');if(D.pv!==vis){D.pv=vis;$('padBar').toggleAttribute('hidden',!vis);}      /* the pad timing bar (15-sim.js) */
     if(vis){const x=44+q.pos*532,dx=x-310,y=4326-Math.sqrt(4320*4320-dx*dx)+18,tr='translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+(Math.asin(dx/4320)*57.2958).toFixed(2)+')';if(D.px!==tr){D.px=tr;$('padMark').setAttribute('transform',tr);}      /* the marker runs along the curve of the band (shell.html #padBar: a circle of radius 4320 units, the track from x 44 to 576, its middle at 310) */
@@ -9643,7 +9690,8 @@ const DBG=(function(){
       const sm=new Image();sm.src=decalThumb(id,128);sm.style.cssText='width:128px;background:#141019';col.appendChild(sm);e.appendChild(col);document.body.appendChild(e);return true;},
     /** start a race right now (no countdown). {s,x,y,v,auto,car,topdown}; auto (autopilot) defaults to true */
     race(o){o=o||{};if(o.car)save.car=o.car;WX.next=o.wx||'dusk';      /* test races are at the sunset unless a weather is asked for (wx:'rain', wx:'random') */
-      toGarage();startRace();countT=0;state='race';auto=o.auto===undefined?true:!!o.auto;roadCam2D=!!o.topdown;
+      toGarage();if(o.show){SHOW.on=true;SHOW.car=save.car;}      /* show:1 = the Camaro Showdown's field */
+      startRace();countT=0;state='race';auto=o.auto===undefined?true:!!o.auto;roadCam2D=!!o.topdown;
       Object.assign(player,{s:o.s===undefined?8:wrap(o.s),x:o.x===undefined?-5.2:o.x,y:o.y||0,v:o.v||0});
       rivals.forEach((r,i)=>{r.s=wrap(player.s+30+i*35);r.v=player.v;});return true;},
     /** test helper: give credits/items and fit a look on car i, then show the shop (nothing is written to the save) */
@@ -9805,6 +9853,11 @@ wx(id,o){if(id)WX.set(id);return {id:WX.id,name:WX.name,choice:WX.choice(),ids:W
     /** the extras (14c-extras.js): free play, drift zones, the lesson, achievements. extras({achTest:1}) lets the autopilot earn achievements */
     extras(o){if(o&&o.achTest!==undefined)DBG.achTest=!!o.achTest;return {free:FREE,rivals:rivals.length,dz:DZ.map(z=>[Math.round(z.s0),Math.round(z.s1)]),zone:DZC.z?DZC.z.k:null,score:Math.round(DZC.score),tut:{on:TUT.on,i:TUT.i},achL:Object.assign({},save.achL||{}),ach:Object.keys(save.ach||{}),st:save.st||null,cb:!!save.cb,rar:RARITY.map(r=>r.col)};},
     tour(){return save.tour?JSON.parse(JSON.stringify(save.tour)):null;},tourEnter(maps){return tourEnter(maps);},tourGo(){tourGo();return state;},
+    /** the Showdown (the Camaro is won, not bought): showdown() = its state; showOpen() goes to the Camaro's bay and opens its sheet; showCar(d) changes the car brought;
+        showGo() starts the race; tourForce(place) ends it in that place; showLose() takes the Camaro away again (for testing) */
+    showdown(){return {on:SHOW.on,sheet:SHOW.sheet,wait:SHOW.wait,car:SHOW.car,ci:SHOW_CI,owned:SHOW_CI>=0&&save.owned.includes(CARS[SHOW_CI].id),state,sel,field:rivals.map(r=>r.name+' '+r.skill),title:$('tourTitle').textContent,body:$('tourBody').textContent,go:$('tourGo').textContent,alt:$('tourAlt').hidden?null:$('tourAlt').textContent,main:$('btnMain').textContent,carState:$('carState').textContent,chip:$('tourChip').hidden?null:$('tourChip').textContent,
+      res:state==='results'?{head:$('resHead').textContent,map:$('resMap').textContent,rows:$('resRows').textContent.slice(0,160),again:$('btnAgain').hidden?null:$('btnAgain').textContent,tracks:!$('btnTracks').hidden,back:$('btnBack').textContent}:null};},
+    showOpen(){toGarage();sel=SHOW_CI;gx=BAY[sel];refreshGarage();garageMain();return api.showdown();},showCar(d){showCar(d||1);return SHOW.car;},showGo(){showGo();return state;},again(){againMain();return state;},back(){toGarage();return {state,sel,name:CARS[sel].name,main:$('btnMain').textContent,carState:$('carState').textContent};},showLose(){save.owned=save.owned.filter(id=>id!==CARS[SHOW_CI].id);store();return save.owned;},
     tourForce(place){rivals.forEach((r,i)=>{r.lap=i<place-1?LAPS+1:0;r.s=10;});player.lap=LAPS;player.s=20;finish();return {info:finishInfo,tour:save.tour&&JSON.parse(JSON.stringify(save.tour)),credits:save.credits};},
     /** show intake tier t (0-5, -1 = none) on locker-room car i without touching the save */
     intakeShow(i,t){Car.setIntake(showCars[i],t);return t;},
@@ -9850,6 +9903,8 @@ wx(id,o){if(id)WX.set(id);return {id:WX.id,name:WX.name,choice:WX.choice(),ids:W
         const out={car:sp.id,cyl:E.prof.cyl,peak:+peak.toFixed(3),bad,rms,zc,bands,loudestHz:Math.round(pkf),revs:log.join(' ')};if(o.pcm){const n=Math.floor(d.length/2),a=new Int16Array(n);for(let i=0;i<n;i++)a[i]=Math.max(-32767,Math.min(32767,Math.round((d[i*2]+d[i*2+1])*.5*32767)));const u=new Uint8Array(a.buffer);let s2='';for(let i=0;i<u.length;i+=8192)s2+=String.fromCharCode.apply(null,u.subarray(i,i+8192));out.pcm=btoa(s2);}return out;}
       finally{SNDT=null;ac=live.ac;eng=live.eng;Object.assign(SND,live.S);Object.assign(E,live.E);}},
     /** test helper: own car i (not saved unless something else stores) and stand at its bay */
+    /** a car's place in the roster (its bay), by id */
+    carIx(id){return CARS.findIndex(c=>c.id===id);},
     ownCar(i){const c=CARS[i];if(!save.owned.includes(c.id))save.owned.push(c.id);sel=i;return c.id;},sell(id){sellLock=0;return sellPart(id);},sellTry(k,id){sellLock=0;return sellTry(k,id);},sellAnswer(y){sellAskClose(y);return save.credits;},sellAll(id){sellLock=0;return sellMany(id);},sellAllClick(){sellAllClick();return spareWorth();},skip(){revealSkip();return rv?rv.phase:0;},
     /** what is on the road and in the sky right now: metres ahead of the player (negative = behind), lane/side, and e = seconds into its fly-off */
     traffic(){const f=v=>({d:Math.round(wdiff(v.s,player.s)),x:+(v.lane===undefined?v.x:v.lane).toFixed(1),e:+v.exit.toFixed(1)});return {vans:traffic.filter(v=>v.on).map(f),freight:freighters.filter(v=>v.on).map(f),cur:Math.round(TR.cur),fcur:Math.round(TR.fcur)};},
@@ -9861,7 +9916,8 @@ wx(id,o){if(id)WX.set(id);return {id:WX.id,name:WX.name,choice:WX.choice(),ids:W
         60 fps needs msPerFrame <= 16.7; keep real headroom (this is a fanless laptop). */
     perf(ms){return tqPerf(ms,()=>api.info());},
     /** run a whole race with the autopilot, synchronously, and report (gameplay regression check) */
-    sim(){if(!Core.Loader.finished)throw new Error('still loading');api.frozen=false;camSpec=null;auto=true;toGarage();startRace();countT=0;state='race';let hits=0,n=0,maxV=0,rb=0;const wasB=rivals.map(()=>false);
+    sim(o){o=o||{};if(!Core.Loader.finished)throw new Error('still loading');api.frozen=false;camSpec=null;auto=true;toGarage();if(o.car)save.car=o.car;if(o.show){SHOW.on=true;SHOW.car=save.car;}      /* sim({car:id, show:1}): another car; the Camaro Showdown's field */
+      startRace();countT=0;state='race';let hits=0,n=0,maxV=0,rb=0;const wasB=rivals.map(()=>false);
       /* traffic check: how close to the player did any vehicle ever first appear (metres ahead; must be far), and did any go away while still in front of the player other than by flying off */
       const all=traffic.concat(freighters),was=all.map(v=>v.on),pd=all.map(()=>0),ex=all.map(()=>false),vv=[],fv=[],rng=a=>a.length?[Math.round(Math.min(...a)),Math.round(a.reduce((x,y)=>x+y,0)/a.length),Math.round(Math.max(...a))]:null,tr={vans:0,freight:0,passedVans:0,passedFreight:0,leftAheadVans:0,leftAheadFreight:0,nearestVan:1e9,nearestFreight:1e9,behind:0,vanishedAhead:0,maxVans:0,maxLanes:0};
       for(;n<60*900&&state==='race';n++){const d=1/60;raceT+=d;lapT+=d;const hb=player.hitT;stepPlayer(d);if(player.hitT>hb)hits++;maxV=Math.max(maxV,player.v);if(state==='race')stepRivals(d);stepTraffic(d);rivals.forEach((r,i)=>{if(r.boosting&&!wasB[i])rb++;wasB[i]=r.boosting;});

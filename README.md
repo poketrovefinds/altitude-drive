@@ -29,6 +29,8 @@ A personal, non-commercial project. This folder is the built game: `index.html` 
 - “2023 | Hennessey Venom F5 Revolution Roadster” by kevin / sohyalebret (CC BY 4.0)
 - “2026 Redbull RB22” by Dave Love (CC BY 4.0)
 - “Koenigsegg One Pro” by Allay Design (CC BY 4.0)
+- “Chevrolet Corvette (C7)” by Martin Trafas (CC BY 4.0)
+- “1967 Chevrolet Camaro SS 350 Coupe” by Ddiaz Design (CC BY-NC-SA 4.0)
 - “Honda NSX 1990” by Lexyc16 (CC BY 4.0)
 - “2019 porsche taycan” by David_Holiday (CC BY 4.0)
 - “1969-dodge-charger-daytona” by holder / HypePerformance (CC BY 4.0)
