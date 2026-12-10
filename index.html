@@ -1057,7 +1057,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 10, 2026, 11:20 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 10, 2026, 11:58 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -2118,6 +2118,25 @@ let turbT=0;
     {const W=[.95,-.8,1.1,-.9,1.05,-.85],sp=TURB_OPT.speed||1;for(let k=0,d=120;d<=TURB_LEN-119;k++,d+=90)z.fans.push({s:s0+d,w:W[k%W.length]*sp,ph:(zi*1.7+k*2.3)%6.283});}      /* a windmill every 90 m: three in the usual 420 m, five in 600 m; they alternate direction */TURB.push(z);megas.push({s:s0+TURB_LEN/2,kind:'turbine',len:TURB_LEN,open:z.open});
     for(let k=0;k<=n;k+=15){const j=c.i+k,tl=Math.hypot(T.tx[j],T.tz[j])||1;foot.push({x:T.px[j],z:T.pz[j],r:48});megaBoxes.push({cx:T.px[j],cz:T.pz[j],ox:T.tx[j]/tl,oz:T.tz[j]/tl,hu:34,hv:32,kind:'turbine'});}});
 })();
+/* ---- tunnels go down (2026-12-10) ----
+   The player, with a drawing of a road sloping down into the mouth of a tunnel under a street: "I'd like the road to physically go underground". So the road's
+   own height changes here, before anything is built on it: at each road tunnel and closed turbine hall the road dips (as far as there is room for: not below
+   4 m above the ground, where the avenue under the expressway is; no steeper than about one in six), stays down through the tunnel, and comes back up.
+   T.py0 keeps the height the road had, which is where the street over the tunnel is (05b-tunnelkit.js: deck, trough). Each of those megas gets dip (m),
+   r0 and r1 (the length of the way down and the way up). */
+T.py0=T.py.slice();
+(function dipTunnels(){const idx=j=>((j%N)+N)%N,Z=megas.filter(m=>m.kind==='tunnel'||m.kind==='tower'||m.kind==='turbine').map(m=>({m,a:Math.round((m.s-m.len/2)/DS)-3,b:Math.round((m.s+m.len/2)/DS)+3,dig:m.kind==='tunnel'||(m.kind==='turbine'&&!m.open)})).sort((p,q)=>p.a-q.a);
+  const busy=j=>T.air[idx(j)]>.25,sstep=x=>x*x*x*(x*(x*6-15)+10);      /* a way up may run a little into the start of a take-off, and across the start line */
+  const room=(C,dir)=>{const z=dir<0?C[0]:C[C.length-1];let lim=Math.round(240/DS);for(const o of Z){if(C.includes(o))continue;const gap=idx(dir<0?z.a-o.b:o.a-z.b);lim=Math.min(lim,o.dig?gap>>1:gap-4);}let k=0;while(k<lim&&!busy((dir<0?z.a:z.b)+dir*(k+1)))k++;return Math.max(0,k)*DS;};
+  /* two tunnels with less than 170 m between them share one dip: the road stays down from the first to the last */
+  const chains=[];for(let i=0;i<Z.length;i++){const z=Z[i];if(!z.dig)continue;const p=Z[i-1],C=chains[chains.length-1];let join=p&&p.dig&&C&&C[C.length-1]===p&&(z.a-p.b)*DS<170;if(join)for(let j=p.b;j<=z.a;j++)if(busy(j))join=false;if(join)C.push(z);else chains.push([z]);}
+  for(const C of chains){const A=C[0].a,B=C[C.length-1].b,R0=room(C,-1),R1=room(C,1);let lo=1e9,cap=20;for(let j=A;j<=B;j++)lo=Math.min(lo,T.py0[idx(j)]);for(const z of C){if(z.m.kind==='tunnel')cap=14;z.m.dip=z.m.r0=z.m.r1=0;}
+    const d=Math.min(cap,lo-3,.2*Math.min(R0,R1)/1.875);if(!(d>=2.5))continue;
+    const r0=Math.min(R0,Math.max(60,d*1.875/.11)),r1=Math.min(R1,Math.max(60,d*1.875/.11)),low=j=>Math.min(T.py0[j],2.5);
+    for(let j=A;j<=B;j++)T.py[idx(j)]=T.py0[idx(j)]-d;
+    for(let k=1;k*DS<r0;k++){const j=idx(A-k);T.py[j]=Math.max(low(j),T.py0[j]-d*(1-sstep(k*DS/r0)));}for(let k=1;k*DS<r1;k++){const j=idx(B+k);T.py[j]=Math.max(low(j),T.py0[j]-d*(1-sstep(k*DS/r1)));}
+    C.forEach((z,i)=>{z.m.dip=d;z.m.r0=i?0:r0+12;z.m.r1=i<C.length-1?(C[i+1].a-z.b+6)*DS:r1+12;});}
+  for(let i=0;i<N;i++){const a=(i-1+N)%N,b=(i+1)%N,x=T.px[b]-T.px[a],y=T.py[b]-T.py[a],zz=T.pz[b]-T.pz[a],l=Math.hypot(x,y,zz);T.tx[i]=x/l;T.ty[i]=y/l;T.tz[i]=zz/l;}})();
 const turbK=s=>{for(const z of TURB){const d=wdiff(s,z.s0+z.len/2)+z.len/2;if(d>0&&d<z.len)return Math.min(1,d/TURB_RAMP,(z.len-d)/TURB_RAMP);}return 0;};
 const turbIdx=(j,pad)=>{for(const z of TURB)if(j>=z.i0-(pad||0)&&j<=z.i1+(pad||0))return true;return false;};
 const WM={X:0,Y:0,roll:0};
@@ -2926,6 +2945,7 @@ function buildSigns(){
    organic holes, open to the sky] ... for the other tunnels, I would like if they went underground instead of submerged over the road, and look more realistic
    [a concrete tube with a ring of white light every few metres]".
    What was wrong: a tunnel was a building or a dark box put down over the road, lined with dark panels and arrows, and in fog the outdoor haze filled it.
+   (Later the same day the hill became a block of city the road goes down under: see deck, further down.)
    Now every tunnel on the ground is a concrete tube under a hill: TUN.lining (the tube's inside: cast concrete segments, a ring of white light each 14 m, lamps
    along the crown), TUN.mound (the earth over it, grass on top and rock on the steep sides, with a concrete portal wall at each end), TUN.fittings (a shaft of
    light under each crown lamp, and advertising banners hung from the roof), and the weather thins the haze while the car is inside (INDOOR, set in
@@ -2978,49 +2998,71 @@ const TUN=(()=>{
       if(k){const a=(k-1)*P,b=k*P;for(let q=0;q<P-1;q++){if(o.skip&&o.skip(q))continue;idx.push(a+q,b+q,a+q+1,a+q+1,b+q,b+q+1);}}}
     const m=add(new THREE.Mesh(geo(pos,uv,idx),mat),o.name);m.receiveShadow=true;return m;}
 
-  /* ---- the hill over the tube, and the concrete wall the tube comes out of at each end ----
-     o.prof = the tube's inner outline; o.EW / o.ET = the end wall's half width and its height above the road; o.B / o.Hm = the hill's half width at the
-     ground and its height above the road in the middle of its length. The ground is y = 0 in the world, so under a raised road the hill goes that far down. */
-  let earthM=null,wallM=null,collarM=null,treeG=null,treeM=null;
-  function mound(i0,i1,o){const n=i1-i0,S=30,p=o.p||2.6,pos=[],uv=[],idx=[],ek=[];o.rise=o.rise||26;
-    if(!earthM){const t=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#b4b4b4';g.fillRect(0,0,w,h);for(let i=0;i<14000;i++){const v=Math.floor(120+rn()*125);g.fillStyle='rgba('+v+','+v+','+v+',.5)';g.fillRect(rn()*w,rn()*h,1+rn()*4,1+rn()*4);}
-          for(let i=0;i<60;i++){const x=rn()*w,y=rn()*h,r=20+rn()*70,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba('+(rn()<.5?'30,30,30':'220,220,220')+',.16)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);}});
-      t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;earthM=new THREE.MeshStandardMaterial({map:t,vertexColors:true,roughness:.96,metalness:0,envMapIntensity:.12});
-      const wt=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#8b8c88';g.fillRect(0,0,w,h);for(let i=0;i<7000;i++){g.fillStyle=rn()<.5?'rgba(0,0,0,.05)':'rgba(255,255,255,.05)';g.fillRect(rn()*w,rn()*h,1+rn()*3,1+rn()*2);}
-          for(let y=0;y<h;y+=32){g.fillStyle='rgba(0,0,0,.22)';g.fillRect(0,y,w,2);g.fillStyle='rgba(255,255,255,.07)';g.fillRect(0,y+2,w,1);}      /* the lines the shuttering boards left, and the tie holes */
-          for(let x=0;x<w;x+=128){g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x,0,2,h);}g.fillStyle='rgba(12,12,12,.55)';for(let y=16;y<h;y+=64)for(let x=32;x<w;x+=64){g.beginPath();g.arc(x,y,3,0,7);g.fill();}
-          for(let i=0;i<26;i++){const x=rn()*w,l=60+rn()*260,gr=g.createLinearGradient(0,0,0,l);gr.addColorStop(0,'rgba(28,26,22,.30)');gr.addColorStop(1,'rgba(28,26,22,0)');g.fillStyle=gr;g.fillRect(x,0,3+rn()*10,l);}});      /* rain streaks down from the top */
-      wt.wrapS=wt.wrapT=THREE.RepeatWrapping;wt.anisotropy=8;wallM=new THREE.MeshStandardMaterial({map:wt,roughness:.88,metalness:.03,envMapIntensity:.2,side:THREE.DoubleSide});
-      collarM=new THREE.MeshStandardMaterial({color:0xa9aaa5,roughness:.8,metalness:.03,envMapIntensity:.25});}
-    for(let k=0;k<=n;k++){const j=wrapI(i0+k),x=T.px[j],y=T.py[j],z=T.pz[j],rx=T.rx[j],rz=T.rz[j],u=k/n,rise=Math.min(.3,o.rise/(n*DS)),e=sm(0,rise,u)*sm(0,rise,1-u),G=Math.max(2,y),B=lerp(o.EW-1.2,o.B*(1+.1*Math.sin(k*.23+o.Hm)),e),Hh=lerp(o.ET-.8,o.Hm*(1+.13*Math.sin(k*.17+o.B)),e)+G;
-      for(let q=0;q<=S;q++){const a=Math.PI*q/S,c=Math.cos(a),s=Math.sin(a),bump=1+e*(.06*Math.sin(q*.9+k*.31+o.B)+.045*Math.sin(q*.37-k*.53)+.03*Math.sin(q*2.1+k*1.3)),lx=B*bump*Math.sign(c)*Math.pow(Math.abs(c),2/p),ly=Hh*bump*Math.pow(s,2/p)-G;ek.push(e);pos.push(x+rx*lx,y+ly,z+rz*lx);uv.push(k*DS/22,q*(B*2+Hh)/S/22);}
-      if(k){const a=(k-1)*(S+1),b=k*(S+1);for(let q=0;q<S;q++)idx.push(a+q,b+q,a+q+1,a+q+1,b+q,b+q+1);}}
-    const g=geo(pos,uv,idx),nr=g.attributes.normal,col=new Float32Array(nr.count*3);
-    for(let i=0;i<nr.count;i++){const f=sm(.55,.82,Math.abs(nr.getY(i))),v=.85+.3*rn();col[i*3]=lerp(.30,.2,f)*v;col[i*3+1]=lerp(.285,.3,f)*v;col[i*3+2]=lerp(.26,.13,f)*v;}      /* rock where it is steep, grass where it is not */
-    g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));const hill=add(new THREE.Mesh(g,earthM),'tunnel hill');hill.receiveShadow=true;
-    /* trees on the top of it, where the ground is not steep */
-    {if(!treeG){treeG=new THREE.IcosahedronGeometry(1,1);treeM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.95,metalness:0,envMapIntensity:.1});}
-      const pa=g.attributes.position,cand=[];for(let i=0;i<nr.count;i++)if(Math.abs(nr.getY(i))>.5&&ek[i]>.85)cand.push(i);
-      const nT=cand.length?Math.round(n*3.2):0;if(nT){const im=new THREE.InstancedMesh(treeG,treeM,nT),mx=new THREE.Matrix4(),qq=new THREE.Quaternion(),c=new THREE.Color();
-        for(let t=0;t<nT;t++){const i=cand[Math.floor(rn()*cand.length)],r=1.9+rn()*2.9;mx.compose(new V3(pa.getX(i)+(rn()-.5)*7,pa.getY(i)+r*.35,pa.getZ(i)+(rn()-.5)*7),qq,new V3(r*(.9+rn()*.4),r*(.7+rn()*.5),r*(.9+rn()*.4)));im.setMatrixAt(t,mx);const v=rn();c.setRGB(.035+v*.035,.085+v*.07,.03+v*.025);im.setColorAt(t,c);}
-        add(im,'tunnel hill');}}      /* they cast no shadow: the hill itself casts none (the tube would go dark), and tree shadows alone would fall on the road inside it */
-    /* the two portal walls: from the tube's outline out to a rectangle, a strip under the road, and a raised collar round the mouth */
-    const cy=o.cy||8,P=o.prof;[i0,i1].forEach((j,e)=>{const M=basis(j),G=Math.max(2,T.py[wrapI(j)]),cp=[],cu=[],ci=[];
-      P.forEach((q,k)=>{const dx=q[0],dy=q[1]-cy,t=Math.min(o.EW/Math.max(1e-3,Math.abs(dx)),dy>0?(o.ET-cy)/dy:(cy+G)/Math.max(1e-3,-dy)),ox=dx*t,oy=cy+dy*t;cp.push(q[0],q[1],0,ox,oy,0);cu.push(q[0]/12,q[1]/12,ox/12,oy/12);if(k){const a=(k-1)*2;ci.push(a,a+1,a+2,a+1,a+3,a+2);}});
-      const b0=cp.length/3;cp.push(-o.EW,-G,0,o.EW,-G,0,o.EW,-.5,0,-o.EW,-.5,0);cu.push(-o.EW/12,-G/12,o.EW/12,-G/12,o.EW/12,0,-o.EW/12,0);ci.push(b0,b0+1,b0+2,b0,b0+2,b0+3);
+  /* ---- 2026-12-10 (later the same day), the player, with a drawing: "right now for the tunnels, it just put a mountain above the tunnel, but I'd like the road
+     to physically go underground". The drawing: the road slopes down between walls into an arched mouth in a wall; on top of that wall a railing with people
+     standing at it, street level behind them, and a building on it. So: the road itself now dips at each tunnel (04a-cityplan.js, dipTunnels: T.py goes down,
+     T.py0 keeps the height it had), and what stands over the tube is a block of city with a paved top, not a hill.
+     deck = that block and its two mouths; trough = the walls that rise beside the road as it goes down; blocks = the buildings on top. ---- */
+  let wallM=null,collarM=null,paveM=null,roofM=null,steelM=null,folkM=null,lampM=null;
+  function mats(){if(wallM)return;
+    const wt=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#8b8c88';g.fillRect(0,0,w,h);for(let i=0;i<7000;i++){g.fillStyle=rn()<.5?'rgba(0,0,0,.05)':'rgba(255,255,255,.05)';g.fillRect(rn()*w,rn()*h,1+rn()*3,1+rn()*2);}
+        for(let y=0;y<h;y+=32){g.fillStyle='rgba(0,0,0,.22)';g.fillRect(0,y,w,2);g.fillStyle='rgba(255,255,255,.07)';g.fillRect(0,y+2,w,1);}      /* the lines the shuttering boards left, and the tie holes */
+        for(let x=0;x<w;x+=128){g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x,0,2,h);}g.fillStyle='rgba(12,12,12,.55)';for(let y=16;y<h;y+=64)for(let x=32;x<w;x+=64){g.beginPath();g.arc(x,y,3,0,7);g.fill();}
+        for(let i=0;i<26;i++){const x=rn()*w,l=60+rn()*260,gr=g.createLinearGradient(0,0,0,l);gr.addColorStop(0,'rgba(28,26,22,.30)');gr.addColorStop(1,'rgba(28,26,22,0)');g.fillStyle=gr;g.fillRect(x,0,3+rn()*10,l);}});      /* rain streaks down from the top */
+    wt.wrapS=wt.wrapT=THREE.RepeatWrapping;wt.anisotropy=8;wallM=new THREE.MeshStandardMaterial({map:wt,roughness:.88,metalness:.03,envMapIntensity:.2,side:THREE.DoubleSide});
+    collarM=new THREE.MeshStandardMaterial({color:0xa9aaa5,roughness:.8,metalness:.03,envMapIntensity:.25});
+    const pt=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#8e8b86';g.fillRect(0,0,w,h);for(let y=0;y<16;y++)for(let x=0;x<16;x++){const v=Math.floor(118+rn()*34);g.fillStyle='rgb('+v+','+(v-2)+','+(v-6)+')';g.fillRect(x*32+1,y*32+1,30,30);}
+        for(let i=0;i<5000;i++){g.fillStyle=rn()<.5?'rgba(0,0,0,.05)':'rgba(255,255,255,.04)';g.fillRect(rn()*w,rn()*h,2,2);}});
+    pt.wrapS=pt.wrapT=THREE.RepeatWrapping;pt.anisotropy=8;paveM=new THREE.MeshStandardMaterial({map:pt,roughness:.9,metalness:0,envMapIntensity:.2,side:THREE.DoubleSide});
+    roofM=new THREE.MeshStandardMaterial({color:0x4a4a4e,roughness:.9,metalness:0,envMapIntensity:.15});
+    steelM=new THREE.MeshStandardMaterial({color:0x26262b,roughness:.6,metalness:.7,envMapIntensity:.4});
+    folkM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,metalness:0,envMapIntensity:.15});lampM=new THREE.MeshBasicMaterial({color:hdr(0xffe9c4,1.05)});}
+  const merge=(list,cols)=>{const pos=[],nor=[],uv=[],idx=[],col=[];let b=0;list.forEach((g,gi)=>{const p=g.attributes.position,nn=g.attributes.normal,u=g.attributes.uv;for(let i=0;i<p.count;i++){pos.push(p.getX(i),p.getY(i),p.getZ(i));nor.push(nn.getX(i),nn.getY(i),nn.getZ(i));uv.push(u.getX(i),u.getY(i));if(cols)col.push(cols[gi][0],cols[gi][1],cols[gi][2]);}
+      const ix=g.index;for(let i=0;i<ix.count;i++)idx.push(b+ix.getX(i));b+=p.count;});
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));if(cols)g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);return g;};
+  /* flat strips carried along the road: fn(j) gives, for sample j, a list of [x0,y0,x1,y1] (x across the road, y a height in the world, not above the road) */
+  function ribbons(i0,i1,fn,mat,name){const pos=[],uv=[],idx=[];let cnt=0;
+    for(let k=0;k<=i1-i0;k++){const j=wrapI(i0+k),x=T.px[j],z=T.pz[j],rx=T.rx[j],rz=T.rz[j],st=fn(i0+k);cnt=st.length;
+      st.forEach((q,m)=>{pos.push(x+rx*q[0],q[1],z+rz*q[0],x+rx*q[2],q[3],z+rz*q[2]);const u=k*DS/12,flat=Math.abs(q[3]-q[1])<Math.abs(q[2]-q[0]);uv.push(u,(flat?q[0]:q[1])/12,u,(flat?q[2]:q[3])/12);
+        if(k){const a=((k-1)*cnt+m)*2,b=(k*cnt+m)*2;idx.push(a,b,a+1,a+1,b,b+1);}});}
+    const m=add(new THREE.Mesh(geo(pos,uv,idx),mat),name);m.receiveShadow=true;return m;}
+  /* o.prof = the tube's inner outline; o.W = half the block's width; o.top = the height of its paved top (in the world); o.cy = the height in the mouth the
+     wall is drawn out from */
+  function deck(i0,i1,o){mats();const W=o.W,top=o.top,cy=o.cy||8,P=o.prof;
+    ribbons(i0,i1,()=>[[-W,0,-W,top],[W,top,W,0]],wallM,'tunnel deck');ribbons(i0,i1,()=>[[-W,top,W,top]],paveM,'tunnel deck');
+    [i0,i1].forEach((j,e)=>{const M=basis(j),py=T.py[wrapI(j)],G=Math.max(.6,py),ET=top-py,cp=[],cu=[],ci=[],sg=e?1:-1;
+      /* the wall the tube comes out of: from the tube's outline out to the block's edges */
+      P.forEach((q,k)=>{const dx=q[0],dy=q[1]-cy,t=Math.min(W/Math.max(1e-3,Math.abs(dx)),dy>0?(ET-cy)/dy:(cy+G)/Math.max(1e-3,-dy)),ox=dx*t,oy=cy+dy*t;cp.push(q[0],q[1],0,ox,oy,0);cu.push(q[0]/12,q[1]/12,ox/12,oy/12);if(k){const a=(k-1)*2;ci.push(a,a+1,a+2,a+1,a+3,a+2);}});
+      const b0=cp.length/3;cp.push(-W,-G,0,W,-G,0,W,-.5,0,-W,-.5,0);cu.push(-W/12,-G/12,W/12,-G/12,W/12,0,-W/12,0);ci.push(b0,b0+1,b0+2,b0,b0+2,b0+3);
       const w=add(new THREE.Mesh(geo(cp,cu,ci),wallM),'tunnel portal');w.matrixAutoUpdate=false;w.matrix.copy(M);w.receiveShadow=true;
-      const c=new THREE.CatmullRomCurve3(P.map(q=>new V3(q[0],q[1],e?-.5:.5))),col=add(new THREE.Mesh(new THREE.TubeGeometry(c,96,o.collar||.8,7,false),collarM),'tunnel portal');col.matrixAutoUpdate=false;col.matrix.copy(M);
-      /* a coping along the top of the wall */
-      const cop=add(new THREE.Mesh(new THREE.BoxGeometry(o.EW*2+1.6,1.1,1.8),collarM),'tunnel portal');cop.matrixAutoUpdate=false;cop.matrix.copy(M).multiply(new THREE.Matrix4().makeTranslation(0,o.ET+.3,0));});
-    return hill;}
+      hoop(P,j,o.collar||.8,collarM,e?-.5:.5,'tunnel portal');
+      const put=(g,x,y,z)=>{g.applyMatrix4(new THREE.Matrix4().makeTranslation(x,y,z).premultiply(M));return g;},st=[],fk=[],fc=[],lamps=[];
+      st.push(put(new THREE.BoxGeometry(W*2+1.2,.7,1.6),0,ET-.1,0));      /* the coping along the top of the wall */
+      /* the railing: two rails and a post every 2.4 m */
+      for(const ry of [1.2,.68])st.push(put(new THREE.BoxGeometry(W*2-.6,.09,.09),0,ET+ry,sg*.35));for(let x=-W+.5;x<=W-.4;x+=2.4)st.push(put(new THREE.BoxGeometry(.09,1.2,.09),x,ET+.6,sg*.35));
+      /* people at the railing over the mouth, looking down at the road */
+      const SK=[[.86,.68,.56],[.72,.52,.4],[.5,.35,.26],[.93,.78,.66]],CL=[[.75,.16,.14],[.12,.26,.55],[.85,.8,.72],[.1,.1,.12],[.9,.62,.12],[.2,.45,.3],[.55,.2,.5],[.35,.4,.45]];
+      for(let x=-17+rn()*2;x<17;x+=1.5+rn()*4.2){const s=.93+rn()*.14,z=sg*(.95+rn()*.5),c=CL[Math.floor(rn()*CL.length)],leg=[.09+rn()*.1,.1+rn()*.08,.14+rn()*.1];
+        fk.push(put(new THREE.BoxGeometry(.36*s,.84*s,.22*s),x,ET+.42*s,z));fc.push(leg);fk.push(put(new THREE.CylinderGeometry(.2*s,.23*s,.68*s,8),x,ET+1.16*s,z));fc.push(c);
+        fk.push(put(new THREE.SphereGeometry(.125*s,8,6),x,ET+1.64*s,z));fc.push(SK[Math.floor(rn()*SK.length)]);}
+      /* a street lamp at each side of the mouth */
+      for(const x of [-21,21]){st.push(put(new THREE.CylinderGeometry(.11,.15,7,8),x,ET+3.5,sg*2.2));st.push(put(new THREE.BoxGeometry(.14,.14,2.2),x,ET+6.9,sg*1.2));lamps.push(put(new THREE.BoxGeometry(.5,.14,.9),x,ET+6.78,sg*.5));}
+      add(new THREE.Mesh(merge(st),steelM),'tunnel deck');add(new THREE.Mesh(merge(fk,fc),folkM),'tunnel deck');add(new THREE.Mesh(merge(lamps),lampM),'tunnel deck');});}
+  /* the walls that rise beside the road as it goes down to a mouth at sample j0 (dir -1 = the way in, 1 = the way out), over R metres; xw = how far out the
+     wall stands at the mouth. Their tops stay at the height the road came from. */
+  function trough(j0,dir,R,xw){mats();const n=Math.ceil((R||0)/DS);if(n<2)return;const a=dir<0?j0-n:j0,b=dir<0?j0:j0+n;
+    for(const sg of [1,-1])ribbons(a,b,j=>{const jj=wrapI(j),py=T.py[jj],dip=Math.max(0,T.py0[jj]-py),xi=lerp(ROAD_HW+.9,xw,sm(45,15,Math.abs(j-j0)*DS)),tp=py+dip+sm(0,2,dip)*1.1,e=ROAD_HW-.3,xo=xi+1.3;
+      return [[e*sg,py-.3,xi*sg,py-.3],[xi*sg,py-.3,xi*sg,tp],[xi*sg,tp,xo*sg,tp],[xo*sg,tp,xo*sg,py-2.8],[xo*sg,py-2.8,e*sg,py-2.8]];},wallM,'tunnel ramp');}
+  /* the strip of floor between the road's barrier and the foot of the tube */
+  function ledge(i0,i1,x1){mats();ribbons(i0,i1,j=>{const py=T.py[wrapI(j)],e=ROAD_HW-.3;return [[e,py-.3,x1,py-.3],[-e,py-.3,-x1,py-.3]];},wallM,'tunnel lining');}
+  /* buildings on the block: [how far along (0-1), x across, width, depth, height] */
+  function blocks(i0,i1,top,seed,list){mats();list.forEach((b,bi)=>{const j=wrapI(i0+Math.round(b[0]*(i1-i0))),fm=facadeMat(seed+bi,b[2],b[4]),m=add(new THREE.Mesh(new THREE.BoxGeometry(b[2],b[4],b[3]),[fm,fm,roofM,roofM,fm,fm]),'tunnel deck');
+      m.matrixAutoUpdate=false;m.matrix.copy(basis(j)).multiply(new THREE.Matrix4().makeTranslation(b[1],top-T.py[j]+b[4]/2,0));});}      /* they cast no shadow: the block casts none (the tube would go dark), and theirs alone would fall on the road inside it */
 
   /* ---- what hangs from the roof: a shaft of light under every other crown lamp, and advertising banners ---- */
-  const merge=list=>{const pos=[],nor=[],uv=[],idx=[];let b=0;for(const g of list){const p=g.attributes.position,nn=g.attributes.normal,u=g.attributes.uv;for(let i=0;i<p.count;i++){pos.push(p.getX(i),p.getY(i),p.getZ(i));nor.push(nn.getX(i),nn.getY(i),nn.getZ(i));uv.push(u.getX(i),u.getY(i));}
-      const ix=g.index;for(let i=0;i<ix.count;i++)idx.push(b+ix.getX(i));b+=p.count;}
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);return g;};
-  let shaftM=null,adM=null,steelM=null;const ADS=[['KAZE ENERGY','風のちから','#ffd23b','#17120a'],['SKYWAY EXPRESS','空路エクスプレス','#3fa8ff','#06121f'],['NEO RAMEN 24H','ラーメン','#ff4a3a','#1c0606'],['HIKARI TYRES','GRIP THE SKY','#ff8a2a','#0d0d10'],
+  let shaftM=null,adM=null;const ADS=[['KAZE ENERGY','風のちから','#ffd23b','#17120a'],['SKYWAY EXPRESS','空路エクスプレス','#3fa8ff','#06121f'],['NEO RAMEN 24H','ラーメン','#ff4a3a','#1c0606'],['HIKARI TYRES','GRIP THE SKY','#ff8a2a','#0d0d10'],
     ['MOON SODA','ムーンソーダ','#c26bff','#12061f'],['ALTITUDE CUP','LIVE TONIGHT','#ff4fa3','#1a0612'],['ORBIT BANK','軌道銀行','#5dffd0','#04140f'],['SKY TV 8','チャンネル8','#ffffff','#b3221c']];
-  function fittings(i0,i1,o){const n=i1-i0;
+  function fittings(i0,i1,o){mats();const n=i1-i0;
     if(!shaftM){shaftM=new THREE.ShaderMaterial({uniforms:{uCol:{value:new THREE.Color(1,.93,.8)},uK:{value:.13}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
         vertexShader:`varying vec3 vN,vV;varying float vH,vD;void main(){vH=uv.y;vec4 mv=modelViewMatrix*vec4(position,1.);vD=length(mv.xyz);vN=normalize(mat3(modelViewMatrix)*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
         fragmentShader:`uniform vec3 uCol;uniform float uK;varying vec3 vN,vV;varying float vH,vD;
@@ -3028,7 +3070,7 @@ const TUN=(()=>{
       const at=canvasTex(2048,640,(g,w,h)=>{const cw=w/4,ch=h/2;ADS.forEach((a,i)=>{const x=(i%4)*cw,y=Math.floor(i/4)*ch,gr=g.createLinearGradient(x,y,x+cw,y+ch);gr.addColorStop(0,a[3]);gr.addColorStop(1,'#000');g.fillStyle=gr;g.fillRect(x,y,cw,ch);
           g.fillStyle=a[2];g.fillRect(x,y,cw,10);g.fillRect(x,y+ch-10,cw,10);g.globalAlpha=.16;g.beginPath();g.arc(x+cw*.86,y+ch*.5,ch*.62,0,7);g.fill();g.globalAlpha=1;
           g.textAlign='left';g.textBaseline='middle';g.font='84px '+FD;g.fillStyle=a[2];g.fillText(a[0],x+34,y+ch*.40,cw-68);g.font='50px '+FD;g.fillStyle='#ffffff';g.fillText(a[1],x+36,y+ch*.74,cw-72);});});
-      at.anisotropy=8;adM=new THREE.MeshBasicMaterial({map:at,color:new THREE.Color(.9,.9,.9)});steelM=new THREE.MeshStandardMaterial({color:0x26262b,roughness:.6,metalness:.7,envMapIntensity:.4});}
+      at.anisotropy=8;adM=new THREE.MeshBasicMaterial({map:at,color:new THREE.Color(.9,.9,.9)});}
     /* shafts of light */
     {const hgt=o.crown-(o.floor==null?1.2:o.floor),tpl=new THREE.CylinderGeometry(o.r0||1,o.r1||6.5,hgt,22,1,true);tpl.translate(0,-hgt/2,0);const list=[];
       for(let d=14;d<n*DS-6;d+=14){const f=d/DS,a=wrapI(i0+Math.floor(f)),b=wrapI(a+1),t=f-Math.floor(f),g=tpl.clone();g.translate(lerp(T.px[a],T.px[b],t),lerp(T.py[a],T.py[b],t)+o.crown-.15,lerp(T.pz[a],T.pz[b],t));list.push(g);}
@@ -3042,28 +3084,57 @@ const TUN=(()=>{
         for(const sx of [-bw*.36,bw*.36]){const hg=new THREE.BoxGeometry(.16,1.4,.16);hg.applyMatrix4(new THREE.Matrix4().makeTranslation(sx,top+.2,0).premultiply(M));frames.push(hg);}});
       add(new THREE.Mesh(merge(ads),adM),'tunnel advert');add(new THREE.Mesh(merge(frames),steelM),'tunnel advert');}}
 
-  /* ---- the shell over a run in the sky: white, full of organic openings (a picture of cells with their walls thickened and their corners rounded) ---- */
-  let latM=null,latBack=null;
-  function lattice(prof,i0,i1,o){o=o||{};
-    if(!latM){const W=1024,H=512,GX=14,GY=8,pt=[];for(let gy=0;gy<GY;gy++)for(let gx=0;gx<GX;gx++)pt.push([gx+.18+.64*rn(),gy+.18+.64*rn()]);
-      const m=new Float32Array(W*H);
-      for(let y=0;y<H;y++)for(let x=0;x<W;x++){const fx=x/W*GX,fy=y/H*GY,cx=Math.floor(fx),cyy=Math.floor(fy);let d1=9,d2=9;
-          for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const gx=cx+ox;if(gx<0||gx>=GX)continue;const gy=((cyy+oy)%GY+GY)%GY,q=pt[gy*GX+gx],dx=q[0]-fx,dy=(q[1]+(cyy+oy-gy))-fy,d=Math.hypot(dx,dy*1.12);if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}
-          const edge=Math.min(fx,GX-fx);m[y*W+x]=(d2-d1<.2||edge<.34)?1:0;}
-      /* blur (the picture wraps top to bottom), so that where the walls of three cells meet the corner comes out round */
-      const blur=(src,r)=>{const a=new Float32Array(W*H),b=new Float32Array(W*H);for(let y=0;y<H;y++){let s=0;for(let x=-r;x<=r;x++)s+=src[y*W+clamp(x,0,W-1)];for(let x=0;x<W;x++){a[y*W+x]=s/(2*r+1);s+=src[y*W+clamp(x+r+1,0,W-1)]-src[y*W+clamp(x-r,0,W-1)];}}
-        for(let x=0;x<W;x++){let s=0;for(let y=-r;y<=r;y++)s+=a[((y%H+H)%H)*W+x];for(let y=0;y<H;y++){b[y*W+x]=s/(2*r+1);s+=a[((y+r+1)%H)*W+x]-a[(((y-r)%H+H)%H)*W+x];}}return b;};
-      const bl=blur(blur(m,9),7),tex=canvasTex(W,H,(g,w,h)=>{const im=g.createImageData(w,h),d=im.data;for(let i=0;i<w*h;i++){const a=bl[i],sh=232+Math.round(20*clamp((a-.5)*2,0,1));d[i*4]=sh;d[i*4+1]=sh;d[i*4+2]=sh+2;d[i*4+3]=Math.round(255*clamp(a*1.15,0,1));}g.putImageData(im,0,0);});
-      tex.wrapS=THREE.ClampToEdgeWrapping;tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=8;
-      latM=new THREE.MeshStandardMaterial({map:tex,alphaTest:.5,color:0xf3f3f0,emissive:0xffffff,emissiveIntensity:.07,roughness:.62,metalness:0,envMapIntensity:.45,side:THREE.DoubleSide});
-      latBack=latM.clone();latBack.color.setHex(0xc9cbd0);}
-    const bay=o.bay||52,a=sweep(prof,i0,i1,latM,{bay,name:'sky shell'});a.castShadow=true;
-    sweep(prof.map(q=>[q[0]*1.035,(q[1]-o.y0)*1.035+o.y0]),i0,i1,latBack,{bay,name:'sky shell'});      /* a second skin just outside the first: it gives the shell its thickness */
-    return a;}
+  /* ---- the shell over a run in the sky ----
+     2026-12-10, the player, of the first version (a picture of holes on a thin sheet): "make them larger and give them volume, since it feels like it's just a
+     thin roof, make it smooth". It is now a real solid: the openings are the cells round scattered points, each drawn in from its neighbours and rounded off;
+     the sheet they are cut from is given thickness with rounded edges (ExtrudeGeometry and its bevel), and then bent over the road. A piece is about 66 m
+     long and is made once for each outline; every second piece is turned left for right so the pattern does not visibly repeat. */
+  let latM=null;const tiles={};
+  function tile(PL,Lt,mg){const c=12.5,nx=Math.max(3,Math.round((PL-2*mg)/c)),ny=Math.max(3,Math.round(Lt/c)),cx=(PL-2*mg)/nx,cyy=Lt/ny,S=[],rib=.55,e=.85;
+    for(let iy=0;iy<ny;iy++)for(let ix=0;ix<nx;ix++)S.push([mg+(ix+.5+(rn()-.5)*.72)*cx,(iy+.5+(rn()-.5)*.72)*cyy]);
+    const sh=new THREE.Shape(),bd=[];for(let a=0;a<PL;a+=2.5)bd.push([a,0]);for(let v=0;v<Lt;v+=2.5)bd.push([PL,v]);for(let a=PL;a>0;a-=2.5)bd.push([a,Lt]);for(let v=Lt;v>0;v-=2.5)bd.push([0,v]);
+    sh.setFromPoints(bd.map(q=>new THREE.Vector2(q[0],q[1])));
+    const clip=(poly,s,nxx,nyy,lim)=>{const out=[],d=q=>(q[0]-s[0])*nxx+(q[1]-s[1])*nyy-lim;for(let i=0;i<poly.length;i++){const A=poly[i],B=poly[(i+1)%poly.length],da=d(A),db=d(B);if(da<=0)out.push(A);if((da<0&&db>0)||(da>0&&db<0)){const t=da/(da-db);out.push([A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t]);}}return out;};
+    S.forEach((s,si)=>{let poly=[[mg,e],[PL-mg,e],[PL-mg,Lt-e],[mg,Lt-e]];const ix=si%nx,iy=(si-ix)/nx;
+      for(let oy=-2;oy<=2;oy++)for(let ox=-2;ox<=2;ox++){if((!ox&&!oy)||poly.length<3)continue;const gx=ix+ox,gy=iy+oy;if(gx<0||gx>=nx||gy<0||gy>=ny)continue;const q=S[gy*nx+gx],dx=q[0]-s[0],dy=q[1]-s[1],l=Math.hypot(dx,dy);poly=clip(poly,s,dx/l,dy/l,l/2-rib);}
+      if(poly.length<3)return;let ar=0;for(let i=0;i<poly.length;i++){const A=poly[i],B=poly[(i+1)%poly.length];ar+=A[0]*B[1]-B[0]*A[1];}if(Math.abs(ar)<26)return;
+      /* round it: a closed curve from the middle of each side to the middle of the next, pulled toward the corner between them */
+      const pts=[],P=poly.length;for(let i=0;i<P;i++){const A=poly[i],B=poly[(i+1)%P],C=poly[(i+2)%P],m0=[(A[0]+B[0])/2,(A[1]+B[1])/2],m1=[(B[0]+C[0])/2,(B[1]+C[1])/2];
+        for(let t=0;t<4;t++){const u=t/4,a=(1-u)*(1-u),b=2*u*(1-u),cc=u*u;pts.push(new THREE.Vector2(a*m0[0]+b*B[0]+cc*m1[0],a*m0[1]+b*B[1]+cc*m1[1]));}}
+      sh.holes.push(new THREE.Path(pts));});
+    const BT=.5,eg=new THREE.ExtrudeGeometry(sh,{depth:.6,bevelEnabled:true,bevelThickness:BT,bevelSize:.45,bevelOffset:0,bevelSegments:2,curveSegments:1,steps:1}).toNonIndexed(),p=eg.attributes.position,tri=[];
+    /* cut up any triangle too long across the arch to bend: always the longest side, at its middle, so the two triangles that share a side cut it at the same place */
+    const len=(a,b)=>Math.hypot(a[0]-b[0],(a[1]-b[1])*.3),split=(a,b,c,dep)=>{const l0=len(a,b),l1=len(b,c),l2=len(c,a),m=Math.max(l0,l1,l2);if(m<3.2||dep>9){tri.push(a,b,c);return;}
+      if(m===l0){const q=[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];split(a,q,c,dep+1);split(q,b,c,dep+1);}else if(m===l1){const q=[(b[0]+c[0])/2,(b[1]+c[1])/2,(b[2]+c[2])/2];split(a,b,q,dep+1);split(a,q,c,dep+1);}
+      else{const q=[(c[0]+a[0])/2,(c[1]+a[1])/2,(c[2]+a[2])/2];split(a,b,q,dep+1);split(q,b,c,dep+1);}};
+    for(let i=0;i<p.count;i+=3)split([p.getX(i),p.getY(i),p.getZ(i)+BT],[p.getX(i+1),p.getY(i+1),p.getZ(i+1)+BT],[p.getX(i+2),p.getY(i+2),p.getZ(i+2)+BT],0);eg.dispose();
+    /* smooth normals: every corner takes the mean of the faces that meet at that point (all of this is still flat; the bend turns the normals with it) */
+    const n=tri.length,pos=new Float32Array(n*3),nor=new Float32Array(n*3),acc=new Map(),fn=new Float32Array(n),key=q=>Math.round(q[0]*40)*73856093^Math.round(q[1]*40)*19349663^Math.round(q[2]*40)*83492791;
+    for(let i=0;i<n;i+=3){const a=tri[i],b=tri[i+1],c=tri[i+2],ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2],fx=uy*vz-uz*vy,fy=uz*vx-ux*vz,fz=ux*vy-uy*vx;
+      for(let k=0;k<3;k++){const q=tri[i+k],kk=key(q);let s=acc.get(kk);if(!s){s=[0,0,0];acc.set(kk,s);}s[0]+=fx;s[1]+=fy;s[2]+=fz;pos[(i+k)*3]=q[0];pos[(i+k)*3+1]=q[1];pos[(i+k)*3+2]=q[2];}}
+    for(let i=0;i<n;i++){const s=acc.get(key(tri[i])),l=Math.hypot(s[0],s[1],s[2])||1;nor[i*3]=s[0]/l;nor[i*3+1]=s[1]/l;nor[i*3+2]=s[2]/l;}
+    return {pos,nor,n};}
+  /* prof = the outline the shell follows (its inside face); o.m = how wide the solid band along each foot is */
+  function lattice(prof,i0,i1,o){o=o||{};if(!latM)latM=new THREE.MeshStandardMaterial({color:0xf0f0ed,emissive:0xffffff,emissiveIntensity:.05,roughness:.55,metalness:0,envMapIntensity:.5});
+    const cum=arcLen(prof),P=prof.length,PL=cum[P-1],run=(i1-i0)*DS,nt=Math.max(1,Math.round(run/66)),Lt=run/nt,kk=Math.round(PL)+'x'+Math.round(Lt),tl=tiles[kk]||(tiles[kk]=tile(PL,Lt,o.m||1.8));
+    /* the outline's outward normal at each of its points */
+    const pn=prof.map((q,k)=>{const a=prof[Math.max(0,k-1)],b=prof[Math.min(P-1,k+1)],tx=b[0]-a[0],ty=b[1]-a[1],l=Math.hypot(tx,ty)||1;return [ty/l,-tx/l];});
+    for(let t=0;t<nt;t++){const mir=t%2===1,pos=new Float32Array(tl.n*3),nor=new Float32Array(tl.n*3);
+      for(let i=0;i<tl.n;i++){let a=tl.pos[i*3],nu=tl.nor[i*3];const v=tl.pos[i*3+1],w=tl.pos[i*3+2],nv=tl.nor[i*3+1],nw=tl.nor[i*3+2];if(mir){a=PL-a;nu=-nu;}
+        let q=1;const ac=clamp(a,0,PL);while(q<P-1&&cum[q]<ac)q++;const f=(ac-cum[q-1])/((cum[q]-cum[q-1])||1),ex=a-ac;
+        const sx=prof[q][0]-prof[q-1][0],sy=prof[q][1]-prof[q-1][1],sl=Math.hypot(sx,sy)||1,tx=sx/sl,ty=sy/sl,nx=lerp(pn[q-1][0],pn[q][0],f),ny=lerp(pn[q-1][1],pn[q][1],f),nl=Math.hypot(nx,ny)||1;
+        const X=lerp(prof[q-1][0],prof[q][0],f)+tx*ex+nx/nl*w,Y=lerp(prof[q-1][1],prof[q][1],f)+ty*ex+ny/nl*w;
+        const d=(t*Lt+v)/DS,j0=wrapI(i0+Math.floor(d)),j1=wrapI(j0+1),g=d-Math.floor(d),rx=lerp(T.rx[j0],T.rx[j1],g),rz=lerp(T.rz[j0],T.rz[j1],g);
+        pos[i*3]=lerp(T.px[j0],T.px[j1],g)+rx*X;pos[i*3+1]=lerp(T.py[j0],T.py[j1],g)+Y;pos[i*3+2]=lerp(T.pz[j0],T.pz[j1],g)+rz*X;
+        /* along the outline, along the road (forward = up x right), and out through the shell */
+        const ax=tx*nu+nx/nl*nw,ay=ty*nu+ny/nl*nw;nor[i*3]=rx*ax+rz*nv;nor[i*3+1]=ay;nor[i*3+2]=rz*ax-rx*nv;}
+      if(!mir)for(let i=0;i<tl.n;i+=3)for(const A of [pos,nor])for(let k=0;k<3;k++){const s=A[i*3+k];A[i*3+k]=A[(i+1)*3+k];A[(i+1)*3+k]=s;}      /* the bend turns a piece inside out unless it was mirrored: put its triangles the right way round */
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.computeBoundingSphere();
+      const m=add(new THREE.Mesh(g,latM),'sky shell');m.frustumCulled=true;m.castShadow=true;m.receiveShadow=true;}}
   /* an arch over the road: hw = half its width, h = how high its crown is, y0 = where its feet are, p = how square (2 = an ellipse, more = straighter walls) */
   const arch=(hw,h,p,y0,n)=>{const P=[];n=n||40;for(let k=0;k<=n;k++){const a=Math.PI*k/n,c=Math.cos(a),s=Math.sin(a);P.push([hw*Math.sign(c)*Math.pow(Math.abs(c),2/p),y0+(h-y0)*Math.pow(Math.max(0,s),2/p)]);}return P;};
   /* a round bar bent to a cross-section, standing across the road at sample j */
-  const hoop=(prof,j,rad,mat,z,name)=>{const c=new THREE.CatmullRomCurve3(prof.map(q=>new V3(q[0],q[1],z||0))),o=add(new THREE.Mesh(new THREE.TubeGeometry(c,96,rad,7,false),mat),name);o.matrixAutoUpdate=false;o.matrix.copy(basis(j));return o;};
+  function hoop(prof,j,rad,mat,z,name){const c=new THREE.CatmullRomCurve3(prof.map(q=>new V3(q[0],q[1],z||0))),o=add(new THREE.Mesh(new THREE.TubeGeometry(c,96,rad,7,false),mat),name);o.matrixAutoUpdate=false;o.matrix.copy(basis(j));return o;}
   /* the name of a tunnel, on a plate over its mouth (paint, not light) */
   function plate(j,word,y,w){const tex=canvasTex(1024,216,(g,cw,ch)=>{g.fillStyle='#0f3b2c';g.fillRect(0,0,cw,ch);g.strokeStyle='#e9efe9';g.lineWidth=8;g.strokeRect(12,12,cw-24,ch-24);g.fillStyle='#f2f5f0';g.font='118px '+FD;g.textAlign='center';g.textBaseline='middle';g.fillText(word,cw/2,ch/2+6,cw-90);});tex.anisotropy=8;
     const m=add(new THREE.Mesh(new THREE.PlaneGeometry(w,w*.211),new THREE.MeshStandardMaterial({map:tex,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.42,roughness:.6,metalness:.1})),'tunnel name');m.matrixAutoUpdate=false;m.matrix.copy(basis(j)).multiply(new THREE.Matrix4().makeTranslation(0,y,1.05));return m;}
@@ -3073,7 +3144,7 @@ const TUN=(()=>{
       t.wrapS=t.wrapT=THREE.RepeatWrapping;bedM=new THREE.MeshStandardMaterial({map:t,roughness:.95,metalness:0,envMapIntensity:.15,side:THREE.DoubleSide});troughM=new THREE.MeshStandardMaterial({color:0xe9e9e6,roughness:.6,metalness:0,envMapIntensity:.4,side:THREE.DoubleSide});}
     for(const sg of [1,-1]){const m=(x0+x1)/2;sweep([[x0+.7,.5],[x0+1.6,1.5],[m-1,1.9],[m+1.4,1.6],[x1-1.2,1.8],[x1-.5,.5]].map(q=>[q[0]*sg,q[1]]),i0,i1,bedM,{bay:6,name:'sky planting'});
       sweep([[x1+.4,-2.6],[x0,-2.6],[x0,.7],[x0+.7,.7],[x0+.7,.45],[x1-.5,.45]].map(q=>[q[0]*sg,q[1]]),i0,i1,troughM,{bay:6,name:'sky planting'});}}
-  return {lining,sweep,mound,fittings,lattice,basis,geo,add,arcLen,wrapI,arch,hoop,plate,beds,white:()=>new THREE.MeshStandardMaterial({color:0xf1f1ee,roughness:.55,metalness:0,envMapIntensity:.45})};})();
+  return {lining,sweep,deck,trough,ledge,blocks,fittings,lattice,basis,geo,add,arcLen,wrapI,arch,hoop,plate,beds,white:()=>new THREE.MeshStandardMaterial({color:0xf1f1ee,roughness:.55,metalness:0,envMapIntensity:.45})};})();
 const beams=[];
 (function landmarks(){
   const dark=new THREE.MeshStandardMaterial({color:0x0a0612,roughness:.9,metalness:.1,envMapIntensity:.08});
@@ -3122,16 +3193,18 @@ const beams=[];
     /* 2026-12-10, the player: "for the other tunnels, I would like if they went underground instead of submerged over the road, and look more realistic". A road
        tunnel was a block of flats 150 to 350 m high standing over the road, lined with dark panels and neon frames. It is now a concrete tube under a hill
        (05b-tunnelkit.js): cast segments, a ring of white light every 14 m, lamps on the crown with a shaft of light under them, advertising banners overhead. */
-    if(mg.kind==='tunnel'){const i0=Math.round((mg.s-len/2)/DS),i1=Math.round((mg.s+len/2)/DS),P=TUN.arch(16.2,12.6,2.6,-.5),bn=[];
-      megaBoxes.push({cx:M.elements[12],cz:M.elements[14],ox:M.elements[8],oz:M.elements[10],hu:len/2,hv:60+fw,kind:mg.kind});
-      if(!world.userData.tubeMat)world.userData.tubeMat=TUN.lining({});TUN.sweep(P,i0,i1,world.userData.tubeMat,{name:'tunnel lining'});
-      TUN.mound(i0,i1,{prof:P,EW:25,ET:19.5,B:58,Hm:40+((mi*7)%11),cy:5,collar:.7});
+    if(mg.kind==='tunnel'){const i0=Math.round((mg.s-len/2)/DS),i1=Math.round((mg.s+len/2)/DS),P=TUN.arch(16.2,12.6,2.6,-.5),bn=[];let fl=-1e9,st=-1e9;
+      for(let j=i0;j<=i1;j++){const q=TUN.wrapI(j);fl=Math.max(fl,T.py[q]);st=Math.max(st,T.py0[q]);}const top=Math.max(st+1,fl+16.5);      /* the street over the tunnel: where the road was before it went down, and never less than a tube's height over the floor */
+      megaBoxes.push({cx:M.elements[12],cz:M.elements[14],ox:M.elements[8],oz:M.elements[10],hu:len/2,hv:58+fw,kind:mg.kind});
+      if(!world.userData.tubeMat)world.userData.tubeMat=TUN.lining({});TUN.sweep(P,i0,i1,world.userData.tubeMat,{name:'tunnel lining'});TUN.ledge(i0,i1,16.3);
+      TUN.deck(i0,i1,{prof:P,W:56,top,cy:5,collar:.7});TUN.trough(i0,-1,mg.r0,16.2);TUN.trough(i1,1,mg.r1,16.2);
+      TUN.blocks(i0,i1,top,mi*5,[[.13,13,26,20,30+(mi*7)%10],[.3,-33,24,22,26+(mi*7)%12],[.46,-3,24,22,30+(mi*5)%14],[.66,27,30,26,42-(mi*3)%10],[.8,-35,22,20,22],[.22,32,20,20,18]]);
       for(let k=6;k<i1-i0-3;k+=10)bn.push(k);TUN.fittings(i0,i1,{crown:12.3,r0:.9,r1:4.2,banners:bn,bw:9,drop:.7,ad0:mi*3});
-      TUN.plate(i0,gateNames[mi%gateNames.length],15.9,21);}
+      TUN.plate(i0,gateNames[mi%gateNames.length],14.95,11);}
     /* "the tunnel in the sky should look like the one in the sky" (the player's picture: a white shell full of organic openings, planting along its foot). A road
        150 m up cannot go under a hill, and it used to run through the foot of a 320 m tower; now the shell arches over it and the sky shows through. */
     if(mg.kind==='tower'){const i0=Math.round((mg.s-len/2)/DS),i1=Math.round((mg.s+len/2)/DS),P=TUN.arch(22,19,2.15,-2.6,56),wm=TUN.white();mg.open=true;
-      TUN.lattice(P,i0,i1,{y0:-2.6});TUN.beds(i0,i1,ROAD_HW+1.2,21.4);for(const j of [i0,i1])TUN.hoop(P,j,.75,wm,0,'sky shell');}
+      TUN.lattice(P,i0,i1,{m:1.8});TUN.beds(i0,i1,ROAD_HW+1.2,21.4);for(const j of [i0,i1])TUN.hoop(P,j,.75,wm,0,'sky shell');}
     if(mg.kind==='arcology'){const H=150;portal(74,-52,52,350,H,24);box(g,0,H+32,0,230,64,len*.78,facadeMat(mi+1,230,64));rim(M,H+64.5,230,len*.78,NEON[1]);
       box(g,0,H+92,0,124,56,len*.5,facadeMat(mi+2,124,56));rim(M,H+120.5,124,len*.5,NEON[0]);glowBox(M,0,H+190,0,2.4,140,2.4,NEON[2]);}
     /* 2026-12-07, the player, with a picture of this ring: "I also don't like how buildings make this shape, this would never work". It was a doughnut 34 m thick
@@ -3215,12 +3288,15 @@ const TURBF=[];
       for(const b of box)hp.push(x+rx*b[0],y+b[1],zz+rz*b[0]);
       if(k){const a=(k-1)*P,b=k*P;for(let q=0;q<P-1;q++){if(z.open&&q>=A&&q<P-1-A)continue;idx.push(a+q,b+q,a+q+1,a+q+1,b+q,b+q+1);}const c=(k-1)*4,d=k*4;for(let q=0;q<3;q++)hi.push(c+q,c+q+1,d+q,c+q+1,d+q+1,d+q);}}      /* an open run (above the cloud, 2026-12-09) keeps the two curved walls and has no roof */
     const mk=(p,u,ix,m)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));if(u)g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex(ix);g.computeVertexNormals();const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.name='turbine hall';world.add(o);return o;};
-    mk(pos,uv,idx,z.open?linerOpen:liner).receiveShadow=true;if(!z.open){      /* under a hill, with a concrete wall at each mouth; shafts of light and advertising banners between the windmills */
-      TUN.mound(z.i0,z.i1,{prof,EW:30,ET:30,B:40,Hm:46,cy:CY,collar:.95,rise:40});const bn=[12,n-12];for(const f of z.fans)bn.push(Math.round(f.s/DS)-z.i0+11);bn.sort((a,b)=>a-b);
+    mk(pos,uv,idx,z.open?linerOpen:liner).receiveShadow=true;if(!z.open){      /* the road goes down under a block of city (see deck in 05b-tunnelkit.js); shafts of light and advertising banners between the windmills */
+      const mg=megas.find(m=>m.kind==='turbine'&&Math.abs(wdiff(m.s,(z.i0+z.i1)/2*DS))<12)||{},bn=[12,n-12];let fl=-1e9,st=-1e9;for(let j=z.i0;j<=z.i1;j++){fl=Math.max(fl,T.py[j]);st=Math.max(st,T.py0[j]);}const top=Math.max(st+1,fl+36.5);
+      TUN.deck(z.i0,z.i1,{prof,W:40,top,cy:CY,collar:.95});TUN.trough(z.i0,-1,mg.r0,23);TUN.trough(z.i1,1,mg.r1,23);
+      TUN.blocks(z.i0,z.i1,top,zi*7,[[.08,-17,26,30,28],[.2,15,28,34,42],[.36,-13,30,30,24],[.5,14,26,36,36],[.64,-15,28,30,46],[.79,13,26,32,30],[.92,-14,24,28,22]]);
+      for(const f of z.fans)bn.push(Math.round(f.s/DS)-z.i0+11);bn.sort((a,b)=>a-b);
       TUN.fittings(z.i0,z.i1,{crown:TURB_RW+RY,r0:1.3,r1:5.5,banners:bn,bw:15,drop:1.3,ad0:zi*3});}
     else{      /* a run in the sky: the white shell with organic openings arches over it, clear of the blades, springing from the top of the two curved walls */
       const LP=[[TURB_X0+TURB_RW+.4,CY+.05]];for(let k=0;k<=48;k++){const a=Math.PI*k/48;LP.push([24.8*Math.cos(a),CY+.05+26.2*Math.sin(a)]);}LP.push([-(TURB_X0+TURB_RW+.4),CY+.05]);
-      TUN.lattice(LP,z.i0,z.i1,{y0:CY});for(const j of [z.i0,z.i1])TUN.hoop(LP,j,.8,white,0,'sky shell');}
+      TUN.lattice(LP,z.i0,z.i1,{m:2.6});for(const j of [z.i0,z.i1])TUN.hoop(LP,j,.8,white,0,'sky shell');}
     if(z.open){      /* the back of each curved wall: a steel shell a little outside it, closed along the top edge and down to the road's underside, so the wall is a solid thing and not a sheet */
       const sp=[],si=[],O=[];for(let q=0;q<=A;q++){const th=Math.PI/2*q/A;O.push([TURB_X0+(TURB_RW+1.1)*Math.sin(th),TURB_RW-(TURB_RW+1.1)*Math.cos(th)]);}
       const top=prof[A],sec=[[top[0],top[1]],...O.slice().reverse(),[TURB_X0-1,-1.6]],Q=sec.length;
@@ -9721,7 +9797,7 @@ get DMG(){return DMG;},
     climb(round,t,place){if(round===undefined){climbEnd();return false;}climbShow(round,t,null,place);return {on:CLIMB.on,end:CLIMB.end,cut:CLIMB.cut};},tourMaps(){return tourMaps();},
     /** the weather: wx() = which is on and the list; wx(id) puts one on now; wx(id,{flash:1}) also fires a lightning strike */
     glare(th){if(th!==undefined)Post.dbgTh=th;return Post.glare();},      /* sun glare: {seen 0..1 = share of the sun's disc in view, on = the weather's strength (0 = off), x,y = where the sun is on the screen}; glare(1e9) switches the glare off for a comparison, glare(0) back on */
-megas(){return megas.map(m=>({kind:m.kind,s:Math.round(m.s),len:m.len,open:!!m.open,y:Math.round(T.py[((Math.round(m.s/DS)%N)+N)%N])}));},
+megas(){return megas.map(m=>Object.assign({},m,{s:Math.round(m.s),y:Math.round(T.py[((Math.round(m.s/DS)%N)+N)%N])}));},airAt(s){return T.air[((Math.round(s/DS)%N)+N)%N];},
 wx(id,o){if(id)WX.set(id);return {id:WX.id,name:WX.name,choice:WX.choice(),ids:WX.IDS};},
     /** turbine halls: turb() = the halls (start, fans), the clock, and how many fans the player has been through / hit and rivals have hit; turb(x) also gives the margin at x for each fan now */
     turbAt(t){turbT=t;turbTick(0);return turbT;},
