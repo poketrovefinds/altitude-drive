@@ -1057,7 +1057,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 9, 2026, 3:44 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 10, 2026, 11:20 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -2920,6 +2920,160 @@ function buildSigns(){
     const side=i%2?1:-1;m.position.copy(F.p).addScaledVector(F.r,side*150).add(new V3(0,20+rnd()*40,0));m.lookAt(F.p.x,m.position.y,F.p.z);world.add(m);}
   hkSigns();
 }
+/* ---------- tunnel kit (2026-12-10) ----------
+   The player, with a picture taken inside a turbine hall in fog (its side walls drawn round in red) and two reference pictures: "fix the red parts, and add some
+   ads banners at the top, and make the lights at the top feel more volumetric ... the tunnel in the sky should look like the one in the sky [a white shell full of
+   organic holes, open to the sky] ... for the other tunnels, I would like if they went underground instead of submerged over the road, and look more realistic
+   [a concrete tube with a ring of white light every few metres]".
+   What was wrong: a tunnel was a building or a dark box put down over the road, lined with dark panels and arrows, and in fog the outdoor haze filled it.
+   Now every tunnel on the ground is a concrete tube under a hill: TUN.lining (the tube's inside: cast concrete segments, a ring of white light each 14 m, lamps
+   along the crown), TUN.mound (the earth over it, grass on top and rock on the steep sides, with a concrete portal wall at each end), TUN.fittings (a shaft of
+   light under each crown lamp, and advertising banners hung from the roof), and the weather thins the haze while the car is inside (INDOOR, set in
+   13c-weather.js). A run in the sky gets TUN.lattice: a white shell with organic openings arching over the road.
+   Used by 06-landmarks.js (road tunnels) and 06b-turbines.js (turbine halls). Everything here uses its own random numbers, so the city's are not disturbed. */
+let INDOOR=0;
+const TUN=(()=>{
+  let seed=90210;const rn=()=>{seed=(seed+0x6D2B79F5)|0;let t=Math.imul(seed^(seed>>>15),1|seed);t=(t+Math.imul(t^(t>>>7),61|t))^t;return ((t^(t>>>14))>>>0)/4294967296;};
+  const sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x);},wrapI=j=>((j%N)+N)%N;
+  const add=(o,name)=>{o.frustumCulled=false;o.name=name||'tunnel';o.userData.pass=true;world.add(o);return o;};
+  const geo=(pos,uv,idx,col)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));if(uv)g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    if(col)g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();return g;};
+  /* the road's own axes at sample j: x to the right, y up, z back toward the car coming */
+  const Rv=new V3(),Zv=new V3(),basis=j=>{j=wrapI(j);Rv.set(T.rx[j],0,T.rz[j]).normalize();Zv.crossVectors(Rv,UP).normalize();return new THREE.Matrix4().makeBasis(Rv,UP,Zv).setPosition(T.px[j],T.py[j],T.pz[j]);};
+  const arcLen=prof=>{const c=[0];for(let k=1;k<prof.length;k++)c.push(c[k-1]+Math.hypot(prof[k][0]-prof[k-1][0],prof[k][1]-prof[k-1][1]));return c;};
+
+  /* ---- the inside of the tube: one picture is one bay (14 m of tunnel, top to bottom) by the whole way round (left to right) ----
+     o.ride = the share of the way round, at each end, that a car can drive on (turbine halls): a painted band with a coloured line where it stops.
+     o.rings = false leaves the ring of light out (an open run in daylight). Returns a material; the light is in its emissive picture, so the tube looks lit by
+     its own lamps whatever the sun is doing outside. */
+  function lining(o){o=o||{};const W=2048,H=512,ride=o.ride||0,rings=o.rings!==false,ringY=H*.5;
+    const concrete=(g,w,h)=>{g.fillStyle=o.pale?'#b9bab6':'#8f908c';g.fillRect(0,0,w,h);
+      for(let i=0;i<9000;i++){const v=rn();g.fillStyle=v<.5?'rgba(0,0,0,'+(.03+rn()*.05)+')':'rgba(255,255,255,'+(.02+rn()*.05)+')';g.fillRect(rn()*w,rn()*h,1+rn()*3,1+rn()*3);}
+      for(let i=0;i<46;i++){const x=rn()*w,y=rn()*h,r=40+rn()*150,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba('+(rn()<.5?'40,38,34':'230,230,224')+','+(.05+rn()*.06)+')');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);}
+      const SEG=o.seg||16;for(let k=0;k<=SEG;k++){const x=Math.round(k*w/SEG);      /* the joints between the cast segments, running along the tunnel, and what has run down from them */
+        g.fillStyle='rgba(20,20,22,.55)';g.fillRect(x-1,0,3,h);g.fillStyle='rgba(255,255,255,.10)';g.fillRect(x+2,0,1,h);
+        for(let i=0;i<5;i++){const y=rn()*h,l=(30+rn()*90)*(x<w/2?-1:1),gr=g.createLinearGradient(x,0,x+l,0);gr.addColorStop(0,'rgba(30,28,26,.22)');gr.addColorStop(1,'rgba(30,28,26,0)');g.fillStyle=gr;g.fillRect(Math.min(x,x+l),y,Math.abs(l),3+rn()*9);}}
+      for(const y of [0,h/2]){g.fillStyle='rgba(20,20,22,.5)';g.fillRect(0,y,w,3);g.fillStyle='rgba(255,255,255,.08)';g.fillRect(0,y+3,w,1);}      /* the joints between rings of segments */
+      g.fillStyle='rgba(15,15,16,.5)';for(let k=0;k<(o.seg||16);k++)for(const y of [h*.25,h*.75])for(const dx of [.25,.75]){g.beginPath();g.arc((k+dx)*w/(o.seg||16),y,3.2,0,7);g.fill();}      /* the lifting sockets in each segment */
+      if(ride)for(const [a,b] of [[0,ride],[1-ride,1]]){g.fillStyle='rgba(34,38,48,.42)';g.fillRect(a*w,0,(b-a)*w,h);}};
+    const map=canvasTex(W,H,(g,w,h)=>{concrete(g,w,h);if(ride){g.fillStyle='#39c7d6';g.fillRect(ride*w-3,0,6,h);g.fillStyle='#d6468f';g.fillRect((1-ride)*w-3,0,6,h);}});
+    const lit=canvasTex(W,H,(g,w,h)=>{g.drawImage(map.image,0,0);
+      /* how much of the lamps' light reaches each part of the bay: most beside the ring, least half a bay away */
+      g.globalCompositeOperation='multiply';const k=o.dim||1,gr=g.createLinearGradient(0,0,0,h),c=v=>{v=Math.round(255*v*k);return 'rgb('+v+','+v+','+Math.round(v*1.04)+')';};
+      if(rings){gr.addColorStop(0,c(.30));gr.addColorStop(.34,c(.46));gr.addColorStop(.5,c(.98));gr.addColorStop(.66,c(.46));gr.addColorStop(1,c(.30));}else{gr.addColorStop(0,c(.4));gr.addColorStop(1,c(.4));}
+      g.fillStyle=gr;g.fillRect(0,0,w,h);g.globalCompositeOperation='source-over';
+      if(rings){const hz=g.createLinearGradient(0,ringY-34,0,ringY+34);hz.addColorStop(0,'rgba(225,238,255,0)');hz.addColorStop(.5,'rgba(225,238,255,.38)');hz.addColorStop(1,'rgba(225,238,255,0)');g.fillStyle=hz;g.fillRect(0,ringY-34,w,68);
+        g.fillStyle='#dde6ee';g.fillRect(0,ringY-4,w,8);}
+      if(o.lamps!==false){const lw=w*(o.lampU||.07),x0=w/2-lw/2;      /* a lamp on the crown where one bay meets the next, and the pool of light it throws on the roof */
+        for(const y of [0,h]){const rg=g.createRadialGradient(w/2,y,0,w/2,y,lw*1.5);rg.addColorStop(0,'rgba(255,240,214,.55)');rg.addColorStop(1,'rgba(255,240,214,0)');g.fillStyle=rg;g.fillRect(w/2-lw*1.5,y-lw,lw*3,lw*2);}
+        g.fillStyle='#fff3dc';g.fillRect(x0,0,lw,9);g.fillRect(x0,h-9,lw,9);}
+      if(ride){g.fillStyle='rgba(111,243,255,.7)';g.fillRect(ride*w-2,0,4,h);g.fillStyle='rgba(255,79,163,.7)';g.fillRect((1-ride)*w-2,0,4,h);}});
+    for(const t of [map,lit]){t.wrapS=THREE.ClampToEdgeWrapping;t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;}
+    return new THREE.MeshStandardMaterial({map,color:o.sun==null?0x5c5c5c:o.sun,emissive:0xffffff,emissiveMap:lit,emissiveIntensity:o.glow==null?.95:o.glow,roughness:.84,metalness:.04,envMapIntensity:.22,side:THREE.DoubleSide});}
+
+  /* a cross-section [[x across the road, y above it], ...] carried along the road from sample i0 to i1 */
+  function sweep(prof,i0,i1,mat,o){o=o||{};const P=prof.length,cum=arcLen(prof),PL=cum[P-1],n=i1-i0,pos=[],uv=[],idx=[],bay=o.bay||14;
+    for(let k=0;k<=n;k++){const j=wrapI(i0+k),x=T.px[j],y=T.py[j],z=T.pz[j],rx=T.rx[j],rz=T.rz[j],v=k*DS/bay;
+      for(let q=0;q<P;q++){pos.push(x+rx*prof[q][0],y+prof[q][1],z+rz*prof[q][0]);uv.push(cum[q]/PL,v);}
+      if(k){const a=(k-1)*P,b=k*P;for(let q=0;q<P-1;q++){if(o.skip&&o.skip(q))continue;idx.push(a+q,b+q,a+q+1,a+q+1,b+q,b+q+1);}}}
+    const m=add(new THREE.Mesh(geo(pos,uv,idx),mat),o.name);m.receiveShadow=true;return m;}
+
+  /* ---- the hill over the tube, and the concrete wall the tube comes out of at each end ----
+     o.prof = the tube's inner outline; o.EW / o.ET = the end wall's half width and its height above the road; o.B / o.Hm = the hill's half width at the
+     ground and its height above the road in the middle of its length. The ground is y = 0 in the world, so under a raised road the hill goes that far down. */
+  let earthM=null,wallM=null,collarM=null,treeG=null,treeM=null;
+  function mound(i0,i1,o){const n=i1-i0,S=30,p=o.p||2.6,pos=[],uv=[],idx=[],ek=[];o.rise=o.rise||26;
+    if(!earthM){const t=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#b4b4b4';g.fillRect(0,0,w,h);for(let i=0;i<14000;i++){const v=Math.floor(120+rn()*125);g.fillStyle='rgba('+v+','+v+','+v+',.5)';g.fillRect(rn()*w,rn()*h,1+rn()*4,1+rn()*4);}
+          for(let i=0;i<60;i++){const x=rn()*w,y=rn()*h,r=20+rn()*70,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba('+(rn()<.5?'30,30,30':'220,220,220')+',.16)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);}});
+      t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;earthM=new THREE.MeshStandardMaterial({map:t,vertexColors:true,roughness:.96,metalness:0,envMapIntensity:.12});
+      const wt=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#8b8c88';g.fillRect(0,0,w,h);for(let i=0;i<7000;i++){g.fillStyle=rn()<.5?'rgba(0,0,0,.05)':'rgba(255,255,255,.05)';g.fillRect(rn()*w,rn()*h,1+rn()*3,1+rn()*2);}
+          for(let y=0;y<h;y+=32){g.fillStyle='rgba(0,0,0,.22)';g.fillRect(0,y,w,2);g.fillStyle='rgba(255,255,255,.07)';g.fillRect(0,y+2,w,1);}      /* the lines the shuttering boards left, and the tie holes */
+          for(let x=0;x<w;x+=128){g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x,0,2,h);}g.fillStyle='rgba(12,12,12,.55)';for(let y=16;y<h;y+=64)for(let x=32;x<w;x+=64){g.beginPath();g.arc(x,y,3,0,7);g.fill();}
+          for(let i=0;i<26;i++){const x=rn()*w,l=60+rn()*260,gr=g.createLinearGradient(0,0,0,l);gr.addColorStop(0,'rgba(28,26,22,.30)');gr.addColorStop(1,'rgba(28,26,22,0)');g.fillStyle=gr;g.fillRect(x,0,3+rn()*10,l);}});      /* rain streaks down from the top */
+      wt.wrapS=wt.wrapT=THREE.RepeatWrapping;wt.anisotropy=8;wallM=new THREE.MeshStandardMaterial({map:wt,roughness:.88,metalness:.03,envMapIntensity:.2,side:THREE.DoubleSide});
+      collarM=new THREE.MeshStandardMaterial({color:0xa9aaa5,roughness:.8,metalness:.03,envMapIntensity:.25});}
+    for(let k=0;k<=n;k++){const j=wrapI(i0+k),x=T.px[j],y=T.py[j],z=T.pz[j],rx=T.rx[j],rz=T.rz[j],u=k/n,rise=Math.min(.3,o.rise/(n*DS)),e=sm(0,rise,u)*sm(0,rise,1-u),G=Math.max(2,y),B=lerp(o.EW-1.2,o.B*(1+.1*Math.sin(k*.23+o.Hm)),e),Hh=lerp(o.ET-.8,o.Hm*(1+.13*Math.sin(k*.17+o.B)),e)+G;
+      for(let q=0;q<=S;q++){const a=Math.PI*q/S,c=Math.cos(a),s=Math.sin(a),bump=1+e*(.06*Math.sin(q*.9+k*.31+o.B)+.045*Math.sin(q*.37-k*.53)+.03*Math.sin(q*2.1+k*1.3)),lx=B*bump*Math.sign(c)*Math.pow(Math.abs(c),2/p),ly=Hh*bump*Math.pow(s,2/p)-G;ek.push(e);pos.push(x+rx*lx,y+ly,z+rz*lx);uv.push(k*DS/22,q*(B*2+Hh)/S/22);}
+      if(k){const a=(k-1)*(S+1),b=k*(S+1);for(let q=0;q<S;q++)idx.push(a+q,b+q,a+q+1,a+q+1,b+q,b+q+1);}}
+    const g=geo(pos,uv,idx),nr=g.attributes.normal,col=new Float32Array(nr.count*3);
+    for(let i=0;i<nr.count;i++){const f=sm(.55,.82,Math.abs(nr.getY(i))),v=.85+.3*rn();col[i*3]=lerp(.30,.2,f)*v;col[i*3+1]=lerp(.285,.3,f)*v;col[i*3+2]=lerp(.26,.13,f)*v;}      /* rock where it is steep, grass where it is not */
+    g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));const hill=add(new THREE.Mesh(g,earthM),'tunnel hill');hill.receiveShadow=true;
+    /* trees on the top of it, where the ground is not steep */
+    {if(!treeG){treeG=new THREE.IcosahedronGeometry(1,1);treeM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.95,metalness:0,envMapIntensity:.1});}
+      const pa=g.attributes.position,cand=[];for(let i=0;i<nr.count;i++)if(Math.abs(nr.getY(i))>.5&&ek[i]>.85)cand.push(i);
+      const nT=cand.length?Math.round(n*3.2):0;if(nT){const im=new THREE.InstancedMesh(treeG,treeM,nT),mx=new THREE.Matrix4(),qq=new THREE.Quaternion(),c=new THREE.Color();
+        for(let t=0;t<nT;t++){const i=cand[Math.floor(rn()*cand.length)],r=1.9+rn()*2.9;mx.compose(new V3(pa.getX(i)+(rn()-.5)*7,pa.getY(i)+r*.35,pa.getZ(i)+(rn()-.5)*7),qq,new V3(r*(.9+rn()*.4),r*(.7+rn()*.5),r*(.9+rn()*.4)));im.setMatrixAt(t,mx);const v=rn();c.setRGB(.035+v*.035,.085+v*.07,.03+v*.025);im.setColorAt(t,c);}
+        add(im,'tunnel hill');}}      /* they cast no shadow: the hill itself casts none (the tube would go dark), and tree shadows alone would fall on the road inside it */
+    /* the two portal walls: from the tube's outline out to a rectangle, a strip under the road, and a raised collar round the mouth */
+    const cy=o.cy||8,P=o.prof;[i0,i1].forEach((j,e)=>{const M=basis(j),G=Math.max(2,T.py[wrapI(j)]),cp=[],cu=[],ci=[];
+      P.forEach((q,k)=>{const dx=q[0],dy=q[1]-cy,t=Math.min(o.EW/Math.max(1e-3,Math.abs(dx)),dy>0?(o.ET-cy)/dy:(cy+G)/Math.max(1e-3,-dy)),ox=dx*t,oy=cy+dy*t;cp.push(q[0],q[1],0,ox,oy,0);cu.push(q[0]/12,q[1]/12,ox/12,oy/12);if(k){const a=(k-1)*2;ci.push(a,a+1,a+2,a+1,a+3,a+2);}});
+      const b0=cp.length/3;cp.push(-o.EW,-G,0,o.EW,-G,0,o.EW,-.5,0,-o.EW,-.5,0);cu.push(-o.EW/12,-G/12,o.EW/12,-G/12,o.EW/12,0,-o.EW/12,0);ci.push(b0,b0+1,b0+2,b0,b0+2,b0+3);
+      const w=add(new THREE.Mesh(geo(cp,cu,ci),wallM),'tunnel portal');w.matrixAutoUpdate=false;w.matrix.copy(M);w.receiveShadow=true;
+      const c=new THREE.CatmullRomCurve3(P.map(q=>new V3(q[0],q[1],e?-.5:.5))),col=add(new THREE.Mesh(new THREE.TubeGeometry(c,96,o.collar||.8,7,false),collarM),'tunnel portal');col.matrixAutoUpdate=false;col.matrix.copy(M);
+      /* a coping along the top of the wall */
+      const cop=add(new THREE.Mesh(new THREE.BoxGeometry(o.EW*2+1.6,1.1,1.8),collarM),'tunnel portal');cop.matrixAutoUpdate=false;cop.matrix.copy(M).multiply(new THREE.Matrix4().makeTranslation(0,o.ET+.3,0));});
+    return hill;}
+
+  /* ---- what hangs from the roof: a shaft of light under every other crown lamp, and advertising banners ---- */
+  const merge=list=>{const pos=[],nor=[],uv=[],idx=[];let b=0;for(const g of list){const p=g.attributes.position,nn=g.attributes.normal,u=g.attributes.uv;for(let i=0;i<p.count;i++){pos.push(p.getX(i),p.getY(i),p.getZ(i));nor.push(nn.getX(i),nn.getY(i),nn.getZ(i));uv.push(u.getX(i),u.getY(i));}
+      const ix=g.index;for(let i=0;i<ix.count;i++)idx.push(b+ix.getX(i));b+=p.count;}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);return g;};
+  let shaftM=null,adM=null,steelM=null;const ADS=[['KAZE ENERGY','風のちから','#ffd23b','#17120a'],['SKYWAY EXPRESS','空路エクスプレス','#3fa8ff','#06121f'],['NEO RAMEN 24H','ラーメン','#ff4a3a','#1c0606'],['HIKARI TYRES','GRIP THE SKY','#ff8a2a','#0d0d10'],
+    ['MOON SODA','ムーンソーダ','#c26bff','#12061f'],['ALTITUDE CUP','LIVE TONIGHT','#ff4fa3','#1a0612'],['ORBIT BANK','軌道銀行','#5dffd0','#04140f'],['SKY TV 8','チャンネル8','#ffffff','#b3221c']];
+  function fittings(i0,i1,o){const n=i1-i0;
+    if(!shaftM){shaftM=new THREE.ShaderMaterial({uniforms:{uCol:{value:new THREE.Color(1,.93,.8)},uK:{value:.13}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
+        vertexShader:`varying vec3 vN,vV;varying float vH,vD;void main(){vH=uv.y;vec4 mv=modelViewMatrix*vec4(position,1.);vD=length(mv.xyz);vN=normalize(mat3(modelViewMatrix)*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
+        fragmentShader:`uniform vec3 uCol;uniform float uK;varying vec3 vN,vV;varying float vH,vD;
+          void main(){float h=clamp(vH,0.,1.),f=pow(abs(dot(normalize(vN),normalize(vV))),2.),g=(h*h*.8+.2*h)*smoothstep(0.,.15,h);gl_FragColor=vec4(uCol*uK*f*g*smoothstep(9.,46.,vD)*(1.-.8*smoothstep(110.,260.,vD)),1.);}`});      /* it fades out close to the camera, so driving through one does not white the screen out */      /* brightest under the lamp and along the middle of the shaft, nothing at its edge or at the floor */
+      const at=canvasTex(2048,640,(g,w,h)=>{const cw=w/4,ch=h/2;ADS.forEach((a,i)=>{const x=(i%4)*cw,y=Math.floor(i/4)*ch,gr=g.createLinearGradient(x,y,x+cw,y+ch);gr.addColorStop(0,a[3]);gr.addColorStop(1,'#000');g.fillStyle=gr;g.fillRect(x,y,cw,ch);
+          g.fillStyle=a[2];g.fillRect(x,y,cw,10);g.fillRect(x,y+ch-10,cw,10);g.globalAlpha=.16;g.beginPath();g.arc(x+cw*.86,y+ch*.5,ch*.62,0,7);g.fill();g.globalAlpha=1;
+          g.textAlign='left';g.textBaseline='middle';g.font='84px '+FD;g.fillStyle=a[2];g.fillText(a[0],x+34,y+ch*.40,cw-68);g.font='50px '+FD;g.fillStyle='#ffffff';g.fillText(a[1],x+36,y+ch*.74,cw-72);});});
+      at.anisotropy=8;adM=new THREE.MeshBasicMaterial({map:at,color:new THREE.Color(.9,.9,.9)});steelM=new THREE.MeshStandardMaterial({color:0x26262b,roughness:.6,metalness:.7,envMapIntensity:.4});}
+    /* shafts of light */
+    {const hgt=o.crown-(o.floor==null?1.2:o.floor),tpl=new THREE.CylinderGeometry(o.r0||1,o.r1||6.5,hgt,22,1,true);tpl.translate(0,-hgt/2,0);const list=[];
+      for(let d=14;d<n*DS-6;d+=14){const f=d/DS,a=wrapI(i0+Math.floor(f)),b=wrapI(a+1),t=f-Math.floor(f),g=tpl.clone();g.translate(lerp(T.px[a],T.px[b],t),lerp(T.py[a],T.py[b],t)+o.crown-.15,lerp(T.pz[a],T.pz[b],t));list.push(g);}
+      if(list.length)add(new THREE.Mesh(merge(list),shaftM),'tunnel light').renderOrder=4;}
+    /* banners: an advert on the side the cars come from, in a steel frame, on two hangers */
+    if(o.banners&&o.banners.length){const ads=[],frames=[],bw=o.bw||13,bh=bw*.3125,cw=1/4,ch=1/2;
+      o.banners.forEach((k,bi)=>{const j=wrapI(i0+k),M=basis(j),top=o.crown-(o.drop||1.2),yc=top-bh/2-.5,a=(bi+(o.ad0||0))%ADS.length,q=new THREE.PlaneGeometry(bw,bh),u=q.attributes.uv;
+        for(let i=0;i<u.count;i++)u.setXY(i,(a%4+u.getX(i))*cw,1-(Math.floor(a/4)+1-u.getY(i))*ch);
+        q.applyMatrix4(new THREE.Matrix4().makeTranslation(0,yc,.18).premultiply(M));ads.push(q);
+        const bx=new THREE.BoxGeometry(bw+.5,bh+.5,.3);bx.applyMatrix4(new THREE.Matrix4().makeTranslation(0,yc,0).premultiply(M));frames.push(bx);
+        for(const sx of [-bw*.36,bw*.36]){const hg=new THREE.BoxGeometry(.16,1.4,.16);hg.applyMatrix4(new THREE.Matrix4().makeTranslation(sx,top+.2,0).premultiply(M));frames.push(hg);}});
+      add(new THREE.Mesh(merge(ads),adM),'tunnel advert');add(new THREE.Mesh(merge(frames),steelM),'tunnel advert');}}
+
+  /* ---- the shell over a run in the sky: white, full of organic openings (a picture of cells with their walls thickened and their corners rounded) ---- */
+  let latM=null,latBack=null;
+  function lattice(prof,i0,i1,o){o=o||{};
+    if(!latM){const W=1024,H=512,GX=14,GY=8,pt=[];for(let gy=0;gy<GY;gy++)for(let gx=0;gx<GX;gx++)pt.push([gx+.18+.64*rn(),gy+.18+.64*rn()]);
+      const m=new Float32Array(W*H);
+      for(let y=0;y<H;y++)for(let x=0;x<W;x++){const fx=x/W*GX,fy=y/H*GY,cx=Math.floor(fx),cyy=Math.floor(fy);let d1=9,d2=9;
+          for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const gx=cx+ox;if(gx<0||gx>=GX)continue;const gy=((cyy+oy)%GY+GY)%GY,q=pt[gy*GX+gx],dx=q[0]-fx,dy=(q[1]+(cyy+oy-gy))-fy,d=Math.hypot(dx,dy*1.12);if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}
+          const edge=Math.min(fx,GX-fx);m[y*W+x]=(d2-d1<.2||edge<.34)?1:0;}
+      /* blur (the picture wraps top to bottom), so that where the walls of three cells meet the corner comes out round */
+      const blur=(src,r)=>{const a=new Float32Array(W*H),b=new Float32Array(W*H);for(let y=0;y<H;y++){let s=0;for(let x=-r;x<=r;x++)s+=src[y*W+clamp(x,0,W-1)];for(let x=0;x<W;x++){a[y*W+x]=s/(2*r+1);s+=src[y*W+clamp(x+r+1,0,W-1)]-src[y*W+clamp(x-r,0,W-1)];}}
+        for(let x=0;x<W;x++){let s=0;for(let y=-r;y<=r;y++)s+=a[((y%H+H)%H)*W+x];for(let y=0;y<H;y++){b[y*W+x]=s/(2*r+1);s+=a[((y+r+1)%H)*W+x]-a[(((y-r)%H+H)%H)*W+x];}}return b;};
+      const bl=blur(blur(m,9),7),tex=canvasTex(W,H,(g,w,h)=>{const im=g.createImageData(w,h),d=im.data;for(let i=0;i<w*h;i++){const a=bl[i],sh=232+Math.round(20*clamp((a-.5)*2,0,1));d[i*4]=sh;d[i*4+1]=sh;d[i*4+2]=sh+2;d[i*4+3]=Math.round(255*clamp(a*1.15,0,1));}g.putImageData(im,0,0);});
+      tex.wrapS=THREE.ClampToEdgeWrapping;tex.wrapT=THREE.RepeatWrapping;tex.anisotropy=8;
+      latM=new THREE.MeshStandardMaterial({map:tex,alphaTest:.5,color:0xf3f3f0,emissive:0xffffff,emissiveIntensity:.07,roughness:.62,metalness:0,envMapIntensity:.45,side:THREE.DoubleSide});
+      latBack=latM.clone();latBack.color.setHex(0xc9cbd0);}
+    const bay=o.bay||52,a=sweep(prof,i0,i1,latM,{bay,name:'sky shell'});a.castShadow=true;
+    sweep(prof.map(q=>[q[0]*1.035,(q[1]-o.y0)*1.035+o.y0]),i0,i1,latBack,{bay,name:'sky shell'});      /* a second skin just outside the first: it gives the shell its thickness */
+    return a;}
+  /* an arch over the road: hw = half its width, h = how high its crown is, y0 = where its feet are, p = how square (2 = an ellipse, more = straighter walls) */
+  const arch=(hw,h,p,y0,n)=>{const P=[];n=n||40;for(let k=0;k<=n;k++){const a=Math.PI*k/n,c=Math.cos(a),s=Math.sin(a);P.push([hw*Math.sign(c)*Math.pow(Math.abs(c),2/p),y0+(h-y0)*Math.pow(Math.max(0,s),2/p)]);}return P;};
+  /* a round bar bent to a cross-section, standing across the road at sample j */
+  const hoop=(prof,j,rad,mat,z,name)=>{const c=new THREE.CatmullRomCurve3(prof.map(q=>new V3(q[0],q[1],z||0))),o=add(new THREE.Mesh(new THREE.TubeGeometry(c,96,rad,7,false),mat),name);o.matrixAutoUpdate=false;o.matrix.copy(basis(j));return o;};
+  /* the name of a tunnel, on a plate over its mouth (paint, not light) */
+  function plate(j,word,y,w){const tex=canvasTex(1024,216,(g,cw,ch)=>{g.fillStyle='#0f3b2c';g.fillRect(0,0,cw,ch);g.strokeStyle='#e9efe9';g.lineWidth=8;g.strokeRect(12,12,cw-24,ch-24);g.fillStyle='#f2f5f0';g.font='118px '+FD;g.textAlign='center';g.textBaseline='middle';g.fillText(word,cw/2,ch/2+6,cw-90);});tex.anisotropy=8;
+    const m=add(new THREE.Mesh(new THREE.PlaneGeometry(w,w*.211),new THREE.MeshStandardMaterial({map:tex,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:.42,roughness:.6,metalness:.1})),'tunnel name');m.matrixAutoUpdate=false;m.matrix.copy(basis(j)).multiply(new THREE.Matrix4().makeTranslation(0,y,1.05));return m;}
+  /* beds of planting along both sides of a road in the sky, from the barrier out to the foot of the shell */
+  let bedM=null,troughM=null;
+  function beds(i0,i1,x0,x1){if(!bedM){const t=canvasTex(256,256,(g,w,h)=>{g.fillStyle='#31502a';g.fillRect(0,0,w,h);for(let i=0;i<2600;i++){const v=rn();g.fillStyle='rgba('+Math.floor(30+v*70)+','+Math.floor(70+v*90)+','+Math.floor(24+v*40)+',.8)';g.beginPath();g.arc(rn()*w,rn()*h,2+rn()*7,0,7);g.fill();}});
+      t.wrapS=t.wrapT=THREE.RepeatWrapping;bedM=new THREE.MeshStandardMaterial({map:t,roughness:.95,metalness:0,envMapIntensity:.15,side:THREE.DoubleSide});troughM=new THREE.MeshStandardMaterial({color:0xe9e9e6,roughness:.6,metalness:0,envMapIntensity:.4,side:THREE.DoubleSide});}
+    for(const sg of [1,-1]){const m=(x0+x1)/2;sweep([[x0+.7,.5],[x0+1.6,1.5],[m-1,1.9],[m+1.4,1.6],[x1-1.2,1.8],[x1-.5,.5]].map(q=>[q[0]*sg,q[1]]),i0,i1,bedM,{bay:6,name:'sky planting'});
+      sweep([[x1+.4,-2.6],[x0,-2.6],[x0,.7],[x0+.7,.7],[x0+.7,.45],[x1-.5,.45]].map(q=>[q[0]*sg,q[1]]),i0,i1,troughM,{bay:6,name:'sky planting'});}}
+  return {lining,sweep,mound,fittings,lattice,basis,geo,add,arcLen,wrapI,arch,hoop,plate,beds,white:()=>new THREE.MeshStandardMaterial({color:0xf1f1ee,roughness:.55,metalness:0,envMapIntensity:.45})};})();
 const beams=[];
 (function landmarks(){
   const dark=new THREE.MeshStandardMaterial({color:0x0a0612,roughness:.9,metalness:.1,envMapIntensity:.08});
@@ -2965,11 +3119,19 @@ const beams=[];
       const n=Math.round(len/step);for(let k=0;k<=n;k++){const z=-len/2+k*len/n,end=k===0||k===n,t=end?hw*.03+.5:hw*.014+.2,c=end?NEON[k?0:1]:NEON[k%2],e=end?.9:0;
         glowBox(M,-hw+t/2,(y0+y1)/2,z+(k?e:-e),t,y1-y0,t,c);glowBox(M,hw-t/2,(y0+y1)/2,z+(k?e:-e),t,y1-y0,t,c);glowBox(M,0,y1-t/2,z+(k?e:-e),hw*2,t,t,c);}
       rim(M,H+.5,W,len,NEON[mi%5]);return fm;};
-    if(mg.kind==='tunnel'||mg.kind==='tower'){const tw=mg.kind==='tower',H=tw?320:150+((mi*71)%200),W=tw?136:150+((mi*37)%70);portal(17,-7,17,W,H,10);
-      const tex=canvasTex(512,112,(c,w,h)=>{c.fillStyle='rgba(12,4,22,.9)';c.fillRect(0,0,w,h);c.fillStyle='#fff';c.font='64px '+FD;c.textAlign='center';c.textBaseline='middle';c.fillText(gateNames[mi%gateNames.length],w/2,h/2+4,w-24);});
-      const sg=new THREE.Mesh(new THREE.PlaneGeometry(40,8.8),new THREE.MeshBasicMaterial({map:tex,color:NEON[mi%2].clone().multiplyScalar(.9),side:THREE.DoubleSide}));sg.position.set(0,24+fit[3],-len/2-.8);sg.rotation.y=Math.PI;g.add(sg);
-      if(tw){box(g,0,H+45,0,74,90,74,facadeMat(mi+1,74,90));torus(g,64,1.4,NEON[0],H+92,true);glowBox(M,0,H+150,0,1.6,120,1.6,NEON[2]);}
-      else{box(g,W*.22,H+28,0,W*.34,56,len*.5,facadeMat(mi+2,60,56));glowBox(M,-W*.3,H+34,0,1,68,1,NEON[4]);}}
+    /* 2026-12-10, the player: "for the other tunnels, I would like if they went underground instead of submerged over the road, and look more realistic". A road
+       tunnel was a block of flats 150 to 350 m high standing over the road, lined with dark panels and neon frames. It is now a concrete tube under a hill
+       (05b-tunnelkit.js): cast segments, a ring of white light every 14 m, lamps on the crown with a shaft of light under them, advertising banners overhead. */
+    if(mg.kind==='tunnel'){const i0=Math.round((mg.s-len/2)/DS),i1=Math.round((mg.s+len/2)/DS),P=TUN.arch(16.2,12.6,2.6,-.5),bn=[];
+      megaBoxes.push({cx:M.elements[12],cz:M.elements[14],ox:M.elements[8],oz:M.elements[10],hu:len/2,hv:60+fw,kind:mg.kind});
+      if(!world.userData.tubeMat)world.userData.tubeMat=TUN.lining({});TUN.sweep(P,i0,i1,world.userData.tubeMat,{name:'tunnel lining'});
+      TUN.mound(i0,i1,{prof:P,EW:25,ET:19.5,B:58,Hm:40+((mi*7)%11),cy:5,collar:.7});
+      for(let k=6;k<i1-i0-3;k+=10)bn.push(k);TUN.fittings(i0,i1,{crown:12.3,r0:.9,r1:4.2,banners:bn,bw:9,drop:.7,ad0:mi*3});
+      TUN.plate(i0,gateNames[mi%gateNames.length],15.9,21);}
+    /* "the tunnel in the sky should look like the one in the sky" (the player's picture: a white shell full of organic openings, planting along its foot). A road
+       150 m up cannot go under a hill, and it used to run through the foot of a 320 m tower; now the shell arches over it and the sky shows through. */
+    if(mg.kind==='tower'){const i0=Math.round((mg.s-len/2)/DS),i1=Math.round((mg.s+len/2)/DS),P=TUN.arch(22,19,2.15,-2.6,56),wm=TUN.white();mg.open=true;
+      TUN.lattice(P,i0,i1,{y0:-2.6});TUN.beds(i0,i1,ROAD_HW+1.2,21.4);for(const j of [i0,i1])TUN.hoop(P,j,.75,wm,0,'sky shell');}
     if(mg.kind==='arcology'){const H=150;portal(74,-52,52,350,H,24);box(g,0,H+32,0,230,64,len*.78,facadeMat(mi+1,230,64));rim(M,H+64.5,230,len*.78,NEON[1]);
       box(g,0,H+92,0,124,56,len*.5,facadeMat(mi+2,124,56));rim(M,H+120.5,124,len*.5,NEON[0]);glowBox(M,0,H+190,0,2.4,140,2.4,NEON[2]);}
     /* 2026-12-07, the player, with a picture of this ring: "I also don't like how buildings make this shape, this would never work". It was a doughnut 34 m thick
@@ -3008,18 +3170,11 @@ const TURBF=[];
   for(let k=A;k>=0;k--){const th=Math.PI/2*k/A;prof.push([-(TURB_X0+TURB_RW*Math.sin(th)),TURB_RW*(1-Math.cos(th))+.03]);}
   const cum=[0];for(let k=1;k<prof.length;k++)cum.push(cum[k-1]+Math.hypot(prof[k][0]-prof[k-1][0],prof[k][1]-prof[k-1][1]));const PL=cum[cum.length-1],uRide=TURB_ARC/PL;
   const OX=27,OT=28,OB=-4,box=[[OX,OB],[OX,OT],[-OX,OT],[-OX,OB]],CY=TURB_RW;
-  /* lining: dark panels; the part a car can drive on is paler with arrows, and ends at a lit line. A strip of light crosses the roof every 14 m. */
-  const TW=2048,TH=256,ux=u=>u*TW;
-  const map=canvasTex(TW,TH,(g,w,h)=>{g.fillStyle='#211c2b';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=64){g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x,0,2,h);g.fillStyle='rgba(255,255,255,.05)';g.fillRect(x+2,0,1,h);}
-    g.fillStyle='rgba(0,0,0,.4)';g.fillRect(0,0,w,3);g.fillRect(0,h/2,w,2);
-    for(const [a,b,dir] of [[0,uRide,1],[1-uRide,1,-1]]){g.fillStyle='#3a3742';g.fillRect(ux(a),0,ux(b)-ux(a),h);g.strokeStyle='rgba(255,255,255,.2)';g.lineWidth=5;
-      for(let x=ux(a)+26;x<ux(b)-20;x+=64){g.beginPath();g.moveTo(x-dir*14,h*.3);g.lineTo(x+dir*14,h*.5);g.lineTo(x-dir*14,h*.7);g.stroke();}}});
-  const glow=canvasTex(TW,TH,(g,w,h)=>{g.fillStyle='#000';g.fillRect(0,0,w,h);g.fillStyle='#6ff3ff';g.fillRect(ux(uRide)-2,0,4,h);g.fillStyle='#ff4fa3';g.fillRect(ux(1-uRide)-2,0,4,h);
-    g.fillStyle='#fff2d8';g.fillRect(ux(.5)-170,h-7,340,6);      /* one lamp strip along the crown of the roof, not a ring of light round the whole tube */g.fillStyle='rgba(255,255,255,.55)';for(const x of [ux(uRide*.5),ux(1-uRide*.5)])g.fillRect(x-2,h*.1,4,h*.25);});
-  for(const t of [map,glow]){t.wrapS=THREE.ClampToEdgeWrapping;t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;}
-  const liner=new THREE.MeshStandardMaterial({map,emissive:0xffffff,emissiveMap:glow,emissiveIntensity:1.1,roughness:.72,metalness:.25,envMapIntensity:.3,side:THREE.DoubleSide});
+  /* lining (2026-12-10, 05b-tunnelkit.js): cast concrete with a ring of white light every 14 m and lamps along the crown; the part a car can drive on is a
+     darker band that ends at a coloured line. It was dark panels with pale arrows, which the fog turned into two grey sheets. */
+  const liner=TUN.lining({ride:uRide,seg:24});
   const hull=new THREE.MeshStandardMaterial({color:0x17131f,roughness:.85,metalness:.2,envMapIntensity:.15,side:THREE.DoubleSide});
-  const linerOpen=liner.clone();linerOpen.emissiveIntensity=.8;const shell=new THREE.MeshStandardMaterial({color:0x8d9099,roughness:.6,metalness:.55,envMapIntensity:.5,side:THREE.DoubleSide});
+  const linerOpen=TUN.lining({ride:uRide,seg:24,rings:false,lamps:false,glow:.3,sun:0xb4b4b4,pale:1}),white=TUN.white();const shell=new THREE.MeshStandardMaterial({color:0x8d9099,roughness:.6,metalness:.55,envMapIntensity:.5,side:THREE.DoubleSide});
   const metal=new THREE.MeshStandardMaterial({color:0x4b4a55,roughness:.4,metalness:.8,envMapIntensity:.7});
   /* 2026-12-07, the player: "I like the turbines but they don't feel realistic enough". They were three flat grey slabs with glowing orange edges on a hub that
      floated in the air. Now each is built like a real machine: blades with the shape of a wind turbine's (an aerofoil section all the way out, round at the root,
@@ -3060,24 +3215,19 @@ const TURBF=[];
       for(const b of box)hp.push(x+rx*b[0],y+b[1],zz+rz*b[0]);
       if(k){const a=(k-1)*P,b=k*P;for(let q=0;q<P-1;q++){if(z.open&&q>=A&&q<P-1-A)continue;idx.push(a+q,b+q,a+q+1,a+q+1,b+q,b+q+1);}const c=(k-1)*4,d=k*4;for(let q=0;q<3;q++)hi.push(c+q,c+q+1,d+q,c+q+1,d+q+1,d+q);}}      /* an open run (above the cloud, 2026-12-09) keeps the two curved walls and has no roof */
     const mk=(p,u,ix,m)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));if(u)g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex(ix);g.computeVertexNormals();const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.name='turbine hall';world.add(o);return o;};
-    mk(pos,uv,idx,z.open?linerOpen:liner).receiveShadow=true;if(!z.open)mk(hp,null,hi,hull);
+    mk(pos,uv,idx,z.open?linerOpen:liner).receiveShadow=true;if(!z.open){      /* under a hill, with a concrete wall at each mouth; shafts of light and advertising banners between the windmills */
+      TUN.mound(z.i0,z.i1,{prof,EW:30,ET:30,B:40,Hm:46,cy:CY,collar:.95,rise:40});const bn=[12,n-12];for(const f of z.fans)bn.push(Math.round(f.s/DS)-z.i0+11);bn.sort((a,b)=>a-b);
+      TUN.fittings(z.i0,z.i1,{crown:TURB_RW+RY,r0:1.3,r1:5.5,banners:bn,bw:15,drop:1.3,ad0:zi*3});}
+    else{      /* a run in the sky: the white shell with organic openings arches over it, clear of the blades, springing from the top of the two curved walls */
+      const LP=[[TURB_X0+TURB_RW+.4,CY+.05]];for(let k=0;k<=48;k++){const a=Math.PI*k/48;LP.push([24.8*Math.cos(a),CY+.05+26.2*Math.sin(a)]);}LP.push([-(TURB_X0+TURB_RW+.4),CY+.05]);
+      TUN.lattice(LP,z.i0,z.i1,{y0:CY});for(const j of [z.i0,z.i1])TUN.hoop(LP,j,.8,white,0,'sky shell');}
     if(z.open){      /* the back of each curved wall: a steel shell a little outside it, closed along the top edge and down to the road's underside, so the wall is a solid thing and not a sheet */
       const sp=[],si=[],O=[];for(let q=0;q<=A;q++){const th=Math.PI/2*q/A;O.push([TURB_X0+(TURB_RW+1.1)*Math.sin(th),TURB_RW-(TURB_RW+1.1)*Math.cos(th)]);}
       const top=prof[A],sec=[[top[0],top[1]],...O.slice().reverse(),[TURB_X0-1,-1.6]],Q=sec.length;
       for(const sg of [1,-1]){const b0=sp.length/3;for(let k=0;k<=n;k++){const j=z.i0+k,x=T.px[j],y=T.py[j],zz=T.pz[j],rx=T.rx[j],rz=T.rz[j];for(const q of sec)sp.push(x+rx*q[0]*sg,y+q[1],zz+rz*q[0]*sg);
           if(k){const a=b0+(k-1)*Q,b=b0+k*Q;for(let q=0;q<Q-1;q++)si.push(a+q,b+q,a+q+1,a+q+1,b+q,b+q+1);}}}
       mk(sp,null,si,shell);}
-    /* outside: a line of light along each top edge and round the hall's waist, so that from the air it reads as a building and not a dark slab */
-    if(!z.open)for(const [bx,by,col] of [[OX+.2,OT+.2,NEON[0]],[-OX-.2,OT+.2,NEON[1]],[OX+.25,CY+2,NEON[2]],[-OX-.25,CY+2,NEON[2]]]){const rp=[],ri=[];
-      for(let k=0;k<=n;k++){const j=z.i0+k,x=T.px[j],y=T.py[j],zz=T.pz[j],rx=T.rx[j],rz=T.rz[j];rp.push(x+rx*bx,y+by-.45,zz+rz*bx,x+rx*bx,y+by+.45,zz+rz*bx);if(k){const a=(k-1)*2;ri.push(a,a+1,a+2,a+1,a+3,a+2);}}
-      mk(rp,null,ri,new THREE.MeshBasicMaterial({color:col,side:THREE.DoubleSide}));}
-    /* the two end walls: from the tube's outline out to the box round it, and a strip under the road */
     if(z.open)[z.i0,z.i1].forEach((j,e)=>{outline(basis(j,new THREE.Matrix4()),.9,steel,0);});      /* a steel arch at each end of an open run */
-    else [z.i0,z.i1].forEach((j,e)=>{const M=basis(j,new THREE.Matrix4()),cp=[],ci=[];
-      prof.forEach((q,k)=>{const dx=q[0],dy=q[1]-CY,t=Math.min(OX/Math.max(1e-3,Math.abs(dx)),dy>0?(OT-CY)/dy:(CY-OB)/Math.max(1e-3,-dy));cp.push(q[0],q[1],0,dx*t,CY+dy*t,0);if(k){const a=(k-1)*2;ci.push(a,a+1,a+2,a+1,a+3,a+2);}});
-      const b0=cp.length/3;cp.push(-OX,OB,0,OX,OB,0,OX,-.4,0,-OX,-.4,0);ci.push(b0,b0+1,b0+2,b0,b0+2,b0+3);
-      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(cp,3));g.setIndex(ci);g.computeVertexNormals();const o=new THREE.Mesh(g,hull);o.matrixAutoUpdate=false;o.matrix.copy(M);world.add(o);
-      outline(M,.26,new THREE.MeshBasicMaterial({color:NEON[e?0:1]}),e?-.3:.3);});
     /* the three turbines */
     z.fans.forEach((f,k)=>{const j=Math.round(f.s/DS),M=basis(j,new THREE.Matrix4()),g=new THREE.Group();g.matrixAutoUpdate=false;g.matrix.copy(M);g.name='turbine';world.add(g);
       const rotor=new THREE.Group();rotor.position.set(0,TURB_HUB,0);g.add(rotor);
@@ -3165,7 +3315,7 @@ const SEA=(function(){const cfg=MAP.sea;if(!cfg)return null;
     const g=(p.skyC[0]+p.skyC[1]+p.skyC[2])/3,k=p.hemiI*.6+.06*Math.min(1,p.sunI);shared.under.value.set(lerp(p.skyC[0],g,.6)*k,lerp(p.skyC[1],g,.6)*k,lerp(p.skyC[2],g,.55)*k);
     uC.setRGB(shared.under.value.x*.8,shared.under.value.y*.8,shared.under.value.z*.8);aC.fromArray(p.fogC);cC.setRGB((p.cb1[0]+p.cl0[0])*.5,(p.cb1[1]+p.cl0[1])*.5,(p.cb1[2]+p.cl0[2])*.5);
     scene.fog.color.copy(aC).lerp(uC,u).lerp(cC,thick);
-    const clear=lerp(p.fogD,Math.max(p.fogD*1.5,.0004),u),dens=lerp(clear,IN_D,thick*thick);scene.fog.density=dens;shared.seaFog.value=lerp(IN_D*thick*thick,dens,u);
+    const clear=lerp(p.fogD,Math.max(p.fogD*1.5,.0004),u),dens=lerp(clear,IN_D,thick*thick)*(1-.9*INDOOR);scene.fog.density=dens;shared.seaFog.value=lerp(IN_D*thick*thick,dens,u);
     sunLight.intensity=p.sunI*(1-.9*u);shadowLight.intensity=p.shI*(1-.45*u);hemiLight.intensity*=1-.28*u;
     for(const m of shells)m.visible=cy>Y-2;
     ball.visible=thick>.01;if(ball.visible){ball.position.copy(camera.position);ball.material.opacity=thick*thick;ball.material.color.copy(scene.fog.color);}
@@ -7570,7 +7720,7 @@ function engUpdate(t,dt,I){const G=eng,P=E.prof,K=E.kit;if(!G||!P)return;const o
   if(on&&I.bst&&!E.wasBst){sndNoise(t,.55,'bandpass',260,2600,.7,.16,SND.bus,.12);sndTone(t,90,240,.4,'sawtooth',.05,SND.bus,.1);}E.wasBst=!!(on&&I.bst);}
 function engineSound(v,a,on){if(!eng)return;const t=ac.currentTime,p=player,sp=p.spec;SND.master.gain.setTargetAtTime(muted?0:RACE_LVL*sfxK(),t,.03);if(E.car!==sp.id||(on&&E.tier!==intakeTier(sp)))setEngine(sp);
   /* inside a megastructure (road tunnel, tower base, arcology) the sound comes back off the walls; the replay's slow motion closes the top of the whole mix */
-  {const inT=on&&megas.some(m=>(m.kind==='tunnel'||m.kind==='tower'||m.kind==='arcology'||(m.kind==='turbine'&&!m.open))&&Math.abs(wdiff(p.s,m.s))<m.len/2+6);SND.inT=inT;SND.gTun.gain.setTargetAtTime(inT?.6:.03,t,inT?.12:.35);SND.slowLP.frequency.setTargetAtTime(TS<.9?1700:20000,t,TS<.9?.05:.12);
+  {const inT=on&&megas.some(m=>(m.kind==='tunnel'||m.kind==='arcology'||(m.kind==='turbine'&&!m.open))&&Math.abs(wdiff(p.s,m.s))<m.len/2+6);SND.inT=inT;SND.gTun.gain.setTargetAtTime(inT?.6:.03,t,inT?.12:.35);SND.slowLP.frequency.setTargetAtTime(TS<.9?1700:20000,t,TS<.9?.05:.12);
     /* 2026-12-06, the player: "when the slow mo happens the audio also slows ... for the near miss". The whole sound drops in pitch with the picture, like a tape
        slowed down: every running oscillator and noise loop is detuned by the same amount, following the replay's own time scale (TS, 1 down to .2) as it eases in
        and out. Not the full five times (that is under hearing): rate = TS to the power .6, so the slowest point is about an octave and a third down. */
@@ -7962,8 +8112,9 @@ const WX=(function(){
     tick(dt){time+=dt;const p=cur,driving=state==='race'||state==='count'||state==='pause'||state==='results';skyDome.material.uniforms.time.value=time;
       /* how fast the camera is moving (a cut to another camera is not movement) */
       if(dt>0){tmp.copy(camera.position).sub(camWas);const sp=tmp.length()/dt;if(camOK&&sp<700)camVel.lerp(tmp.multiplyScalar(1/dt),.35);else camVel.set(0,0,0);camWas.copy(camera.position);camOK=true;}
-      const inT=driving&&megas.some(m=>(m.kind==='tunnel'||m.kind==='tower'||m.kind==='arcology'||(m.kind==='turbine'&&!m.open))&&Math.abs(wdiff(player.s,m.s))<m.len/2+4);
+      const inT=driving&&megas.some(m=>(m.kind==='tunnel'||m.kind==='arcology'||(m.kind==='turbine'&&!m.open))&&Math.abs(wdiff(player.s,m.s))<m.len/2+4);
       rainK+=((p.rain>0&&driving&&!inT?1:0)-rainK)*Math.min(1,dt*4+(dt?0:1));
+      INDOOR+=((inT?1:0)-INDOOR)*Math.min(1,dt*3+(dt?0:1));      /* 2026-12-10: inside a tunnel the weather's haze stays outside (the fog used to fill a turbine hall and wash its walls out) */
       if(rainMesh){const on=p.rain>0&&driving&&rainK>.01;rainMesh.visible=on;if(on){const u=rainMesh.material.uniforms,fall=24+6*p.rain;u.time.value=time;u.cam.value.copy(camera.position);u.vel.value.set(p.wind[0],-fall,p.wind[1]);
           /* the car's own speed is only let in by half and the line is kept short: at full strength every drop became a long ray out of the middle of the screen, more hyperspace than rain */
           tmp.set(p.wind[0],-fall,p.wind[1]).addScaledVector(camVel,-.5).multiplyScalar(.022);const len=tmp.length();if(len>2.6)tmp.multiplyScalar(2.6/len);u.streak.value.copy(tmp);u.col.value.w=p.rainA*rainK*Math.min(1.25,.75+.35*p.rain);}}
@@ -7973,7 +8124,7 @@ const WX=(function(){
           for(let i=L.boom.length-1;i>=0;i--){L.boom[i]-=dt;if(L.boom[i]<=0){L.boom.splice(i,1);thunder(L.far);}}}
         const t=L.t;f=Math.max(Math.exp(-t*16),t>.13?.65*Math.exp(-(t-.13)*20):0,t>.3?.95*Math.exp(-(t-.3)*8):0);if(f<.01)f=0;}
       const u=skyDome.material.uniforms;u.fx.value.w=f*1.4;u.flashDir.value.copy(flashDir);
-      hemiLight.intensity=p.hemiI+f*2.4;scene.fog.color.setRGB(p.fogC[0]+f*.3,p.fogC[1]+f*.33,p.fogC[2]+f*.42);
+      hemiLight.intensity=p.hemiI+f*2.4;scene.fog.color.setRGB(p.fogC[0]+f*.3,p.fogC[1]+f*.33,p.fogC[2]+f*.42);if(!MAP.sea)scene.fog.density=p.fogD*(1-.9*INDOOR);
       /* where the sun is on the screen, for the shafts of light (Post) */
       /* and for the sun glare: only while the sun is ahead of the camera and on, or just off, the screen (how much of it shows is measured in Post) */
       if(p.shafts>0||p.flare>0){camera.getWorldDirection(fwd);tmp.copy(SUN).multiplyScalar(15000).add(skyDome.position);const d=fwd.dot(tmp2.copy(tmp).sub(camera.position).normalize());tmp.project(camera);      /* the sun's disc is a place on the sky dome (radius 15 km about the middle of the map), not a direction from the camera: two kilometres out from the middle it sits several degrees from where the bare direction points */
@@ -9570,6 +9721,7 @@ get DMG(){return DMG;},
     climb(round,t,place){if(round===undefined){climbEnd();return false;}climbShow(round,t,null,place);return {on:CLIMB.on,end:CLIMB.end,cut:CLIMB.cut};},tourMaps(){return tourMaps();},
     /** the weather: wx() = which is on and the list; wx(id) puts one on now; wx(id,{flash:1}) also fires a lightning strike */
     glare(th){if(th!==undefined)Post.dbgTh=th;return Post.glare();},      /* sun glare: {seen 0..1 = share of the sun's disc in view, on = the weather's strength (0 = off), x,y = where the sun is on the screen}; glare(1e9) switches the glare off for a comparison, glare(0) back on */
+megas(){return megas.map(m=>({kind:m.kind,s:Math.round(m.s),len:m.len,open:!!m.open,y:Math.round(T.py[((Math.round(m.s/DS)%N)+N)%N])}));},
 wx(id,o){if(id)WX.set(id);return {id:WX.id,name:WX.name,choice:WX.choice(),ids:WX.IDS};},
     /** turbine halls: turb() = the halls (start, fans), the clock, and how many fans the player has been through / hit and rivals have hit; turb(x) also gives the margin at x for each fan now */
     turbAt(t){turbT=t;turbTick(0);return turbT;},
