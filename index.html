@@ -1057,7 +1057,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 10, 2026, 1:30 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 10, 2026, 2:37 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -1231,7 +1231,7 @@ const redeem=async code=>{try{const buf=await crypto.subtle.digest('SHA-256',new
    Which copy wins when the two differ: settle() below. Taking the account's copy writes it to this browser and reloads the page,
    so every part of the game starts from it the ordinary way. */
 var CLOUD=null;   // var on purpose: store() in 01-save.js can run before this file does
-const CLOUD_CFG={apiKey:'',projectId:''};   // the Firebase web app's public settings; empty = no accounts
+const CLOUD_CFG={"apiKey":"AIzaSyD0J_EIsK3BtH1Gj79o6kw5s9oRX_UEymM","projectId":"altitude-drive-63648"};   // the Firebase web app's public settings; empty = no accounts
 {const m=/[#&]cloud=([^&]+)/.exec(location.hash);      // tests only: #cloud=<address of a stand-in server on this machine>
   if(m&&/^(127\.0\.0\.1|localhost)$/.test(location.hostname)){CLOUD_CFG.apiKey='test';CLOUD_CFG.projectId='test';CLOUD_CFG.base=decodeURIComponent(m[1]);}}
 CLOUD=(function(){
