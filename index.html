@@ -1128,7 +1128,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 11, 2026, 7:19 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 11, 2026, 7:39 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -4802,7 +4802,19 @@ if(SHOW_CI>=0)[['TUXEDO',0x0e0e11,0xe8e6de],['ERMINE',0xe6e3da,0x15171c],['NANTU
   ['BUTTERNUT',0xdcb233,0x15171c],['HUGGER',0xe2540f,0xe8e6de],['DAYTONA',0xf0c51a,0x15171c],['RALLYE',0x2b7426,0xe8e6de],['CORTEZ',0xb0b4ba,0x15171c]].forEach((d,k,all)=>{
     SHOW_IDS.push(RIVAL_POOL.length);RIVAL_POOL.push({g:null,ci:SHOW_CI,def:[d[1],d[2],CARS[SHOW_CI].id,+(1.004+.09*((k*7)%all.length)/(all.length-1)).toFixed(3)],dot:'#'+new THREE.Color(d[1]).lerp(new THREE.Color(0xffffff),.12).getHexString(),s:0,x:0,y:0,v:0,lap:0,skill:0,
       lane:LANES[k%5],phase:k*2.1+50,name:d[0],car:CARS[SHOW_CI].name,spec:{top:1,acc:1,hand:1,nitro:1,grip:1,mag:1},parts:{},boost:.3,boosting:false,useAt:.6,sp:0,bumpT:0,shove:0});});
+/* 2026-12-11, the player: "the first race, not all apex, but increasingly until the last race, one car that is all apex". The Apex upgrades (14-state.js,
+   showStat) are dealt by round: a few slots a car in the round of 20, more in the semi-final, most in the final, and there one car, the boss, has all twelve.
+   The boss is ERMINE, the white one (white is the Apex colour): it is given the best driver of the nineteen and it is always in the next round's field
+   (showField), whatever it finished. showApexN(r, round) = how many slots of car r are Apex in that round: the better the driver, the more.
+   apexOrder(r) = the order its slots turn Apex in, the same every race, so a car keeps what it had the round before and adds to it. */
+let SHOW_BOSS=-1;
+if(SHOW_IDS.length){SHOW_BOSS=SHOW_IDS.find(i=>RIVAL_POOL[i].name==='ERMINE');const best=SHOW_IDS.reduce((a,i)=>RIVAL_POOL[i].def[3]>RIVAL_POOL[a].def[3]?i:a,SHOW_IDS[0]),t=RIVAL_POOL[best].def[3];RIVAL_POOL[best].def[3]=RIVAL_POOL[SHOW_BOSS].def[3];RIVAL_POOL[SHOW_BOSS].def[3]=t;}
 for(const i of SHOW_IDS)RIVAL_POOL[i].skill=RIVAL_POOL[i].def[3];
+const SHOW_APEX=[[2,5],[5,9],[8,11]],APEX_SLOTS=12;
+function showApexN(r,round){if(RIVAL_POOL.indexOf(r)===SHOW_BOSS&&round>=SHOW_ROUNDS.length-1)return APEX_SLOTS;const A=SHOW_APEX[Math.min(round,SHOW_APEX.length-1)],f=clamp((r.skill-1.004)/.09,0,1);return Math.round(A[0]+(A[1]-A[0])*f);}
+function apexOrder(r,keys){if(r.apexOrd)return r.apexOrd;const rg=Core.rng('apex-'+r.name),a=keys.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rg()*(i+1)),t=a[i];a[i]=a[j];a[j]=t;}return r.apexOrd=a;}
+/* a round's field always has the boss in it: if it did not finish high enough it takes the last place that goes through */
+function showField(ids){if(SHOW_BOSS>=0&&ids.length&&!ids.includes(SHOW_BOSS))ids[ids.length-1]=SHOW_BOSS;return ids;}
 const rivals=RIVAL_POOL.slice(0,9);rivals.forEach(r=>{rivalBuild(r).visible=true;});
 /* put these members of the pool on the grid (their places in RIVAL_POOL) and take everyone else off the road */
 function setField(ids){for(const r of RIVAL_POOL)if(r.g)r.g.visible=false;rivals.length=0;for(const i of ids){const r=RIVAL_POOL[i];if(!r)continue;rivalBuild(r).visible=true;rivals.push(r);}}
@@ -8727,7 +8739,7 @@ function toast(big,small,t,where){if(where!=='mid'){const e=$('fxToast');if(e){c
 
 function refreshGarage(){const c=CARS[sel],own=save.owned.includes(c.id);setHiCar(sel);
   const meet=!own&&!!c.win;      /* 2026-12-11: a car that has to be won is shown as it will be met in its Showdown, Apex upgrades and all, until it is won */
-  $('carName').textContent=c.name;{const T=c.tier&&CAR_TIER[c.tier],e=$('carTier');$('card').classList.toggle('apex',!!T);$('card').classList.toggle('meet',meet);if(e){e.hidden=!T;e.innerHTML=T?'<b>'+T.name+'</b><span>'+(meet?'As raced · Apex upgrades':T.line)+'</span>':'';}}if($('carIdx'))$('carIdx').textContent=(sel+1)+' / '+CARS.length;
+  $('carName').textContent=c.name;{const T=c.tier&&CAR_TIER[c.tier],e=$('carTier');$('card').classList.toggle('apex',!!T);$('card').classList.toggle('meet',meet);if(e){e.hidden=!T;e.innerHTML=T?'<b>'+T.name+'</b><span>'+(meet?'The final car · all Apex':T.line)+'</span>':'';}}if($('carIdx'))$('carIdx').textContent=(sel+1)+' / '+CARS.length;
   /* 2026-12-06, the player: "simplify, also include the bars for the other metrics, and the number +x in upgrades": one bar for every stat (pink = the car, aqua = what its parts add)
      with the gain as a number beside it; the Japanese name, the blurb and the "parts fitted" sentence are gone. */
   if(meet)$('carStats').innerHTML=Object.keys(PSTAT).map(st=>{const v=showStat(st),g=Math.round((v/baseStat(c,st)-1)*100),over=v>statMax(st)+1e-6;
@@ -8820,7 +8832,7 @@ function pick(d){carArm=null;sel=(sel+d+CARS.length)%CARS.length;blip(440,.06,'s
 
 function startRace(){
   const ci=CARS.findIndex(c=>c.id===save.car);setHiCar(ci);player.spec=tuned(CARS[ci]);playerCars.forEach((g,i)=>g.visible=i===ci);player.g=playerCars[ci];
-  RACE_PAY=carPay(CARS[ci]);RACE_HARD=SHOW.on?SHOW_TUNE.hard:carHard(CARS[ci]);      /* the Showdown's field is the Camaro as it is, whatever car is brought */
+  RACE_PAY=carPay(CARS[ci]);RACE_HARD=SHOW.on?SHOW_TUNE.hard[Math.min(SHOW.round,SHOW_TUNE.hard.length-1)]:carHard(CARS[ci]);      /* the Showdown's field is the Camaro as it is, whatever car is brought */
   {const T=tourLive();tourRace=null;if(T&&T.car===CARS[ci].id&&MAP_ID===T.maps[T.round]){tourRace=T;T.racing=true;if(!Array.isArray(T.field)||T.field.length!==TOUR[T.round].left-1)T.field=RIVAL_POOL.slice(0,CUP_N).map((r,k)=>k).sort((a,b)=>RIVAL_POOL[b].skill-RIVAL_POOL[a].skill).slice(0,TOUR[T.round].left-1);store();RACE_HARD+=TOUR_HARD[T.round];}
     const ch=$('tourChip');if(ch){ch.hidden=!tourRace;if(tourRace){const R=TOUR[T.round];ch.textContent='Cup\u2002'+R.name+'\u2002'+(T.round<3?'top '+R.need+' of '+R.left+' go through':'win it');}}}
   Object.assign(player,{s:8,x:-5.2,y:0,v:0,psi:0,th:0,lap:0,boost:.3,rings:0,hitT:0,done:false,yaw:0,beta:0,drift:0,driftT:0,chain:0,hold:0,sPrev:false,draft:0,towT:0,near:0,bumps:0,kick:0,slide:0,stv:0,hitW:0,pads:0,crash:0,regenAcc:0,dzCr:0,fansOk:0,fanHit:0,onWall:false});ghostBuild(player.g);ghRec=[];ghNext=0;ghrRec=[];ghrNext=0;ghI=0;dmgReset();player.padT=null;player.padHits=0;player.oPrev=false;player.padTap=false;{const sk=lookOf(CARS[ci].id).k.smoke;player.smokeK=sk?sk.kit:null;}      /* the tyre smoke this car wears */
@@ -8853,11 +8865,17 @@ function startRace(){
    the Taurus with Mythic parts wins two rounds and loses the final by 4 m; with Prototype parts it goes out in the semi-final; the starter car with every
    Altitude part goes out in the semi-final by 24 m; a stock Hornet is last by a third of a lap. At -10 on Touge, CARLA and the Speedway the Altitude Taurus
    won every round and the Mythic one was in and out, so the tracks agree. So: the parts decide it, and it takes Mythic or Altitude ones in every slot.
-   __sora.showTune({up,hard}) tries other settings. */
-const SHOW_TUNE={up:.3,hard:-10.5},showStat=st=>baseStat(CARS[SHOW_CI],st)*(1+SHOW_TUNE.up*(PSTAT[st].k||1)),
+   __sora.showTune({up,hard}) tries other settings.
+   2026-12-11, later, the player: "the first race, not all apex, but increasingly until the last race, one car that is all apex". The upgrades are now dealt by
+   round (11-raceobjects.js: showApexN, 2 to 5 slots a car, then 5 to 9, then 8 to 11, and the boss with all twelve in the final), and hard is one figure a
+   round: with fewer Apex parts the early rounds were a walk at -10.5 (a stock Taurus won the round of 20), so the drivers are let go more there.
+   Autopilot, Tokyo, Taurus, at [-6, -8.5, -10]: stock is 7th of 20, then out in the semi-final (10th); with Sport or Race parts it wins round one, is 4th
+   in the semi-final and loses the final by 400 m or more; with Prototype parts it loses the final by 150 to 300 m; with Mythic parts it wins it by 128 m. */
+const SHOW_TUNE={up:.3,hard:[-6,-8.5,-10]},showStat=st=>baseStat(CARS[SHOW_CI],st)*(1+SHOW_TUNE.up*(PSTAT[st].k||1)),
   apexPart=st=>({rar:5,apex:1,stat:st,name:'Apex '+(PSTAT[st].names?PSTAT[st].names[5]:PSTAT[st].part)});
 function tuneRivals(){save.races=(save.races|0)+1;const rng=Core.rng('rivals-'+MAP_ID+'-'+save.races);
-  if(SHOW.on&&SHOW_CI>=0){rivals.forEach(r=>{const sp={},parts={};for(const st in PSTAT){sp[st]=showStat(st);parts[st]=apexPart(st);}
+  if(SHOW.on&&SHOW_CI>=0){const c=CARS[SHOW_CI],keys=Object.keys(PSTAT);rivals.forEach(r=>{const sp={},parts={},n=showApexN(r,SHOW.round),ord=apexOrder(r,keys);      /* a slot without an Apex upgrade is empty: the car's own figure */
+      for(const st of keys){const ap=ord.indexOf(st)<n;sp[st]=ap?showStat(st):baseStat(c,st);if(ap)parts[st]=apexPart(st);}
       Object.assign(r,{spec:sp,parts,boost:.3,boosting:false,useAt:.45+rng()*.45,sp:0,bumpT:0,shove:0});});dressRivals(rng);return;}
   /* on a premium map the draw is shifted up by .11 a step: fewer empty slots, more Race and Prototype parts, and on the hardest maps a few Mythic and Altitude ones */
   /* 2026-12-08, the player: "other cars dont have access to these upgrades ... like rivals, they are missing some parts". The three newest kinds (Differential,
@@ -8879,7 +8897,7 @@ function finish(){player.done=true;const place=1+rivals.filter(r=>r.lap*L+r.s>pl
   const RING_PAY=ringPay(),NEAR_PAY=nearPayOf(),CLEAN_PAY=cleanPayOf(),TR=tourRace?tourResult(place):null;
   const SR=SHOW_ROUNDS[SHOW.round]||SHOW_ROUNDS[0],SW=SHOW.on&&SHOW_CI>=0?{car:CARS[SHOW_CI],R:SR,i:SHOW.round,last:SHOW.round>=SHOW_ROUNDS.length-1,through:place<=SR.need}:null;      /* the Showdown: a knockout; winning the final takes the car */
   if(SW){SW.won=SW.last&&SW.through&&!save.owned.includes(SW.car.id);SHOW.next=null;if(SW.won){save.owned.push(SW.car.id);(save.won&&typeof save.won==='object'?save.won:(save.won={}))[SW.car.id]=SHOW_VER;if(save.relock)delete save.relock[SW.car.id];SHOW.won=true;}      /* save.won: which Showdown it was won in (01-save.js, SHOW_VER) */
-    else if(SW.through&&!SW.last)SHOW.next=rivals.slice().sort((a,b)=>(b.lap*L+b.s)-(a.lap*L+a.s)).slice(0,SHOW_ROUNDS[SW.i+1].left-1).map(r=>RIVAL_POOL.indexOf(r));}      /* the Camaros that finished highest go on with the player */
+    else if(SW.through&&!SW.last)SHOW.next=showField(rivals.slice().sort((a,b)=>(b.lap*L+b.s)-(a.lap*L+a.s)).slice(0,SHOW_ROUNDS[SW.i+1].left-1).map(r=>RIVAL_POOL.indexOf(r)));}      /* the Camaros that finished highest go on with the player */
   const prize=TR?0:Math.round((PRIZES[place-1]||100)*RACE_PAY*MAP_LEN/10)*10,bonus=player.rings*RING_PAY,newBest=lapBest&&(!save[BEST_KEY]||lapBest<save[BEST_KEY]);
   const nears=player.near|0,nearPay=nears*NEAR_PAY,crashes=(player.crash|0)+(player.hitW|0),cleanPay=crashes===0?CLEAN_PAY:crashes<=2?CLEAN_PAY/2:0;
   const venue=Math.round((prize+bonus+nearPay+cleanPay)*(venueK()-1));
@@ -8956,7 +8974,7 @@ function showPaint(msg){const c=CARS[SHOW_CI],B=$('tourBody'),go=$('tourGo'),alt
   /* 2026-12-11: the sheet says what is new about it: the nineteen are the Apex car with Apex upgrades, their figures stand beside those of the car brought
      (the five that decide a race), and the field no longer follows the car you bring. A save that had the car taken back is told so first. */
   const again=(save.relock||{})[c.id]===SHOW_VER,tm=tuned(mine),X=v=>'×'+v.toFixed(2);
-  B.innerHTML=`${again?`<p><b>The Showdown has been rebuilt, and every ${c.name} went back under lock.</b> Win this one and yours comes back with the colour, decal and parts you left on it.</p>`:''}<p>${again?'':`<b>Nobody sells the ${c.name}.</b> `}${n===19?'Nineteen':n} of them line up on ${MAP.name}, and you start behind every one. It is a knockout in three rounds: finish in the top ten of twenty, then the top five of ten, then win the final of five, and the car is yours.</p>${c.tier&&CAR_TIER[c.tier]?`<p>It is the one <span class="apexTag">${CAR_TIER[c.tier].name}</span> car, the tier above Altitude, and every one you race has an Apex upgrade in every slot: parts a step above Altitude that only these cars carry.</p>`:''}<div class="vs"><span class="h">You bring: ${mine.name}</span><b class="h">Theirs</b><i class="h">Yours</i>${['top','acc','hand','grip','road'].map(st=>`<span>${PSTAT[st].name}</span><b>${X(showStat(st))}</b><i${tm[st]>=showStat(st)?' class="ok"':''}>${X(tm[st])}</i>`).join('')}</div><p class="fine">This field does not get easier for a slower car. Bring one of the fastest cars you own, with the best parts you have in every slot. It costs nothing to enter, every round pays what a race pays, and you can try as often as you like. Go out, or leave before the final, and it starts again from the first round.</p>`;
+  B.innerHTML=`${again?`<p><b>The Showdown has been rebuilt, and every ${c.name} went back under lock.</b> Win this one and yours comes back with the colour, decal and parts you left on it.</p>`:''}<p>${again?'':`<b>Nobody sells the ${c.name}.</b> `}${n===19?'Nineteen':n} of them line up on ${MAP.name}, and you start behind every one. It is a knockout in three rounds: finish in the top ten of twenty, then the top five of ten, then win the final of five, and the car is yours.</p>${c.tier&&CAR_TIER[c.tier]?`<p>It is the one <span class="apexTag">${CAR_TIER[c.tier].name}</span> car, the tier above Altitude, and the ones you race carry Apex upgrades: parts a step above Altitude that only these cars have. A few each in the first round, more in the semi-final, and in the final one car, ${SHOW_BOSS>=0?RIVAL_POOL[SHOW_BOSS].name:'the last'}, the white one, has one in every slot.</p>`:''}<div class="vs"><span class="h">You bring: ${mine.name}</span><b class="h">${SHOW_BOSS>=0?RIVAL_POOL[SHOW_BOSS].name:'Theirs'}</b><i class="h">Yours</i>${['top','acc','hand','grip','road'].map(st=>`<span>${PSTAT[st].name}</span><b>${X(showStat(st))}</b><i${tm[st]>=showStat(st)?' class="ok"':''}>${X(tm[st])}</i>`).join('')}</div><p class="fine">Each round is harder than the one before, and none gets easier for a slower car. Bring one of the fastest cars you own, with the best parts you have in every slot. It costs nothing to enter, every round pays what a race pays, and you can try as often as you like. Go out, or leave before the final, and it starts again from the first round.</p>`;
   go.hidden=false;go.disabled=false;go.textContent='Race ▸';alt.hidden=save.owned.length<2;alt.textContent='Change car';}
 function showWarm(k){k=k||0;if(k>=SHOW_IDS.length||!SHOW.sheet)return;rivalBuild(RIVAL_POOL[SHOW_IDS[k]]);setTimeout(()=>showWarm(k+1),50);}      /* the nineteen are built one at a time while the sheet is read */
 function showOpen(){if(state!=='garage'||SHOW_CI<0||tourLive()||save.owned.includes(CARS[SHOW_CI].id))return;SHOW.car=save.owned.includes(save.car)?save.car:save.owned[0];SHOW.sheet=true;showPaint();$('tourSheet').hidden=false;blip(520,.08,'square',.06);showWarm();}
@@ -10142,7 +10160,7 @@ const DBG=(function(){
       const sm=new Image();sm.src=decalThumb(id,128);sm.style.cssText='width:128px;background:#141019';col.appendChild(sm);e.appendChild(col);document.body.appendChild(e);return true;},
     /** start a race right now (no countdown). {s,x,y,v,auto,car,topdown}; auto (autopilot) defaults to true */
     race(o){o=o||{};if(o.car)save.car=o.car;WX.next=o.wx||'dusk';      /* test races are at the sunset unless a weather is asked for (wx:'rain', wx:'random') */
-      toGarage();if(o.show){SHOW.on=true;SHOW.car=save.car;SHOW.round=o.round|0;SHOW.next=null;SHOW.field=o.round?SHOW_IDS.slice(-(SHOW_ROUNDS[o.round|0].left-1)):null;}      /* show:1 = the Camaro Showdown's field; round:1 or 2 = a later round with the quickest Camaros */
+      toGarage();if(o.show){SHOW.on=true;SHOW.car=save.car;SHOW.round=o.round|0;SHOW.next=null;SHOW.field=o.round?showField(SHOW_IDS.slice().sort((a,b)=>RIVAL_POOL[b].skill-RIVAL_POOL[a].skill).slice(0,SHOW_ROUNDS[o.round|0].left-1)):null;}      /* show:1 = the Camaro Showdown's field; round:1 or 2 = a later round with the quickest Camaros */
       startRace();countT=0;state='race';auto=o.auto===undefined?true:!!o.auto;roadCam2D=!!o.topdown;
       Object.assign(player,{s:o.s===undefined?8:wrap(o.s),x:o.x===undefined?-5.2:o.x,y:o.y||0,v:o.v||0});
       rivals.forEach((r,i)=>{r.s=wrap(player.s+30+i*35);r.v=player.v;});return true;},
@@ -10311,7 +10329,7 @@ wx(id,o){if(id)WX.set(id);return {id:WX.id,name:WX.name,choice:WX.choice(),ids:W
         showGo() starts the race; tourForce(place) ends it in that place; showLose() takes the Camaro away again (for testing) */
     /** the leaderboard (14d-board.js), for the live tests */
     board:{sync:(m,k)=>boardSync(m||MAP_ID,k),open:(m,k)=>boardOpen(m||MAP_ID,k),tab:k=>boardTab(k),race:()=>boardRace(),close:()=>boardClose(),check:(G,m,laps)=>ghostCheck(G,boardLen(m||MAP_ID),laps|0),laps:()=>Object.fromEntries(MAP_IDS.map(id=>[id,MAPS[id].laps])),local:(m,k)=>{const G=boardLocal(m||MAP_ID,k);return G?{t:G.t,n:G.d.length/4,laps:G.laps,c:G.c}:null;},setRace(G){GHR=G;try{localStorage.setItem(GHR_KEY,JSON.stringify(G));}catch(e){}},card:()=>JSON.parse(JSON.stringify(BCARD.cache)),cardText:()=>{const b=$('mapCards').children[mapSel],e=b&&b.querySelector('.rec');return e&&!e.hidden?e.innerText:null;},fake(on,cache){BOARD.on=!!on;if(cache){Object.assign(BCARD.cache,cache);}refreshMaps();},get state(){return {on:BOARD.on,kind:BOARD.kind,label:$('boardLabel').textContent,map:BOARD.map,rows:BOARD.rows,pick:BOARD.pick,busy:BOARD.busy,mine:$('boardMine').textContent,msg:$('boardMsg').textContent,ghost:ghostMode(),rival:GHV?{t:GHV.t,name:GHV.name,n:GHV.d.length/4,race:!!GHV.race}:null,len:L,map0:MAP_ID};},pick(uid){BOARD.pick=uid;boardPaint('');}},
-    showdown(){return {round:SHOW.round,next:SHOW.next,res:$('resRows')?$('resRows').textContent.slice(0,90):'',again:$('btnAgain')?$('btnAgain').textContent:'',on:SHOW.on,sheet:SHOW.sheet,wait:SHOW.wait,car:SHOW.car,ci:SHOW_CI,owned:SHOW_CI>=0&&save.owned.includes(CARS[SHOW_CI].id),state,sel,field:rivals.map(r=>r.name+' '+r.skill),title:$('tourTitle').textContent,body:$('tourBody').textContent,go:$('tourGo').textContent,alt:$('tourAlt').hidden?null:$('tourAlt').textContent,main:$('btnMain').textContent,carState:$('carState').textContent,chip:$('tourChip').hidden?null:$('tourChip').textContent,
+    showdown(){return {round:SHOW.round,next:SHOW.next,res:$('resRows')?$('resRows').textContent.slice(0,90):'',again:$('btnAgain')?$('btnAgain').textContent:'',on:SHOW.on,sheet:SHOW.sheet,wait:SHOW.wait,car:SHOW.car,ci:SHOW_CI,owned:SHOW_CI>=0&&save.owned.includes(CARS[SHOW_CI].id),state,sel,field:rivals.map(r=>r.name+' '+r.skill),apex:rivals.map(r=>r.name+':'+Object.keys(r.parts||{}).filter(k=>r.parts[k]&&r.parts[k].apex).length),title:$('tourTitle').textContent,body:$('tourBody').textContent,go:$('tourGo').textContent,alt:$('tourAlt').hidden?null:$('tourAlt').textContent,main:$('btnMain').textContent,carState:$('carState').textContent,chip:$('tourChip').hidden?null:$('tourChip').textContent,
       res:state==='results'?{head:$('resHead').textContent,map:$('resMap').textContent,rows:$('resRows').textContent.slice(0,160),again:$('btnAgain').hidden?null:$('btnAgain').textContent,tracks:!$('btnTracks').hidden,back:$('btnBack').textContent}:null};},
     showOpen(){toGarage();sel=SHOW_CI;gx=BAY[sel];refreshGarage();garageMain();return api.showdown();},showCar(d){showCar(d||1);return SHOW.car;},showGo(){showGo();return state;},again(){againMain();return state;},back(){toGarage();return {state,sel,name:CARS[sel].name,main:$('btnMain').textContent,carState:$('carState').textContent};},showLose(){save.owned=save.owned.filter(id=>id!==CARS[SHOW_CI].id);store();return save.owned;},
     tourForce(place){rivals.forEach((r,i)=>{r.lap=i<place-1?LAPS+1:0;r.s=10;});player.lap=LAPS;player.s=20;finish();return {info:finishInfo,tour:save.tour&&JSON.parse(JSON.stringify(save.tour)),credits:save.credits};},
@@ -10380,7 +10398,7 @@ wx(id,o){if(id)WX.set(id);return {id:WX.id,name:WX.name,choice:WX.choice(),ids:W
         60 fps needs msPerFrame <= 16.7; keep real headroom (this is a fanless laptop). */
     perf(ms){return tqPerf(ms,()=>api.info());},
     /** run a whole race with the autopilot, synchronously, and report (gameplay regression check) */
-    sim(o){o=o||{};if(!Core.Loader.finished)throw new Error('still loading');api.frozen=false;camSpec=null;auto=true;toGarage();if(o.car)save.car=o.car;if(o.show){SHOW.on=true;SHOW.car=save.car;SHOW.round=o.round|0;SHOW.next=null;SHOW.field=o.round?SHOW_IDS.slice(-(SHOW_ROUNDS[o.round|0].left-1)):null;}      /* sim({car:id, show:1}): another car; the Camaro Showdown's field */
+    sim(o){o=o||{};if(!Core.Loader.finished)throw new Error('still loading');api.frozen=false;camSpec=null;auto=true;toGarage();if(o.car)save.car=o.car;if(o.show){SHOW.on=true;SHOW.car=save.car;SHOW.round=o.round|0;SHOW.next=null;SHOW.field=o.round?showField(SHOW_IDS.slice().sort((a,b)=>RIVAL_POOL[b].skill-RIVAL_POOL[a].skill).slice(0,SHOW_ROUNDS[o.round|0].left-1)):null;}      /* sim({car:id, show:1}): another car; the Camaro Showdown's field */
       startRace();countT=0;state='race';let hits=0,n=0,maxV=0,rb=0;const wasB=rivals.map(()=>false);
       /* traffic check: how close to the player did any vehicle ever first appear (metres ahead; must be far), and did any go away while still in front of the player other than by flying off */
       const all=traffic.concat(freighters),was=all.map(v=>v.on),pd=all.map(()=>0),ex=all.map(()=>false),vv=[],fv=[],rng=a=>a.length?[Math.round(Math.min(...a)),Math.round(a.reduce((x,y)=>x+y,0)/a.length),Math.round(Math.max(...a))]:null,tr={vans:0,freight:0,passedVans:0,passedFreight:0,leftAheadVans:0,leftAheadFreight:0,nearestVan:1e9,nearestFreight:1e9,behind:0,vanishedAhead:0,maxVans:0,maxLanes:0};
