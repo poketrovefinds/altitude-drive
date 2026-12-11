@@ -71,7 +71,14 @@
 #board .bRow:hover{background:rgba(255,255,255,.1)}#board .bRow.on{border-color:var(--aqua);background:rgba(255,255,255,.12)}#board .bRow.me .nm,#board .bRow.me .rk{color:var(--pink)}
 #board .bRow .rk{font-weight:800;font-style:italic;font-size:1.05rem}#board .bRow .nm{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#board .bRow small{color:var(--soft);margin-left:.7em;font-size:.74rem;text-transform:uppercase;letter-spacing:.06em}
 #board .bRow .dt{color:var(--soft);font-size:.78rem}#board .bRow b{text-align:right;font-variant-numeric:tabular-nums;font-size:1.02rem}
-#board .soft{color:var(--soft);font-size:.9rem;line-height:1.45;margin:0}#boardMsg{min-height:1.35em;color:var(--peach);font-size:.9rem;line-height:1.35}
+#board .soft{color:var(--soft);font-size:.9rem;line-height:1.45;margin:0}
+#boardTabs{display:flex;gap:.4rem;align-items:center;pointer-events:auto}#boardTabs button{height:auto;padding:.42em 1.1em;font-size:.78rem;background:rgba(255,255,255,.06);border:1px solid var(--edge);color:var(--soft)}#boardTabs button.on{color:#140a22;background:var(--aqua);border-color:var(--aqua)}#boardTabs kbd{margin-left:.2rem}
+/* the two records on the track picker's front card (14d-board.js): one line each, the holder on the left, you on the right */
+.mapCard .rec{flex:none;display:grid;grid-template-columns:auto auto 1fr auto;column-gap:.6rem;row-gap:.16rem;align-items:baseline;margin:.3rem 0 .5rem;padding:.42rem .6rem .46rem;background:rgba(255,255,255,.05);border-left:2px solid var(--pink);text-align:left;font-size:.78rem;line-height:1.25}.mapCard .rec[hidden]{display:none}
+.mapCard .recHead{grid-column:1/-1;font-size:.56rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--pink)}
+.mapCard .recRow{display:contents;cursor:pointer}.mapCard .recRow i{font-style:normal;font-size:.62rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--soft);white-space:nowrap}
+.mapCard .recRow b{font-style:italic;font-weight:800;font-size:.98rem;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}.mapCard .recRow em{font-style:normal;font-weight:700;color:var(--peach);overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
+.mapCard .recRow u{text-decoration:none;font-weight:700;font-variant-numeric:tabular-nums;color:var(--aqua);white-space:nowrap;font-size:.74rem}.mapCard .recRow .me{color:var(--pink)}.mapCard .recRow:hover b{color:var(--aqua)}#boardMsg{min-height:1.35em;color:var(--peach);font-size:.9rem;line-height:1.35}
 #acctVerify{display:flex;flex-direction:column;gap:.7rem}#acctVerify[hidden]{display:none}#account .fine{font-size:.72rem;opacity:.75}#account .fine a{color:inherit}.grecaptcha-badge{visibility:hidden}
 /* the Sign in button (title line and locker room): red with the Choose track button's chequer while signed out, green once signed in */
 #garage .actions button.acctBtn,#garage .actions button.acctBtn:hover:not(:disabled),#acctLine button.acctBtn,#acctLine button.acctBtn:hover:not(:disabled){--sq:1.45rem;--chk:rgba(255,255,255,.16);background-image:conic-gradient(var(--chk) 25%,transparent 0 50%,var(--chk) 0 75%,transparent 0),linear-gradient(96deg,#e0182d,#ff5a3c);background-size:calc(var(--sq)*2) calc(var(--sq)*2),auto;background-repeat:repeat,no-repeat;border-color:transparent;color:#fff}
@@ -974,7 +981,8 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <section id="board" class="layer sheet" hidden>
   <div class="glass">
     <h2 id="boardHead" class="plate">Track</h2>
-    <div class="label">Leaderboard · fastest laps · pick one to race its ghost</div>
+    <div id="boardTabs"><button type="button" id="boardTabL" class="on">Fastest lap</button><button type="button" id="boardTabR">Fastest race</button><kbd>A</kbd><kbd>D</kbd></div>
+    <div class="label" id="boardLabel">One lap · pick one to race its ghost</div>
     <div id="boardList"></div>
     <div id="boardMine" class="soft"></div>
     <div id="boardMsg" aria-live="polite"></div>
@@ -1100,7 +1108,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 10, 2026, 8:12 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 10, 2026, 9:03 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -1395,20 +1403,22 @@ CLOUD=(function(){
     if(r.status===404)return null;const j=await r.json().catch(()=>null);if(!r.ok){const er=new Error('The leaderboard server answered '+r.status+'.');er.code=r.status;throw er;}return j;}
   const fnum=f=>f?+(f.integerValue!==undefined?f.integerValue:f.doubleValue||0):0,
     brow=d=>{const f=d.fields||{};return {uid:d.name.split('/').pop(),name:(f.name&&f.name.stringValue)||'Player',t:fnum(f.t)/1000,car:(f.car&&f.car.stringValue)||'',at:f.at&&f.at.timestampValue?Date.parse(f.at.timestampValue):0};};
-  /* the n fastest laps on a track, fastest first (without their ghosts) */
-  async function boardTop(map,n){const j=await fs('POST','/boards/'+map+':runQuery',{structuredQuery:{from:[{collectionId:'laps'}],orderBy:[{field:{fieldPath:'t'},direction:'ASCENDING'}],limit:n||20,select:{fields:['name','t','car','at'].map(f=>({fieldPath:f}))}}});
+  /* Two boards a track (2026-12-10 evening): 'laps' = fastest single lap, 'races' = fastest whole race. k names the board in every call below; anything else means 'laps'. */
+  const bk=k=>k==='races'?'races':'laps';
+  /* the n fastest on a track, fastest first (without their ghosts) */
+  async function boardTop(map,n,k){const j=await fs('POST','/boards/'+map+':runQuery',{structuredQuery:{from:[{collectionId:bk(k)}],orderBy:[{field:{fieldPath:'t'},direction:'ASCENDING'}],limit:n||20,select:{fields:['name','t','car','at'].map(f=>({fieldPath:f}))}}});
     return (j||[]).filter(x=>x.document).map(x=>brow(x.document));}
   /* how many laps are on a track's board; with ms, how many are faster than that */
-  async function boardCount(map,ms){const q={from:[{collectionId:'laps'}]};if(ms!==undefined)q.where={fieldFilter:{field:{fieldPath:'t'},op:'LESS_THAN',value:{integerValue:String(ms)}}};
+  async function boardCount(map,ms,k){const q={from:[{collectionId:bk(k)}]};if(ms!==undefined)q.where={fieldFilter:{field:{fieldPath:'t'},op:'LESS_THAN',value:{integerValue:String(ms)}}};
     const j=await fs('POST','/boards/'+map+':runAggregationQuery',{structuredAggregationQuery:{structuredQuery:q,aggregations:[{alias:'n',count:{}}]}});return j&&j[0]&&j[0].result?fnum(j[0].result.aggregateFields.n):0;}
   /* one player's entry with its ghost: {uid,name,t,car,at,d} or null */
-  async function boardGhost(map,uid){const d=await fs('GET','/boards/'+map+'/laps/'+encodeURIComponent(uid));if(!d||!d.fields||!d.fields.g)return null;const r=brow(d);try{r.d=JSON.parse(d.fields.g.stringValue);}catch(e){return null;}return Array.isArray(r.d)?r:null;}
+  async function boardGhost(map,uid,k){const d=await fs('GET','/boards/'+map+'/'+bk(k)+'/'+encodeURIComponent(uid));if(!d||!d.fields||!d.fields.g)return null;const r=brow(d);try{r.d=JSON.parse(d.fields.g.stringValue);}catch(e){return null;}return Array.isArray(r.d)?r:null;}
   /* post this account's lap: o = {ms, car, n, g}. The time of posting is filled in by the server */
-  async function boardPost(map,o){if(!sess||!sess.ver)throw new Error('Not signed in.');const name=FSDOCS+'/boards/'+map+'/laps/'+sess.uid;
+  async function boardPost(map,o,k){if(!sess||!sess.ver)throw new Error('Not signed in.');const name=FSDOCS+'/boards/'+map+'/'+bk(k)+'/'+sess.uid;
     await fs('POST',':commit',{writes:[{update:{name,fields:{name:{stringValue:String(sess.name||'').slice(0,24)||'Player'},t:{integerValue:String(o.ms)},car:{stringValue:String(o.car||'').slice(0,24)},n:{integerValue:String(o.n)},v:{integerValue:'1'},g:{stringValue:o.g}}},
       updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}]}]},true);return true;}
-  const boardDrop=map=>fs('DELETE','/boards/'+map+'/laps/'+encodeURIComponent(sess.uid),null,true);
-  async function remove(){const t=await token();if(boards)await Promise.all(MAP_IDS.map(m=>boardDrop(m).catch(()=>{})));      /* the account's laps come off every board with it */await doc('DELETE');await post(AUTH+'delete'+Q,{idToken:t});sess=null;keep();try{localStorage.removeItem(KEY);}catch(e){}reload();}
+  const boardDrop=(map,k)=>fs('DELETE','/boards/'+map+'/'+bk(k)+'/'+encodeURIComponent(sess.uid),null,true);
+  async function remove(){const t=await token();if(boards)await Promise.all(MAP_IDS.flatMap(m=>['laps','races'].map(k=>boardDrop(m,k).catch(()=>{}))));      /* the account's laps and races come off every board with it */await doc('DELETE');await post(AUTH+'delete'+Q,{idToken:t});sess=null;keep();try{localStorage.removeItem(KEY);}catch(e){}reload();}
   /* at start-up: with a remembered sign-in, settle the two copies before the title appears (or carry on after 3.5 s and let it finish behind) */
   function start(){if(!on||!sess)return Promise.resolve();say(sess.ver?'saving':'verify');
     return Promise.race([confirm().catch(()=>{if(sess)say(sess.ver?'offline':'verify');}),new Promise(r=>setTimeout(r,3500))]);}
@@ -8507,7 +8517,7 @@ function applyUnit(){if($('speedUnit'))$('speedUnit').textContent=spdU();PSTAT.r
 const GH_KEY='sora-ghost-'+MAP_ID,GHR_KEY='sora-ghost-race-'+MAP_ID,GH_DT=.1,GHR_DT=.2,GH_OP=.42;let GH=null,GHR=null,GHV=null,ghRec=[],ghNext=0,ghrRec=[],ghrNext=0,ghostG=null,ghostFor=null,ghI=0,ghChip='';
 try{const q=JSON.parse(localStorage.getItem(GH_KEY)||'null');if(q&&q.t>5&&Array.isArray(q.d)&&q.d.length>=40)GH=q;}catch(e){}
 try{const q=JSON.parse(localStorage.getItem(GHR_KEY)||'null');if(q&&q.t>10&&q.laps===LAPS&&Array.isArray(q.d)&&q.d.length>=40)GHR=q;}catch(e){}
-try{const q=JSON.parse(localStorage.getItem('sora-ghost-rival-'+MAP_ID)||'null');if(q&&q.t>5&&Array.isArray(q.d)&&q.d.length>=40)GHV=q;}catch(e){}      /* GHV (2026-12-10): another player's lap taken from this track's leaderboard (14d-board.js), checked there before it was kept */
+try{const q=JSON.parse(localStorage.getItem('sora-ghost-rival-'+MAP_ID)||'null');if(q&&q.t>5&&Array.isArray(q.d)&&q.d.length>=40&&(!q.race||q.laps===LAPS))GHV=q;}catch(e){}      /* GHV.race: it is a whole race from the fastest-race board, played like the Best race ghost. GHV (2026-12-10): another player's lap taken from this track's leaderboard (14d-board.js), checked there before it was kept */
 const GHOST_MODES=['lap','race','rival','off'],GHOST_NAME={lap:'Best lap',race:'Best race',rival:'Leaderboard',off:'Off'};
 /* 'rival' only where a leaderboard lap has been taken for this track: anywhere else it falls back to your own best lap */
 const ghostMode=()=>{const m=GHOST_MODES.includes(save.ghostMode)?save.ghostMode:save.ghost===false?'off':'lap';return m==='rival'&&!GHV?'lap':m;},ghostSrc=()=>{const m=ghostMode();return m==='lap'?GH:m==='race'?GHR:m==='rival'?GHV:null;};
@@ -8529,8 +8539,8 @@ function ghostRecStep(){const p=player,h=Math.round((p.psi+p.beta)*1000);
 /* a lap has ended in t seconds: it becomes the best-lap ghost if it is the fastest. true = it did */
 function ghostLap(t){const d=ghRec;ghRec=[];ghNext=0;ghI=0;if(t>5&&d.length>=40&&d.length<=48000&&(!GH||t<GH.t)&&!(typeof auto!=='undefined'&&auto)){GH={t:+t.toFixed(3),c:player.spec.id,d};setTimeout(()=>{boardSync(MAP_ID).catch(()=>{});},0);      /* c: the car it was set in. A new fastest lap goes straight onto the track's leaderboard (14d-board.js) */try{localStorage.setItem(GH_KEY,JSON.stringify(GH));}catch(e){}return true;}return false;}
 /* the race has ended in t seconds: it becomes the best-race ghost if it is the fastest. Returns true when it is a new best race */
-function ghostRace(t){const d=ghrRec;ghrRec=[];ghrNext=0;if(t>10&&d.length>=40&&d.length<=60000&&(!GHR||t<GHR.t)&&!(typeof auto!=='undefined'&&auto)){GHR={t:+t.toFixed(3),laps:LAPS,d};try{localStorage.setItem(GHR_KEY,JSON.stringify(GHR));}catch(e){}return true;}return false;}
-function ghostDraw(){if(!ghostG)return;const m=ghostMode(),G=ghostSrc(),race=m==='race',t=race?raceT:lapT,on=G&&state==='race'&&t<G.t&&!player.done;ghostG.visible=!!on;ghostHud(m,G,race,t);if(!on)return;
+function ghostRace(t){const d=ghrRec;ghrRec=[];ghrNext=0;if(t>10&&d.length>=40&&d.length<=60000&&(!GHR||t<GHR.t)&&!(typeof auto!=='undefined'&&auto)){GHR={t:+t.toFixed(3),laps:LAPS,c:player.spec.id,d};setTimeout(()=>{boardSync(MAP_ID,'races').catch(()=>{});},0);      /* a new fastest race goes straight onto the track's fastest-race board */try{localStorage.setItem(GHR_KEY,JSON.stringify(GHR));}catch(e){}return true;}return false;}
+function ghostDraw(){if(!ghostG)return;const m=ghostMode(),G=ghostSrc(),race=m==='race'||(m==='rival'&&!!G&&!!G.race),t=race?raceT:lapT,on=G&&state==='race'&&t<G.t&&!player.done;ghostG.visible=!!on;ghostHud(m,G,race,t);if(!on)return;
   const DT=race?GHR_DT:GH_DT,n=G.d.length/4,f=Math.min(n-1.001,t/DT),i=Math.floor(f),k=f-i,d=G.d,a=i*4,b=a+4;let s0=d[a]/10,s1=d[b]/10;if(s1<s0-L/2)s1+=L;
   place(ghostG,wrap(lerp(s0,s1,k)),lerp(d[a+1],d[b+1],k)/100,lerp(d[a+2],d[b+2],k)/10,lerp(d[a+3],d[b+3],k)/1000,0,0);
   ghostMat.opacity=GH_OP*(.4+.6*ss(1.2,4.5,ghostG.position.distanceTo(camera.position)));}
@@ -8541,7 +8551,7 @@ function ghostHud(m,G,race,t){const el=$('ghostChip');if(!el)return;let lab='',g
   if(m!=='off'&&(state==='race'||state==='count'||state==='pause')){lab='Ghost\u2002'+(m==='rival'&&G?String(G.name||'leaderboard').slice(0,16):GHOST_NAME[m].toLowerCase())+'\u2002'+(G?fmt(G.t):'none yet');
     if(G&&state==='race'&&!player.done&&t>1.5){const g=ghostGap(G,race,t);gap=(g>=0?'+':'−')+Math.abs(g).toFixed(3);cls=g>.05?'behind':g<-.05?'ahead':'';}}
   const key=lab+'|'+gap+'|'+cls;if(key===ghChip)return;ghChip=key;el.hidden=!lab;$('ghLabel').textContent=lab;const b=$('ghGap');b.textContent=gap;b.className=cls;}
-const ghostSay=m=>m==='lap'?(GH?'your fastest lap here, '+fmt(GH.t)+' · restarts every lap':'no lap recorded here yet · finish a lap'):m==='race'?(GHR?'your fastest whole race here, '+fmt(GHR.t):'no race recorded here yet · finish a race'):m==='rival'&&GHV?(GHV.name||'a player')+'’s lap from the leaderboard, '+fmt(GHV.t)+' · restarts every lap':'no ghost car';
+const ghostSay=m=>m==='lap'?(GH?'your fastest lap here, '+fmt(GH.t)+' · restarts every lap':'no lap recorded here yet · finish a lap'):m==='race'?(GHR?'your fastest whole race here, '+fmt(GHR.t):'no race recorded here yet · finish a race'):m==='rival'&&GHV?(GHV.name||'a player')+(GHV.race?'’s whole race from the leaderboard, '+fmt(GHV.t):'’s lap from the leaderboard, '+fmt(GHV.t)+' · restarts every lap'):'no ghost car';
 function ghostSet(m){save.ghostMode=m;save.ghost=m!=='off';ghI=0;store();}
 function ghostToggle(){const ms=GHOST_MODES.filter(q=>q!=='rival'||GHV),m=ms[(ms.indexOf(ghostMode())+1)%ms.length];ghostSet(m);if(state==='race'||state==='count')toast('GHOST · '+GHOST_NAME[m].toUpperCase(),ghostSay(m),1.6,'mid');}
 /* ---- settings sheet (2026-12-06): speed unit, which ghost, camera, sound. Opened with O or the Settings button in the locker room, and from the pause sheet. ---- */
@@ -8670,7 +8680,7 @@ function refreshMaps(){const N=MAP_IDS.length,cur=MAPS[MAP_IDS[mapSel]],cbest=sa
   {const f=(k,v,c)=>'<div'+(c?' class="'+c+'"':'')+'><span>'+k+'</span><b>'+v+'</b></div>',win=(Math.round(PRIZES[0]*carPay(CARS[sel])*mapLen(cur)/10)*10).toLocaleString();
     $('mapFacts').innerHTML=f('Laps',cur.laps)+f('A lap',cur.km.toFixed(1)+'<small>km</small>')+f('First place',win+'<small>CR</small>','win')+(cbest?f('Your best lap',fmt(cbest),'best'):'')+f('Car',CARS[sel].name)+f('Prizes','×'+carPay(CARS[sel]))+(venueK()>1?f('Licences','+'+Math.round((venueK()-1)*100)+'%'):'');}
   const box=$('mapCards');if(!box.children.length){MAP_IDS.forEach((id,i)=>{const m=MAPS[id],b=document.createElement('button');b.className='mapCard';b.dataset.id=id;
-    b.innerHTML='<canvas width="800" height="420"></canvas><span class="price"></span><div class="nm"></div><p></p><div class="state"></div>';      /* no Japanese line over the name: the player struck it out (2026-12-06) */
+    b.innerHTML='<canvas width="800" height="420"></canvas><span class="price"></span><div class="nm"></div><p></p><div class="rec" hidden></div><div class="state"></div>';      /* no Japanese line over the name: the player struck it out (2026-12-06) */
     const cv=b.querySelector('canvas');b.querySelector('.nm').textContent=m.name;b.querySelector('p').textContent=m.blurb;drawMapThumb(cv,m);
     b.onclick=()=>{audioOn();if(mapWait)return;if(mapSel===i)pickMap();else{mapSel=i;mapArm=null;blip(440,.06,'square',.05);refreshMaps();}};      /* a card at the side comes to the front; the front card is the race */
     cv.onmouseenter=()=>{if(mapSel===i)mapDraw(cv,m);};box.appendChild(b);});
@@ -8680,7 +8690,8 @@ function refreshMaps(){const N=MAP_IDS.length,cur=MAPS[MAP_IDS[mapSel]],cbest=sa
     b.style.setProperty('--x',sp[0].toFixed(3));b.style.setProperty('--y',sp[1].toFixed(3));b.style.setProperty('--s',sp[2]);b.style.setProperty('--z',20-ad);
     b.classList.toggle('sel',i===mapSel);b.classList.toggle('side',ad>0);b.classList.toggle('far',ad>4);b.tabIndex=ad>4?-1:0;b.classList.toggle('locked',!own);b.classList.toggle('premium',!!m.cost);
     b.querySelector('.price').textContent=m.cost?(own?'Owned · +'+(m.cost/8000).toFixed(m.cost%8000?1:0)+'% everywhere':'Locked · '+cost):'';
-    b.querySelector('.state').textContent=mapWait&&i===mapSel?(m.id===MAP_ID?'Building the city… '+Math.round(Core.Loader.progress*100)+'%':'Loading…'):(i!==mapSel?'':own?'Enter to race ▸':save.credits<m.cost?'Needs '+cost+' · you have '+save.credits.toLocaleString():mapArm===m.id?'Press again to pay '+cost+' ▸':'Unlock for '+cost+' ▸');});}
+    b.querySelector('.state').textContent=mapWait&&i===mapSel?(m.id===MAP_ID?'Building the city… '+Math.round(Core.Loader.progress*100)+'%':'Loading…'):(i!==mapSel?'':own?'Enter to race ▸':save.credits<m.cost?'Needs '+cost+' · you have '+save.credits.toLocaleString():mapArm===m.id?'Press again to pay '+cost+' ▸':'Unlock for '+cost+' ▸');});
+  boardCardPaint();}      /* the front card's two records (14d-board.js) */
 function toMaps(){SHOW.on=false;freePaint();state='maps';mapWait=false;mapArm=null;show('maps');Post.view(garage,gcam);refreshMaps();engineSound(0,0,false);}
 function moveMap(d){if(mapWait)return;mapArm=null;mapSel=(mapSel+d+MAP_IDS.length)%MAP_IDS.length;blip(440,.06,'square',.05);refreshMaps();}
 /* 2026-12-06, the player: "moving my mouse to each side auto scrolls", then of the first version: "its only activating really far to the right and more to the
@@ -8754,7 +8765,7 @@ function finish(){player.done=true;const place=1+rivals.filter(r=>r.lap*L+r.s>pl
   {const me=player.lap*L+player.s,rows=rivals.map((r,i)=>({n:r.name,car:r.car,d:r.lap*L+r.s,col:r.dot,parts:r.parts})).concat([{n:'YOU',car:player.spec.name,d:me+.5,me:true,col:'#ff4fa3',parts:Object.fromEntries(Object.keys(PSTAT).map(st=>[st,(save.fit[player.spec.id]||{})[st]&&ITEM(save.fit[player.spec.id][st])]).filter(q=>q[1]))}]).sort((a,b)=>b.d-a.d);
     const cut=TR&&TR.i<3?TR.R.need:SW?SW.R.need:99;if($('resStand'))$('resStand').innerHTML=rows.map((q,k)=>`<span class="pl${k>=cut?' out':''}">${k+1}</span><span class="nm${q.me?' me':''}${k>=cut?' out':''}"><i style="background:${q.col}"></i>${q.n}<small>${q.car}</small></span><span class="up">${Object.keys(PSTAT).map(st=>q.parts[st]?`<img src="${partIcon(st,q.parts[st].rar)}" alt="" title="${q.parts[st].name}">`:'').join('')||'<small>no parts</small>'}</span>`).join('');}
   $('resRows').innerHTML=`${SW?`<span>${SW.won?'Showdown won · the '+SW.car.name+' is yours':SW.last?'Final · only the winner takes the car':SW.through?'Through · the top '+SW.R.need+' of '+SW.R.left+' go on to the '+SHOW_ROUNDS[SW.i+1].name.toLowerCase():'Out · only the top '+SW.R.need+' of '+SW.R.left+' went through'}</span><b>${SW.won?'Unlocked':(ORDINAL[place-1]||place+'th')+' of '+(rivals.length+1)}</b>`:''}<span>Race time${newRace?' · your best race here':GHR?' · best '+fmt(GHR.t):''}</span><b>${fmt(raceT)}</b><span>Best lap${newBest?' · new record':''}</span><b>${lapBest?fmt(lapBest):'–'}</b>${TR?`<span>${TR.champ?'Cup winner · you beat all fifty':TR.through?'Through · '+TOUR[TR.i+1].left+' of '+TR.R.left+' cars go on':TR.i<3?'Out · only the top '+TR.R.need+' of '+TR.R.left+' went through':'Final · '+(ORDINAL[place-1]||place+'th')}</span><b>+${TR.won.toLocaleString()} CR</b><span>Cup winnings so far</span><b>${TR.T.bank.toLocaleString()} CR</b>`:`<span>Finish prize${RACE_PAY>1?' · your car pays ×'+RACE_PAY:''}</span><b>+${prize.toLocaleString()} CR</b>`}<span>Rings · ${player.rings} × ${RING_PAY}</span><b>+${bonus} CR</b><span>Near misses · ${nears} × ${NEAR_PAY}</span><b>+${nearPay.toLocaleString()} CR</b><span>${crashes===0?'Clean race · no crashes':crashes<=2?'Nearly clean · '+crashes+(crashes>1?' crashes':' crash'):'Crashes · '+crashes}</span><b>+${cleanPay.toLocaleString()} CR</b>${venue?`<span>Venue licences · +${Math.round((venueK()-1)*100)}%</span><b>+${venue.toLocaleString()} CR</b>`:''}${player.dzCr?`<span>Drift zones</span><b>+${(player.dzCr|0).toLocaleString()} CR</b>`:''}<span>Credits</span><b>${save.credits.toLocaleString()} CR</b>`;
-  if(BOARD.on&&GH){$('resRows').insertAdjacentHTML('beforeend','<span id="resBoardL"></span><b id="resBoard"></b>');boardResult();}      /* where the fastest lap stands on this track's leaderboard (14d-board.js) */
+  if(BOARD.on&&(GH||GHR)){$('resRows').insertAdjacentHTML('beforeend',(GH?'<span id="resBoardL"></span><b id="resBoard"></b>':'')+(GHR?'<span id="resBoardRL"></span><b id="resBoardR"></b>':''));boardResult();}      /* where the fastest lap stands on this track's leaderboard (14d-board.js) */
   blip(523,.2,'triangle');setTimeout(()=>blip(784,.4,'triangle'),180);if(SW&&SW.won)setTimeout(()=>blip(1047,.5,'triangle'),380);}
 /* ---- the Altitude Cup (2026-12-06) ----
    The player: "add a tournament option so starts with 50 cars and then slowly through games, the best remains and you get more and more credits until final which is
@@ -9193,50 +9204,86 @@ function tutPaint(){const e=$('tutBox');if(!e)return;e.hidden=!TUT.on;if(!TUT.on
      the time says, and anything that is not an improvement. The game checks every ghost it downloads (ghostCheck: the car never moves further between two
      samples than a car can, and the recording covers the whole lap) and will not run one that fails. Neither replays the lap, so a made-up lap that is
      slow enough and smooth enough would pass: `node dev/cloud/admin.cjs board <track>` lists a board and `strike <track> <id>` removes an entry.
-   - Off inside claude.ai and in any copy without accounts (CLOUD.boards false): the button is hidden. */
-const BOARD={on:CLOUD.boards,map:null,rows:[],pick:null,busy:false,seq:0},BOARD_SENT='altitude-board-sent-1',boardLens={};
+   - Off inside claude.ai and in any copy without accounts (CLOUD.boards false): the button is hidden.
+   2026-12-10 evening, the player: "the leader board for the fastest lap and fastest race isn't explicit, like under the track im not sure how it would be shown,
+   but make it a cool and consice". So: (1) a second board a track, fastest whole race (the Best race ghost's recording, k = 'races'; everything below takes k),
+   posted the same way; (2) the front card on the track picker carries both records under its blurb: who holds each, and where you stand (boardCard*). A row
+   opens that board; the sheet has a tab for each. A race taken from the board runs as a whole-race ghost (GHV.race). */
+var BOARD={on:CLOUD.boards,map:null,kind:'laps',rows:[],pick:null,busy:false,seq:0},BCARD={cache:{},busy:{},timer:0};
+const BOARD_SENT='altitude-board-sent-1',boardLens={},boardK=k=>k==='races'?'races':'laps';
 const boardLen=id=>id===MAP_ID?L:(boardLens[id]||(boardLens[id]=makeTrack(MAPS[id].cp,MAPS[id]).L));
-/* is this recording a believable lap of a track len metres long? */
-function ghostCheck(G,len){const d=G&&G.d;if(!G||!(G.t>5)||!Array.isArray(d)||d.length<40||d.length%4||d.length>48000)return false;const n=d.length/4,cap=620*GH_DT*10;      /* cap: the furthest any car gets between two samples, in tenths of a metre */
-  if(Math.abs(n-G.t/GH_DT)>4||!(d[0]>=0)||d[0]>cap*3)return false;
-  for(let i=0;i<n;i++){const o=i*4;if(!Number.isFinite(d[o]+d[o+1]+d[o+2]+d[o+3])||Math.abs(d[o+1])>12000)return false;if(i){const ds=d[o]-d[o-4];if(ds<-80||ds>cap)return false;}}
-  return d[(n-1)*4]>=len*10-cap*1.5;}
+/* is this recording a believable lap of a track len metres long (laps = 0), or a believable race of that many laps? */
+function ghostCheck(G,len,laps){const race=laps>0,DT=race?GHR_DT:GH_DT,d=G&&G.d;if(!G||!(G.t>5)||!Array.isArray(d)||d.length<40||d.length%4||d.length>(race?60000:48000))return false;const n=d.length/4,cap=620*DT*10,back=-80*DT/GH_DT;      /* cap: the furthest any car gets between two samples, in tenths of a metre */
+  if(Math.abs(n-G.t/DT)>4||!(d[0]>=0)||d[0]>cap*3)return false;
+  for(let i=0;i<n;i++){const o=i*4;if(!Number.isFinite(d[o]+d[o+1]+d[o+2]+d[o+3])||Math.abs(d[o+1])>12000)return false;if(i){const ds=d[o]-d[o-4];if(ds<back||ds>cap)return false;}}
+  return d[(n-1)*4]>=len*(race?laps:1)*10-cap*1.5;}
 const boardSent=()=>{try{return JSON.parse(localStorage.getItem(BOARD_SENT))||{};}catch(e){return {};}};
-const boardLocal=map=>{if(map===MAP_ID)return GH;try{const q=JSON.parse(localStorage.getItem('sora-ghost-'+map)||'null');return q&&q.t>5&&Array.isArray(q.d)?q:null;}catch(e){return null;}};
+/* this browser's own fastest lap (or whole race) on a track, with its recording */
+const boardLocal=(map,k)=>{if(k==='races'){if(map===MAP_ID)return GHR;try{const q=JSON.parse(localStorage.getItem('sora-ghost-race-'+map)||'null');return q&&q.t>10&&q.laps===MAPS[map].laps&&Array.isArray(q.d)?q:null;}catch(e){return null;}}
+  if(map===MAP_ID)return GH;try{const q=JSON.parse(localStorage.getItem('sora-ghost-'+map)||'null');return q&&q.t>5&&Array.isArray(q.d)?q:null;}catch(e){return null;}};
 const boardCan=()=>BOARD.on&&!!CLOUD.sess&&!!CLOUD.sess.ver;
-/* post this browser's fastest lap on a track if the account's board entry does not have it yet. Answers 'sent', 'same', 'none', 'off' or 'fail' */
-async function boardSync(map){if(!boardCan())return 'off';const G=boardLocal(map);if(!G||!ghostCheck(G,boardLen(map)))return 'none';
-  const ms=Math.round(G.t*1000),S=boardSent(),u=CLOUD.sess.uid,mine=S[u]||(S[u]={});if(mine[map]&&mine[map]<=ms)return 'same';
-  try{await CLOUD.boardPost(map,{ms,car:G.c||'',n:G.d.length/4,g:JSON.stringify(G.d)});}catch(e){if(e.code!==403)return 'fail';}      /* 403: the board already holds a faster lap of this account's (another device), or a time the server will not take: either way there is nothing to send again */
-  mine[map]=ms;try{localStorage.setItem(BOARD_SENT,JSON.stringify(S));}catch(e){}return 'sent';}
+/* post this browser's fastest lap (or race) on a track if the account's board entry does not have it yet. Answers 'sent', 'same', 'none', 'off' or 'fail' */
+async function boardSync(map,k){k=boardK(k);if(!boardCan())return 'off';const G=boardLocal(map,k);if(!G||!ghostCheck(G,boardLen(map),k==='races'?MAPS[map].laps:0))return 'none';
+  const ms=Math.round(G.t*1000),S=boardSent(),u=CLOUD.sess.uid,mine=S[u]||(S[u]={}),key=k==='races'?map+'/race':map;if(mine[key]&&mine[key]<=ms)return 'same';
+  try{await CLOUD.boardPost(map,{ms,car:G.c||'',n:G.d.length/4,g:JSON.stringify(G.d)},k);}catch(e){if(e.code!==403)return 'fail';}      /* 403: the board already holds a faster one of this account's (another device), or a time the server will not take: either way there is nothing to send again */
+  mine[key]=ms;try{localStorage.setItem(BOARD_SENT,JSON.stringify(S));}catch(e){}if(BCARD.cache[map])BCARD.cache[map].at=0;return 'sent';}
 const boardCar=id=>{const c=CARS.find(q=>q.id===id);return c?c.name:'–';},boardDay=ms=>ms?new Date(ms).toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
 const boardEsc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const boardOrd=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
 function boardIsOpen(){const e=$('board');return !!e&&!e.hidden;}
-function boardPaint(msg){if(!$('board'))return;const me=CLOUD.sess&&CLOUD.sess.uid,m=MAPS[BOARD.map];$('boardHead').textContent=m?m.name:'';
-  $('boardList').innerHTML=BOARD.rows.length?BOARD.rows.map((r,i)=>`<button type="button" class="bRow${r.uid===me?' me':''}${BOARD.pick===r.uid?' on':''}" data-uid="${boardEsc(r.uid)}"><span class="rk">${i+1}</span><span class="nm">${boardEsc(r.name)}<small>${boardEsc(boardCar(r.car))}</small></span><span class="dt">${boardDay(r.at)}</span><b>${fmt(r.t)}</b></button>`).join(''):`<p class="soft">${BOARD.busy?'Loading…':'No laps on this board yet. The first one is yours to set.'}</p>`;
-  const p=BOARD.rows.find(r=>r.uid===BOARD.pick);$('boardRace').disabled=!p||BOARD.busy;$('boardRace').textContent=p?'Race '+(p.uid===me?'your':p.name+'’s')+' ghost ▸':'Pick a lap to race its ghost';
+function boardPaint(msg){if(!$('board'))return;const me=CLOUD.sess&&CLOUD.sess.uid,m=MAPS[BOARD.map],race=BOARD.kind==='races',one=race?'race':'lap';$('boardHead').textContent=m?m.name:'';
+  $('boardTabL').classList.toggle('on',!race);$('boardTabR').classList.toggle('on',race);$('boardLabel').textContent=(race?'The whole race'+(m?', '+m.laps+' laps':''):'One lap, flying start')+' · pick one to race its ghost';
+  $('boardList').innerHTML=BOARD.rows.length?BOARD.rows.map((r,i)=>`<button type="button" class="bRow${r.uid===me?' me':''}${BOARD.pick===r.uid?' on':''}" data-uid="${boardEsc(r.uid)}"><span class="rk">${i+1}</span><span class="nm">${boardEsc(r.name)}<small>${boardEsc(boardCar(r.car))}</small></span><span class="dt">${boardDay(r.at)}</span><b>${fmt(r.t)}</b></button>`).join(''):`<p class="soft">${BOARD.busy?'Loading…':'No '+one+'s on this board yet. The first one is yours to set.'}</p>`;
+  const p=BOARD.rows.find(r=>r.uid===BOARD.pick);$('boardRace').disabled=!p||BOARD.busy;$('boardRace').textContent=p?'Race '+(p.uid===me?'your':p.name+'’s')+' ghost ▸':'Pick a '+one+' to race its ghost';
   if(msg!==undefined)$('boardMsg').textContent=msg;}
-async function boardOpen(map){if(!BOARD.on)return;const seq=++BOARD.seq;BOARD.map=map;BOARD.rows=[];BOARD.pick=null;BOARD.busy=true;$('board').hidden=false;$('boardMine').textContent='';boardPaint('');
-  try{await boardSync(map);if(seq!==BOARD.seq)return;BOARD.rows=await CLOUD.boardTop(map,25);if(seq!==BOARD.seq)return;BOARD.busy=false;boardPaint('');
-    const G=boardLocal(map);let line=!CLOUD.sess?'Sign in (the locker room, key I) and your fastest lap here goes on the board.':!CLOUD.sess.ver?'Confirm your email and your fastest lap here goes on the board.':G?'':'Finish a lap on this track and it goes on the board.';
-    if(G&&boardCan()){const ms=Math.round(G.t*1000),a=await CLOUD.boardCount(map,ms),n=await CLOUD.boardCount(map);if(seq!==BOARD.seq)return;line='Your fastest lap here: '+fmt(G.t)+' · '+(a+1)+(n?' of '+Math.max(n,a+1):'');}
-    else if(G&&!line)line='Your fastest lap here: '+fmt(G.t);
+async function boardOpen(map,k){if(!BOARD.on)return;const seq=++BOARD.seq,K=BOARD.kind=boardK(k),one=K==='races'?'race':'lap';BOARD.map=map;BOARD.rows=[];BOARD.pick=null;BOARD.busy=true;$('board').hidden=false;$('boardMine').textContent='';boardPaint('');
+  try{await boardSync(map,K);if(seq!==BOARD.seq)return;BOARD.rows=await CLOUD.boardTop(map,25,K);if(seq!==BOARD.seq)return;BOARD.busy=false;boardPaint('');
+    const G=boardLocal(map,K);let line=!CLOUD.sess?'Sign in (the locker room, key I) and your fastest '+one+' here goes on the board.':!CLOUD.sess.ver?'Confirm your email and your fastest '+one+' here goes on the board.':G?'':'Finish a '+one+' on this track and it goes on the board.';
+    if(G&&boardCan()){const ms=Math.round(G.t*1000),a=await CLOUD.boardCount(map,ms,K),n=await CLOUD.boardCount(map,undefined,K);if(seq!==BOARD.seq)return;line='Your fastest '+one+' here: '+fmt(G.t)+' · '+(a+1)+(n?' of '+Math.max(n,a+1):'');}
+    else if(G&&!line)line='Your fastest '+one+' here: '+fmt(G.t);
     $('boardMine').textContent=line;}
   catch(e){if(seq!==BOARD.seq)return;BOARD.busy=false;boardPaint(e&&e.message||'Could not load the board.');}}
 function boardClose(){BOARD.seq++;$('board').hidden=true;}
-/* take a lap from the board as the ghost for its track */
-async function boardRace(){const r=BOARD.rows.find(q=>q.uid===BOARD.pick),map=BOARD.map;if(!r||BOARD.busy)return;BOARD.busy=true;boardPaint('Fetching the ghost…');
-  try{const g=await CLOUD.boardGhost(map,r.uid);if(!g||!ghostCheck({t:g.t,d:g.d},boardLen(map)))throw new Error('That lap’s ghost does not check out, so it will not be run.');
-    const V={t:g.t,d:g.d,name:g.name,c:g.car};try{localStorage.setItem('sora-ghost-rival-'+map,JSON.stringify(V));}catch(e){}if(map===MAP_ID){GHV=V;ghI=0;}ghostSet('rival');
-    BOARD.busy=false;boardPaint(g.name+'’s '+fmt(g.t)+' is now the ghost on '+MAPS[map].name+'. It starts again from the line every lap. G in a race, or Settings, changes the ghost.');}
+function boardTab(k){if(!boardIsOpen()||boardK(k)===BOARD.kind)return;blip(440,.05,'square',.04);boardOpen(BOARD.map,k);}
+/* take a lap (or a whole race) from the board as the ghost for its track */
+async function boardRace(){const r=BOARD.rows.find(q=>q.uid===BOARD.pick),map=BOARD.map,K=BOARD.kind,race=K==='races';if(!r||BOARD.busy)return;BOARD.busy=true;boardPaint('Fetching the ghost…');
+  try{const g=await CLOUD.boardGhost(map,r.uid,K);if(!g||!ghostCheck({t:g.t,d:g.d},boardLen(map),race?MAPS[map].laps:0))throw new Error('That '+(race?'race':'lap')+'’s ghost does not check out, so it will not be run.');
+    const V={t:g.t,d:g.d,name:g.name,c:g.car};if(race){V.race=true;V.laps=MAPS[map].laps;}try{localStorage.setItem('sora-ghost-rival-'+map,JSON.stringify(V));}catch(e){}if(map===MAP_ID){GHV=V;ghI=0;}ghostSet('rival');
+    BOARD.busy=false;boardPaint(g.name+'’s '+fmt(g.t)+' is now the ghost on '+MAPS[map].name+'. '+(race?'It runs the whole race beside you.':'It starts again from the line every lap.')+' G in a race, or Settings, changes the ghost.');}
   catch(e){BOARD.busy=false;boardPaint(e&&e.message||'Could not fetch the ghost.');}}
-/* the results sheet's leaderboard line: post the lap if it is new, then say where it stands */
-async function boardResult(){const el=$('resBoard');if(!el)return;if(!BOARD.on||!GH){el.textContent='';if($('resBoardL'))$('resBoardL').textContent='';return;}
-  $('resBoardL').textContent='Leaderboard · your fastest lap here, '+fmt(GH.t);el.textContent=boardCan()?'…':'sign in to post';if(!boardCan())return;const t=GH.t;
-  try{await boardSync(MAP_ID);const ms=Math.round(t*1000),a=await CLOUD.boardCount(MAP_ID,ms),n=await CLOUD.boardCount(MAP_ID);if($('resBoard')&&GH&&GH.t===t)el.textContent=(a+1)+(n?' of '+Math.max(n,a+1):'');}catch(e){el.textContent='–';}}
+/* the results sheet's leaderboard lines: post what is new, then say where each stands */
+async function boardResLine(k,G,lid,bid){const el=$(bid),lab=$(lid);if(!el||!lab)return;if(!BOARD.on||!G){el.textContent='';lab.textContent='';return;}const race=k==='races',t=G.t;
+  lab.textContent='Leaderboard · your fastest '+(race?'race':'lap')+' here, '+fmt(t);el.textContent=boardCan()?'…':'sign in to post';if(!boardCan())return;
+  try{await boardSync(MAP_ID,k);const ms=Math.round(t*1000),a=await CLOUD.boardCount(MAP_ID,ms,k),n=await CLOUD.boardCount(MAP_ID,undefined,k);if($(bid)===el)el.textContent=boardOrd(a+1)+(n?' of '+Math.max(n,a+1):'');}catch(e){el.textContent='–';}}
+function boardResult(){boardResLine('laps',GH,'resBoardL','resBoard');boardResLine('races',GHR,'resBoardRL','resBoardR');}
+/* ---- the two records on the track picker's front card ----
+   One line each for the fastest lap and the fastest race: the time, who holds it, and on the right your own place and time (your own best shows even signed out,
+   without a place). Asked for a third of a second after a card comes to the front, kept for 90 s, and asked again after you post something new. */
+function boardCardHtml(id){const c=BCARD.cache[id],me=CLOUD.sess&&CLOUD.sess.uid;let h='<span class="recHead">Leaderboard</span>';
+  for(const k of ['laps','races']){const d=c&&c[k],top=d&&d.top,mine=d&&d.mine,own=!!top&&top.uid===me;let mid,you='';
+    if(!c)mid='<b>…</b><em></em>';else if(c.err)mid='<b>–</b><em>not reachable just now</em>';
+    else if(!top)mid='<b>–</b><em>open · set the first</em>';else mid='<b>'+fmt(top.t)+'</b><em'+(own?' class="me"':'')+'>'+boardEsc(own?'You':top.name)+'</em>';
+    you=own?'<u class="me">Yours</u>':c&&!c.err&&mine?'<u>You '+(mine.rank?boardOrd(mine.rank)+' · ':'')+fmt(mine.t)+'</u>':'<u></u>';      /* always four cells a row, or the grid slips */
+    h+='<span class="recRow" data-k="'+k+'"><i>'+(k==='races'?'Fastest race':'Fastest lap')+'</i>'+mid+you+'</span>';}
+  return h;}
+function boardCardPaint(){if(!BCARD||!BOARD.on)return;const box=$('mapCards');if(!box)return;const id=MAP_IDS[mapSel];
+  [...box.children].forEach(b=>{const el=b.querySelector('.rec');if(!el)return;const on=b.dataset.id===id;if(el.hidden===on)el.hidden=!on;if(on){const h=boardCardHtml(id);if(el._h!==h){el._h=h;el.innerHTML=h;}}});
+  const c=BCARD.cache[id];if((!c||Date.now()-c.at>90000)&&!BCARD.busy[id]){clearTimeout(BCARD.timer);BCARD.timer=setTimeout(()=>{if(state==='maps'&&MAP_IDS[mapSel]===id)boardCardLoad(id);},c?0:330);}}
+async function boardCardLoad(id){if(BCARD.busy[id])return;BCARD.busy[id]=1;const out={at:Date.now()};
+  try{const tops=await Promise.all([CLOUD.boardTop(id,1,'laps'),CLOUD.boardTop(id,1,'races')]);
+    ['laps','races'].forEach((k,i)=>{const G=boardLocal(id,k);out[k]={top:tops[i][0]||null,mine:G?{t:G.t}:null};});BCARD.cache[id]=out;boardCardPaint();
+    if(boardCan())for(const k of ['laps','races']){const m=out[k].mine;if(!m)continue;const r=await boardSync(id,k),top=out[k].top;
+      if((r==='sent'||r==='same')&&(!top||m.t<top.t))out[k].top={uid:CLOUD.sess.uid,name:CLOUD.sess.name||'Player',t:m.t};
+      if(r!=='none')m.rank=await CLOUD.boardCount(id,Math.round(m.t*1000),k)+1;}
+    out.at=Date.now();BCARD.cache[id]=out;}
+  catch(e){BCARD.cache[id]=out.laps?Object.assign(out,{at:Date.now()}):{err:1,at:Date.now()-70000};}      /* could not be reached: asked again in 20 s */
+  BCARD.busy[id]=0;boardCardPaint();}
 if($('board')){$('btnBoard').hidden=!BOARD.on;
-  $('btnBoard').addEventListener('click',()=>{audioOn();boardOpen(MAP_IDS[mapSel]);});$('boardClose').addEventListener('click',boardClose);$('boardRace').addEventListener('click',boardRace);
-  $('boardList').addEventListener('click',e=>{const b=e.target.closest('.bRow');if(!b||BOARD.busy)return;BOARD.pick=b.dataset.uid;blip(440,.05,'square',.04);boardPaint('');});}
+  $('btnBoard').addEventListener('click',()=>{audioOn();boardOpen(MAP_IDS[mapSel],BOARD.kind);});$('boardClose').addEventListener('click',boardClose);$('boardRace').addEventListener('click',boardRace);
+  $('boardTabL').addEventListener('click',()=>boardTab('laps'));$('boardTabR').addEventListener('click',()=>boardTab('races'));
+  $('boardList').addEventListener('click',e=>{const b=e.target.closest('.bRow');if(!b||BOARD.busy)return;BOARD.pick=b.dataset.uid;blip(440,.05,'square',.04);boardPaint('');});
+  /* a record on the front card opens its board (taken before the card itself hears the click, which would start the race) */
+  $('mapCards').addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('.recRow');if(!r||!BOARD.on)return;e.stopPropagation();e.preventDefault();if(mapWait)return;audioOn();boardOpen(MAP_IDS[mapSel],r.dataset.k);},true);}
 /* ---------- simulation ---------- */
 /* Road handling (2026-12-02). The car now has a real heading: a bend turns the road away under it, so it has to be steered through
    (STEER_ASSIST = the share of each bend the steering follows by itself, so the keyboard stays usable), the tyres hold ROAD_G m/s2 of
@@ -9764,7 +9811,7 @@ function pause(){if(state==='race'||state==='count'){$('btnRestart').hidden=!!to
 function resume(){state=resumeTo;show('hud');}
 window.addEventListener('keydown',e=>{if(movedIsOpen())return;      /* "which progress?" after the move is answered with its two buttons, not a key */
   if(acctIsOpen()){if(e.key==='Escape')acctClose();return;}
-  if(boardIsOpen()){if(e.key==='Escape'){e.preventDefault();boardClose();}else if(e.key==='Enter'&&!$('boardRace').disabled){e.preventDefault();boardRace();}return;}      // the leaderboard sheet is open: the keys only close it or take the picked ghost      // the account sheet is open: typing belongs to its fields
+  if(boardIsOpen()){if(e.key==='Escape'){e.preventDefault();boardClose();}else if(e.key==='Enter'&&!$('boardRace').disabled){e.preventDefault();boardRace();}else if(!e.repeat&&(e.key==='ArrowLeft'||e.key==='ArrowRight'||e.key==='Tab'||/^[ad]$/i.test(e.key))){e.preventDefault();boardTab(BOARD.kind==='races'?'laps':'races');}return;}      // the leaderboard sheet is open: the keys only close it or take the picked ghost      // the account sheet is open: typing belongs to its fields
   if(!$('sellSheet').hidden){if(e.key==='Escape'){e.preventDefault();sellAskClose(false);}else if(e.key==='Enter'&&!e.repeat&&sellAsk&&(sellAsk.kind==='fit'||sellAsk.kind==='wear')){e.preventDefault();sellAskClose(true);}return;}      /* Enter only agrees to fitting a part; a sale of a rare part still has to be clicked */
   if(!$('tourSheet').hidden){if(e.key==='Escape'){e.preventDefault();tourClose();}else if(e.key==='Enter'&&!e.repeat&&!$('tourGo').hidden&&!$('tourGo').disabled){e.preventDefault();tourMain();}return;}
   if(!$('achSheet').hidden){if(e.key==='Escape'||e.key==='Enter'||e.key.toLowerCase()==='j'){e.preventDefault();achClose();}return;}
@@ -10130,7 +10177,7 @@ wx(id,o){if(id)WX.set(id);return {id:WX.id,name:WX.name,choice:WX.choice(),ids:W
     /** the Showdown (the Camaro is won, not bought): showdown() = its state; showOpen() goes to the Camaro's bay and opens its sheet; showCar(d) changes the car brought;
         showGo() starts the race; tourForce(place) ends it in that place; showLose() takes the Camaro away again (for testing) */
     /** the leaderboard (14d-board.js), for the live tests */
-    board:{sync:m=>boardSync(m||MAP_ID),open:m=>boardOpen(m||MAP_ID),race:()=>boardRace(),close:()=>boardClose(),check:(G,m)=>ghostCheck(G,boardLen(m||MAP_ID)),get state(){return {on:BOARD.on,map:BOARD.map,rows:BOARD.rows,pick:BOARD.pick,busy:BOARD.busy,mine:$('boardMine').textContent,msg:$('boardMsg').textContent,ghost:ghostMode(),rival:GHV?{t:GHV.t,name:GHV.name,n:GHV.d.length/4}:null,len:L,map0:MAP_ID};},pick(uid){BOARD.pick=uid;boardPaint('');}},
+    board:{sync:(m,k)=>boardSync(m||MAP_ID,k),open:(m,k)=>boardOpen(m||MAP_ID,k),tab:k=>boardTab(k),race:()=>boardRace(),close:()=>boardClose(),check:(G,m,laps)=>ghostCheck(G,boardLen(m||MAP_ID),laps|0),laps:()=>Object.fromEntries(MAP_IDS.map(id=>[id,MAPS[id].laps])),local:(m,k)=>{const G=boardLocal(m||MAP_ID,k);return G?{t:G.t,n:G.d.length/4,laps:G.laps,c:G.c}:null;},setRace(G){GHR=G;try{localStorage.setItem(GHR_KEY,JSON.stringify(G));}catch(e){}},card:()=>JSON.parse(JSON.stringify(BCARD.cache)),cardText:()=>{const b=$('mapCards').children[mapSel],e=b&&b.querySelector('.rec');return e&&!e.hidden?e.innerText:null;},fake(on,cache){BOARD.on=!!on;if(cache){Object.assign(BCARD.cache,cache);}refreshMaps();},get state(){return {on:BOARD.on,kind:BOARD.kind,label:$('boardLabel').textContent,map:BOARD.map,rows:BOARD.rows,pick:BOARD.pick,busy:BOARD.busy,mine:$('boardMine').textContent,msg:$('boardMsg').textContent,ghost:ghostMode(),rival:GHV?{t:GHV.t,name:GHV.name,n:GHV.d.length/4,race:!!GHV.race}:null,len:L,map0:MAP_ID};},pick(uid){BOARD.pick=uid;boardPaint('');}},
     showdown(){return {round:SHOW.round,next:SHOW.next,res:$('resRows')?$('resRows').textContent.slice(0,90):'',again:$('btnAgain')?$('btnAgain').textContent:'',on:SHOW.on,sheet:SHOW.sheet,wait:SHOW.wait,car:SHOW.car,ci:SHOW_CI,owned:SHOW_CI>=0&&save.owned.includes(CARS[SHOW_CI].id),state,sel,field:rivals.map(r=>r.name+' '+r.skill),title:$('tourTitle').textContent,body:$('tourBody').textContent,go:$('tourGo').textContent,alt:$('tourAlt').hidden?null:$('tourAlt').textContent,main:$('btnMain').textContent,carState:$('carState').textContent,chip:$('tourChip').hidden?null:$('tourChip').textContent,
       res:state==='results'?{head:$('resHead').textContent,map:$('resMap').textContent,rows:$('resRows').textContent.slice(0,160),again:$('btnAgain').hidden?null:$('btnAgain').textContent,tracks:!$('btnTracks').hidden,back:$('btnBack').textContent}:null};},
     showOpen(){toGarage();sel=SHOW_CI;gx=BAY[sel];refreshGarage();garageMain();return api.showdown();},showCar(d){showCar(d||1);return SHOW.car;},showGo(){showGo();return state;},again(){againMain();return state;},back(){toGarage();return {state,sel,name:CARS[sel].name,main:$('btnMain').textContent,carState:$('carState').textContent};},showLose(){save.owned=save.owned.filter(id=>id!==CARS[SHOW_CI].id);store();return save.owned;},
