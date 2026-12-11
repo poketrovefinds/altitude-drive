@@ -57,6 +57,7 @@
 .mini{padding:.5em 1em;font-size:.78rem}
 #account{z-index:40;background:rgba(11,6,22,.6);pointer-events:auto}
 #account>div{max-width:27rem;max-height:94vh;overflow:auto}
+#moved{z-index:41;background:rgba(11,6,22,.72);pointer-events:auto}#moved>div{max-width:27rem;max-height:94vh;overflow:auto}#moved .soft{color:var(--soft);font-size:.9rem;line-height:1.45;margin:0}#moved .btns.col{flex-direction:column;align-items:stretch}
 #acctForm{display:flex;flex-direction:column;gap:.9rem}
 #account label{display:flex;flex-direction:column;gap:.3rem}
 #account input{font:inherit;font-weight:500;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--edge);padding:.7em .8em;width:100%;box-sizing:border-box;user-select:text;-webkit-user-select:text;touch-action:auto;outline:none;border-radius:0}
@@ -822,6 +823,14 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 </head>
 <body>
 
+<script>
+/* The move (2026-12-10): the game went from poketrovefinds.github.io/altitude-drive to altitudedrive.online, and progress saved in a browser at the old address stayed
+   there. Each browser is sent once, on a plain visit, to a small page at the old address that reads that progress and comes straight back with it (01-save.js takes it
+   in). Only on the real site, never inside another page, not for crawlers, and not after June 2027. The mark is written first, so a browser can only ever go once. */
+(function(){try{if(location.hostname!=='altitudedrive.online'||location.hash.length>1||window.top!==window||Date.now()>Date.UTC(2027,6,1)||/bot|crawl|spider|preview|headless|lighthouse/i.test(navigator.userAgent))return;
+  var K='altitude-moved-1';if(localStorage.getItem(K))return;localStorage.setItem(K,'1');if(localStorage.getItem(K)!=='1')return;
+  location.replace('https://poketrovefinds.github.io/altitude-move/');}catch(e){}})();
+</script>
 
 <canvas id="gl"></canvas>
 <div id="titleBg" aria-hidden="true"></div>
@@ -1000,6 +1009,14 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
     <div class="btns"><button type="button" id="acctClose">Close</button></div>
   </div>
 </section>
+<section id="moved" class="layer sheet" hidden>
+  <div class="glass">
+    <div class="label">Welcome back</div>
+    <h2>Which progress?</h2>
+    <p class="soft">The game has a new address, and your progress from the old one was found in this browser. You have also played here since. Only one can be kept; the other is erased.</p>
+    <div class="btns col"><button type="button" class="go" id="movedA">Before the move</button><button type="button" id="movedB">This browser</button></div>
+  </div>
+</section>
 <section id="creditsSheet" class="layer sheet" hidden>
   <div class="glass">
     <h2 class="plate">Credits</h2>
@@ -1083,7 +1100,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 10, 2026, 5:05 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 10, 2026, 8:12 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -1220,7 +1237,28 @@ const CARS=[
    a stat it does not list is 1. None is below 1, so no car anyone owns got worse. (2) The roster is in price order, so the bays run from the starter to the dearest car.
    Nothing may refer to a car by its place in this list: use its id (the rivals in 11-raceobjects.js do). */
 CARS.sort((a,b)=>a.cost-b.cost);
-const KEY='sora-drive-save-1';
+const KEY='sora-drive-save-1',OLD_KEY='altitude-old-save-1';
+/* The move (2026-12-10, the player: "why didn't my friends progress save"). The game went from poketrovefinds.github.io/altitude-drive to altitudedrive.online, and a
+   browser keeps a site's saved data per address, so everyone who had played without an account opened the new address on an empty save. Their progress is still in
+   their browser, under the old address. So each browser is sent once (the script at the top of the page) to a page that still lives at the old address
+   (dev/move-bridge, the repository poketrovefinds/altitude-move), which reads the save there and comes straight back with it after #moved= in the address.
+   What is done with it here, before the save is loaded:
+   - it holds no progress: nothing.
+   - this browser has no progress at the new address: it becomes this browser's save (and, if an account is signed in here on an empty save, that account's).
+   - both hold progress and belong to the same account: the newer one stays.
+   - both hold progress otherwise: it is put aside under OLD_KEY and the player is asked which to keep (the #moved sheet, wired in 18-boot.js). */
+const savePlayed=s=>!!s&&((s.credits|0)>0||(s.owned||[]).length>1||(s.inv||[]).length>0||(s.races|0)>0||s.best>0);
+let MOVE_OLD=null,MOVE_IN=false;
+{let m=null;try{m=/(?:^|[#&])moved=([A-Za-z0-9_-]*)/.exec(location.hash);}catch(e){}
+  if(m){try{const rest=location.hash.replace(/^#/,'').split('&').filter(x=>x&&!/^moved=/.test(x)).join('&');history.replaceState(null,'',location.pathname+location.search+(rest?'#'+rest:''));}catch(e){}
+    try{if(m[1].length>1){const bin=atob(m[1].replace(/-/g,'+').replace(/_/g,'/')),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+      const old=JSON.parse(new TextDecoder().decode(u));let cur=null;try{cur=JSON.parse(localStorage.getItem(KEY));}catch(e){}if(!cur||!Array.isArray(cur.owned))cur=null;
+      if(old&&Array.isArray(old.owned)&&savePlayed(old)){
+        const take=()=>{if(cur&&cur.acct&&cur.acct!==old.acct){old.acct=cur.acct;old.t=Date.now();}old.mine=1;localStorage.setItem(KEY,JSON.stringify(old));MOVE_IN=true;};
+        if(!savePlayed(cur))take();
+        else if(old.acct&&cur.acct===old.acct){if((old.t||0)>(cur.t||0))take();}
+        else localStorage.setItem(OLD_KEY,JSON.stringify(old));}}}catch(e){}}
+  try{const o=JSON.parse(localStorage.getItem(OLD_KEY));if(o&&Array.isArray(o.owned))MOVE_OLD=o;}catch(e){}}
 let save={credits:0,owned:['kaze'],car:'kaze',best:0};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.owned))save=Object.assign(save,s);}catch(e){}
 /* 2026-12-05: four bays changed car (the repeat EVO38s went). Whoever owned one owns the car that took its bay, with the colour, decal, wheels and parts they had on it. */
@@ -1229,8 +1267,8 @@ try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.owned))s
 save.owned=save.owned.filter(id=>CARS.some(c=>c.id===id));if(!save.owned.includes('kaze'))save.owned.unshift('kaze');if(!CARS.some(c=>c.id===save.car))save.car='kaze';   // cars that no longer exist drop out of old saves
 /* store(): every change to the save goes through here. save.t = when it was last written and save.mine = "someone has played on this save" (set once the
    game has started, so a save that was only ever created is not mistaken for progress) are what the account sync in 01b-cloud.js compares. */
-var STARTED=false;
-const store=()=>{save.t=Date.now();if(STARTED)save.mine=1;try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}if(CLOUD)CLOUD.touch();};
+var STARTED=false,FROZEN=false;   // FROZEN: another save has just been put in this one's place and the page is about to reload; nothing may write over it
+const store=()=>{if(FROZEN)return;save.t=Date.now();if(STARTED)save.mine=1;try{localStorage.setItem(KEY,JSON.stringify(save));}catch(e){}if(CLOUD)CLOUD.touch();};
 /* Gifts: credits the player asked to be handed (2026-12-04: "can you give me 100000 credits"). Each id is paid once per save and remembered in save.gifts, so a reload does not pay it again.
    To give more, add a new id here; do not raise an old one, it has already been paid. */
 const GIFTS={};   /* 2026-12-05: the 100,000 CR hand-out (id g1204) was taken out, because on the public site every new player was starting with it. Saves that were already paid keep it. */
@@ -9724,7 +9762,8 @@ function step(dt){padPoll();sfxSet();MUSIC.tick();LOBBY.tick();if(DBG.frozen)dt=
 function confirmKey(){if(state==='title'){audioOn();toGarage();}else if(state==='garage')garageMain();else if(state==='maps')pickMap();else if(state==='results')againMain();else if(state==='pause')resume();else if(state==='count')introSkip();}
 function pause(){if(state==='race'||state==='count'){$('btnRestart').hidden=!!tourRace;$('btnQuit').textContent=tourRace?'Forfeit the cup':'Locker room';resumeTo=state;state='pause';show('pause');engineSound(0,0,false);}}
 function resume(){state=resumeTo;show('hud');}
-window.addEventListener('keydown',e=>{if(acctIsOpen()){if(e.key==='Escape')acctClose();return;}
+window.addEventListener('keydown',e=>{if(movedIsOpen())return;      /* "which progress?" after the move is answered with its two buttons, not a key */
+  if(acctIsOpen()){if(e.key==='Escape')acctClose();return;}
   if(boardIsOpen()){if(e.key==='Escape'){e.preventDefault();boardClose();}else if(e.key==='Enter'&&!$('boardRace').disabled){e.preventDefault();boardRace();}return;}      // the leaderboard sheet is open: the keys only close it or take the picked ghost      // the account sheet is open: typing belongs to its fields
   if(!$('sellSheet').hidden){if(e.key==='Escape'){e.preventDefault();sellAskClose(false);}else if(e.key==='Enter'&&!e.repeat&&sellAsk&&(sellAsk.kind==='fit'||sellAsk.kind==='wear')){e.preventDefault();sellAskClose(true);}return;}      /* Enter only agrees to fitting a part; a sale of a rare part still has to be clicked */
   if(!$('tourSheet').hidden){if(e.key==='Escape'){e.preventDefault();tourClose();}else if(e.key==='Enter'&&!e.repeat&&!$('tourGo').hidden&&!$('tourGo').disabled){e.preventDefault();tourMain();}return;}
@@ -10271,7 +10310,16 @@ function notice(big,small,sec){const e=document.createElement('div'),b=document.
   b.style.cssText='font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack);font-size:clamp(1.3rem,3.4vw,2.4rem);color:#fff';
   m.style.cssText='font-family:var(--body);font-weight:700;font-size:.8rem;letter-spacing:.16em;text-transform:uppercase;color:var(--peach);margin-top:.35rem';
   e.appendChild(b);e.appendChild(m);document.body.appendChild(e);requestAnimationFrame(()=>{e.style.opacity=1;});setTimeout(()=>{e.style.opacity=0;setTimeout(()=>e.remove(),500);},(sec||3)*1000);}
-const begin=()=>CLOUD.start().then(boot,boot).then(claimCode);
+/* Progress that came over from the game's old address (the move, 01-save.js). Taken in silently: a line to say so. Both addresses hold progress: the player picks one. */
+function movedIsOpen(){const e=$('moved');return !!e&&!e.hidden;}
+function movedPaint(){const e=$('moved');if(!e)return;e.hidden=!MOVE_OLD;if(!MOVE_OLD)return;$('movedA').textContent='Before the move · '+acctSum(MOVE_OLD);$('movedB').textContent='This browser · '+acctSum(save);}
+if($('moved')){
+  $('movedA').addEventListener('click',()=>{const o=MOVE_OLD;if(!o)return;MOVE_OLD=null;if(save.acct)o.acct=save.acct;o.t=Date.now();o.mine=1;FROZEN=true;      /* newer than the account's copy, so the account takes it at the next start */
+    try{localStorage.setItem(KEY,JSON.stringify(o));localStorage.removeItem(OLD_KEY);}catch(e){}
+    if(window.__noReload){window.__reloads=(window.__reloads|0)+1;movedPaint();}else location.reload();});
+  $('movedB').addEventListener('click',()=>{MOVE_OLD=null;try{localStorage.removeItem(OLD_KEY);}catch(e){}movedPaint();});}
+function movedHello(){movedPaint();if(MOVE_IN){MOVE_IN=false;notice('Welcome back','Your progress from the old address is here',6);}}
+const begin=()=>CLOUD.start().then(boot,boot).then(movedHello).then(claimCode);
 fontReady.then(()=>{fontsIn();warmThumbs();begin();},()=>{begin();});
 })();
 </script>
