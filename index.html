@@ -1108,7 +1108,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 10, 2026, 9:03 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 10, 2026, 9:10 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -1413,6 +1413,8 @@ CLOUD=(function(){
     const j=await fs('POST','/boards/'+map+':runAggregationQuery',{structuredAggregationQuery:{structuredQuery:q,aggregations:[{alias:'n',count:{}}]}});return j&&j[0]&&j[0].result?fnum(j[0].result.aggregateFields.n):0;}
   /* one player's entry with its ghost: {uid,name,t,car,at,d} or null */
   async function boardGhost(map,uid,k){const d=await fs('GET','/boards/'+map+'/'+bk(k)+'/'+encodeURIComponent(uid));if(!d||!d.fields||!d.fields.g)return null;const r=brow(d);try{r.d=JSON.parse(d.fields.g.stringValue);}catch(e){return null;}return Array.isArray(r.d)?r:null;}
+  /* this account's own time on a board, in milliseconds, or null if it has none (without the ghost) */
+  async function boardMine(map,k){if(!sess)return null;const d=await fs('GET','/boards/'+map+'/'+bk(k)+'/'+encodeURIComponent(sess.uid)+'?mask.fieldPaths=t');return d&&d.fields&&d.fields.t?fnum(d.fields.t):null;}
   /* post this account's lap: o = {ms, car, n, g}. The time of posting is filled in by the server */
   async function boardPost(map,o,k){if(!sess||!sess.ver)throw new Error('Not signed in.');const name=FSDOCS+'/boards/'+map+'/'+bk(k)+'/'+sess.uid;
     await fs('POST',':commit',{writes:[{update:{name,fields:{name:{stringValue:String(sess.name||'').slice(0,24)||'Player'},t:{integerValue:String(o.ms)},car:{stringValue:String(o.car||'').slice(0,24)},n:{integerValue:String(o.n)},v:{integerValue:'1'},g:{stringValue:o.g}}},
@@ -1424,7 +1426,7 @@ CLOUD=(function(){
     return Promise.race([confirm().catch(()=>{if(sess)say(sess.ver?'offline':'verify');}),new Promise(r=>setTimeout(r,3500))]);}
   if(on){addEventListener('pagehide',()=>{if(sess&&dirty&&!busy&&!pick&&sess.id&&Date.now()<sess.exp-5000){clearTimeout(timer);push(true);}});
     document.addEventListener('visibilitychange',()=>{if(document.hidden&&sess&&dirty&&!busy&&!pick){clearTimeout(timer);push(true);}if(!document.hidden&&sess&&!sess.ver)confirm().catch(()=>{});});}      /* back from the mail app: has the link been opened? */
-  return {on,get sess(){return sess;},get status(){return status;},get pick(){return pick;},touch,start,signUp,signIn,signOut,reset,remove,choose,confirm,resend,attest,boards,boardTop,boardCount,boardGhost,boardPost,
+  return {on,get sess(){return sess;},get status(){return status;},get pick(){return pick;},touch,start,signUp,signIn,signOut,reset,remove,choose,confirm,resend,attest,boards,boardTop,boardCount,boardGhost,boardPost,boardMine,
     flush(){clearTimeout(timer);return push();},onChange(f){listeners.push(f);}};
 })();
 
@@ -3118,9 +3120,13 @@ const TUN=(()=>{
       /* how much of the lamps' light reaches each part of the bay: most beside the ring, least half a bay away */
       g.globalCompositeOperation='multiply';const k=o.dim||1,gr=g.createLinearGradient(0,0,0,h),c=v=>{v=Math.round(255*v*k);return 'rgb('+v+','+v+','+Math.round(v*1.04)+')';};
       if(rings){gr.addColorStop(0,c(.30));gr.addColorStop(.34,c(.46));gr.addColorStop(.5,c(.98));gr.addColorStop(.66,c(.46));gr.addColorStop(1,c(.30));}else{gr.addColorStop(0,c(.4));gr.addColorStop(1,c(.4));}
-      g.fillStyle=gr;g.fillRect(0,0,w,h);g.globalCompositeOperation='source-over';
-      if(rings){const hz=g.createLinearGradient(0,ringY-34,0,ringY+34);hz.addColorStop(0,'rgba(225,238,255,0)');hz.addColorStop(.5,'rgba(225,238,255,.38)');hz.addColorStop(1,'rgba(225,238,255,0)');g.fillStyle=hz;g.fillRect(0,ringY-34,w,68);
-        g.fillStyle='#dde6ee';g.fillRect(0,ringY-4,w,8);}
+      /* 2026-12-10, the player, with a picture from inside a turbine hall: "the lights cut into the road". The ring of light ran the whole way round, across the
+         bands a car drives on. Now the ring, its haze and its pool of light all stop at the coloured line where the driving band begins (x0..x0+xw is the wall
+         and roof between the two bands); the bands themselves are lit evenly, like a road. */
+      const x0=ride?ride*w+3:0,xw=ride?(1-2*ride)*w-6:w;
+      g.fillStyle=gr;g.fillRect(x0,0,xw,h);if(ride){g.fillStyle=c(.4);g.fillRect(0,0,x0,h);g.fillRect(x0+xw,0,w-x0-xw,h);}g.globalCompositeOperation='source-over';
+      if(rings){const hz=g.createLinearGradient(0,ringY-34,0,ringY+34);hz.addColorStop(0,'rgba(225,238,255,0)');hz.addColorStop(.5,'rgba(225,238,255,.38)');hz.addColorStop(1,'rgba(225,238,255,0)');g.fillStyle=hz;g.fillRect(x0,ringY-34,xw,68);
+        g.fillStyle='#dde6ee';g.fillRect(x0,ringY-4,xw,8);}
       if(o.lamps!==false){const lw=w*(o.lampU||.07),x0=w/2-lw/2;      /* a lamp on the crown where one bay meets the next, and the pool of light it throws on the roof */
         for(const y of [0,h]){const rg=g.createRadialGradient(w/2,y,0,w/2,y,lw*1.5);rg.addColorStop(0,'rgba(255,240,214,.55)');rg.addColorStop(1,'rgba(255,240,214,0)');g.fillStyle=rg;g.fillRect(w/2-lw*1.5,y-lw,lw*3,lw*2);}
         g.fillStyle='#fff3dc';g.fillRect(x0,0,lw,9);g.fillRect(x0,h-9,lw,9);}
@@ -9209,7 +9215,7 @@ function tutPaint(){const e=$('tutBox');if(!e)return;e.hidden=!TUT.on;if(!TUT.on
    but make it a cool and consice". So: (1) a second board a track, fastest whole race (the Best race ghost's recording, k = 'races'; everything below takes k),
    posted the same way; (2) the front card on the track picker carries both records under its blurb: who holds each, and where you stand (boardCard*). A row
    opens that board; the sheet has a tab for each. A race taken from the board runs as a whole-race ghost (GHV.race). */
-var BOARD={on:CLOUD.boards,map:null,kind:'laps',rows:[],pick:null,busy:false,seq:0},BCARD={cache:{},busy:{},timer:0};
+var BOARD={on:CLOUD.boards,map:null,kind:'laps',rows:[],pick:null,busy:false,seq:0,refused:{}},BCARD={cache:{},busy:{},timer:0};
 const BOARD_SENT='altitude-board-sent-1',boardLens={},boardK=k=>k==='races'?'races':'laps';
 const boardLen=id=>id===MAP_ID?L:(boardLens[id]||(boardLens[id]=makeTrack(MAPS[id].cp,MAPS[id]).L));
 /* is this recording a believable lap of a track len metres long (laps = 0), or a believable race of that many laps? */
@@ -9225,7 +9231,12 @@ const boardCan=()=>BOARD.on&&!!CLOUD.sess&&!!CLOUD.sess.ver;
 /* post this browser's fastest lap (or race) on a track if the account's board entry does not have it yet. Answers 'sent', 'same', 'none', 'off' or 'fail' */
 async function boardSync(map,k){k=boardK(k);if(!boardCan())return 'off';const G=boardLocal(map,k);if(!G||!ghostCheck(G,boardLen(map),k==='races'?MAPS[map].laps:0))return 'none';
   const ms=Math.round(G.t*1000),S=boardSent(),u=CLOUD.sess.uid,mine=S[u]||(S[u]={}),key=k==='races'?map+'/race':map;if(mine[key]&&mine[key]<=ms)return 'same';
-  try{await CLOUD.boardPost(map,{ms,car:G.c||'',n:G.d.length/4,g:JSON.stringify(G.d)},k);}catch(e){if(e.code!==403)return 'fail';}      /* 403: the board already holds a faster one of this account's (another device), or a time the server will not take: either way there is nothing to send again */
+  const rk=u+'|'+key+'|'+ms;if(BOARD.refused[rk]&&Date.now()-BOARD.refused[rk]<60000)return 'fail';
+  /* Refused (403) has two meanings. The board already holds this time or a faster one of this account's (another device): nothing to send, remember it as sent.
+     Or the server would not take the write just then (no bot-check pass in the first moment after the page opens, or a time under the track's floor): it is NOT
+     remembered as sent, and is tried again, at the soonest a minute later. Before 2026-12-10 evening both were remembered as sent, so a time refused once never went up. */
+  try{await CLOUD.boardPost(map,{ms,car:G.c||'',n:G.d.length/4,g:JSON.stringify(G.d)},k);}
+  catch(e){if(e.code!==403)return 'fail';let have=null;try{have=await CLOUD.boardMine(map,k);}catch(e2){BOARD.refused[rk]=Date.now();return 'fail';}if(have===null||have>ms){BOARD.refused[rk]=Date.now();return 'fail';}}
   mine[key]=ms;try{localStorage.setItem(BOARD_SENT,JSON.stringify(S));}catch(e){}if(BCARD.cache[map])BCARD.cache[map].at=0;return 'sent';}
 const boardCar=id=>{const c=CARS.find(q=>q.id===id);return c?c.name:'–';},boardDay=ms=>ms?new Date(ms).toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
 const boardEsc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -9262,7 +9273,7 @@ function boardResult(){boardResLine('laps',GH,'resBoardL','resBoard');boardResLi
 function boardCardHtml(id){const c=BCARD.cache[id],me=CLOUD.sess&&CLOUD.sess.uid;let h='<span class="recHead">Leaderboard</span>';
   for(const k of ['laps','races']){const d=c&&c[k],top=d&&d.top,mine=d&&d.mine,own=!!top&&top.uid===me;let mid,you='';
     if(!c)mid='<b>…</b><em></em>';else if(c.err)mid='<b>–</b><em>not reachable just now</em>';
-    else if(!top)mid='<b>–</b><em>open · set the first</em>';else mid='<b>'+fmt(top.t)+'</b><em'+(own?' class="me"':'')+'>'+boardEsc(own?'You':top.name)+'</em>';
+    else if(!top)mid='<b>–</b><em>open · set the first</em>';else mid='<b>'+fmt(top.t)+'</b><em'+(own?' class="me"':'')+'>'+boardEsc(top.name)+'</em>';
     you=own?'<u class="me">Yours</u>':c&&!c.err&&mine?'<u>You '+(mine.rank?boardOrd(mine.rank)+' · ':'')+fmt(mine.t)+'</u>':'<u></u>';      /* always four cells a row, or the grid slips */
     h+='<span class="recRow" data-k="'+k+'"><i>'+(k==='races'?'Fastest race':'Fastest lap')+'</i>'+mid+you+'</span>';}
   return h;}
