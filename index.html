@@ -444,8 +444,23 @@ button.cell.locked:hover .pic{filter:none}
 #rvGrid{display:none}
 #reveal.multi .rv-stage{width:min(96vw,46rem);height:min(94vh,35rem)}
 #reveal.multi .rv-card{display:none}
-#reveal.multi #rvGrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.5rem;position:absolute;left:0;right:0;top:0;z-index:2;cursor:default}
+#reveal.multi #rvGrid{display:grid;grid-template-columns:repeat(var(--rvn,5),minmax(0,1fr));gap:.5rem;position:absolute;left:0;right:0;top:0;z-index:2;cursor:default}
 #reveal.multi:not(.p3) #rvGrid{visibility:hidden}
+#reveal.multi.few #rvGrid{top:15%;width:min(100%,calc(var(--rvn)*12.5rem));margin-inline:auto;gap:.8rem}#reveal.multi.few .rvMini b{font-size:.9rem}#reveal.multi.few .rvMini small{font-size:.7rem}#reveal.multi.few .rvMini span{font-size:.62rem}      /* the daily crate: two to four things in one row of larger cards */
+/* the daily crate (11b-cosmetics.js): its plate in the locker room, under the wallet, and its card at the head of the workshop's Crates tab. --cc = the colour of its kind */
+#btnDaily{grid-column:2;grid-row:2;justify-self:end;align-self:start;display:flex;align-items:center;gap:.6rem;margin-top:.4rem;padding:.3rem .95rem .3rem .4rem;border:1px solid color-mix(in srgb,var(--cc) 45%,transparent);background:linear-gradient(100deg,color-mix(in srgb,var(--cc) 24%,rgba(18,8,30,.84)),rgba(18,8,30,.84) 72%);text-align:left;transition:transform .18s cubic-bezier(.16,1,.3,1),border-color .18s}
+#btnDaily img{display:block;width:3.2rem;height:auto;flex:none}#btnDaily:not(.ready) img{filter:saturate(.4) brightness(.7)}
+#btnDaily .label{display:block;font-size:.6rem;letter-spacing:.16em;color:var(--ink)}#btnDaily kbd{margin-left:.8em;vertical-align:0}
+#btnDaily b{display:block;margin-top:.12rem;font-size:.98rem;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--soft)}
+#btnDaily.ready{border-color:var(--cc);animation:dailyGlow 2.2s ease-in-out infinite}#btnDaily.ready b{color:var(--cc)}
+#btnDaily:hover{transform:translateX(-3px);border-color:var(--cc)}
+@keyframes dailyGlow{0%,100%{box-shadow:0 0 0 transparent}50%{box-shadow:0 0 22px color-mix(in srgb,var(--cc) 60%,transparent)}}
+.crateRow.daily{margin-bottom:.6rem}.crateRow.daily.ready .crateCard{border-color:var(--cc)}
+.dTier{display:inline-block;margin-left:.8em;padding:.2em .65em .22em;font:700 .6rem/1.2 var(--body);font-style:normal;letter-spacing:.16em;text-transform:uppercase;-webkit-text-stroke-width:0;background:var(--cc);color:#1b0a22;vertical-align:.25em}
+.dProg{display:flex;align-items:center;flex-wrap:wrap;gap:.25rem .7rem;margin-top:.12rem}
+.dBar{flex:none;width:5.5rem;height:.3rem;background:rgba(255,255,255,.14)}.dBar i{display:block;height:100%;background:var(--cc)}
+.dAcct{display:inline-flex;align-items:center;gap:.4em;font-weight:700;color:var(--ink)}.dAcct.on{color:#5fe08f}.dAcct .ico{width:.85em;height:.85em}
+@media (prefers-reduced-motion:reduce){#btnDaily.ready{animation:none}#btnDaily{transition:none}}
 #reveal.multi.p3 .rv-crate{opacity:0}
 .rvMini{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:.12rem;padding:.5rem .35rem .45rem;text-align:center;border:1.5px solid var(--rc);background:linear-gradient(180deg,color-mix(in srgb,var(--rc) 20%,rgba(16,8,30,.94)),rgba(16,8,30,.94) 62%);box-shadow:0 0 16px color-mix(in srgb,var(--rc) 38%,transparent)}
 .rvMini img{display:block;width:74%;aspect-ratio:1;height:auto;object-fit:contain}
@@ -701,6 +716,7 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 @media (max-width:640px){
   #btnPrev{left:var(--pl)}
   #garage{grid-template-columns:minmax(0,1fr)}
+  #btnDaily{grid-column:1;align-self:end;margin:0}
   #help{display:none}
   #hud .tl{gap:.8rem}
   #mode{top:4.2rem}
@@ -940,6 +956,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
     <div class="label" id="carPay"></div>
     <div id="carState"></div>
   </div>
+  <button id="btnDaily" type="button" hidden><img id="dailyArt" alt=""><span><span class="label">Daily crate · <span id="dailyKind"></span><kbd>U</kbd></span><b id="dailyState"></b></span></button>
   <div class="actions">
     <div><button id="btnAcct2" type="button" hidden>Account</button><button id="btnOpts" type="button">Settings<kbd>O</kbd></button><button id="btnAlbum">Collection<kbd>V</kbd></button><button id="btnShop">Workshop<kbd>X</kbd></button><button id="btnAch">Awards<kbd>J</kbd></button><button id="btnTour">Cup<kbd>T</kbd></button><button id="btnTrain" type="button">Training<kbd>L</kbd></button><button class="go" id="btnMain">Race</button></div>
   </div>
@@ -1129,7 +1146,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 11, 2026, 9:01 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 14, 2026, 2:21 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -7521,6 +7538,45 @@ function openCrate(cid,n){n=n===10?10:1;const cr=CRATES.find(c=>c.id===cid);if(!
   const drops=[];for(let k=0;k<n;k++)drops.push(rollCrate(cr));achCrates(drops);store();lastDrop=drops.reduce((a,b)=>b.it.rar>a.it.rar?b:a);
   refreshShop();startReveal(cr,lastDrop,n>1?drops:null);}
 
+/* ---- the daily crate (2026-12-14, the player: "make a daily crate opening depending on how much progress you have if you have an account too") ----
+   One free crate each calendar day by the player's own clock (local midnight starts a new day). What is in it follows the player's progress, counted in award
+   gears (achTotal, 14c-extras.js: every level of every award reached, so racing, winning, collecting and exploring all count). DAILY = the five kinds, named and
+   coloured as the gear badges are: at = the gears it takes, n = how many things it holds, odds = the chance of each rarity for each of them. Bronze is an
+   ordinary crate, Gold a Prime Crate, and Pink stays under the 3% Mythic / 1% Altitude the player set for Prime on 2026-12-03. It deals as a Prime Crate does:
+   any kind of thing, new ones first.
+   An account adds DAILY_ACCT more things to the crate once its email is confirmed. Where accounts are off (the claude.ai page) nothing is said about one.
+   MY READING of "if you have an account too" (not confirmed): everyone gets the crate and an account makes it better. If it was meant for accounts only:
+   set DAILY_ONLY_ACCT to true (the card then asks for a sign-in and DAILY_ACCT should go to 0).
+   save.daily = {d: the day it was last opened (days since 1970 on the player's clock), n: how many have been opened}. It is part of the save, so it goes to the
+   account with everything else, and a crate opened on one device is opened on the others. A clock put forward opens tomorrow's crate today and then has to
+   wait until the real date has passed that day, so nothing is gained by it. */
+const DAILY=[{name:'Bronze',col:'#c98a52',at:0,n:1,odds:[61,26,9,3,.8,.2]},{name:'Silver',col:'#cfd6e4',at:8,n:1,odds:[44,34,15,5.5,1.2,.3]},{name:'Gold',col:'#ffc531',at:20,n:2,odds:[22,41.5,24,10,2,.5]},
+  {name:'Aqua',col:'#6ff3ff',at:35,n:2,odds:[14,40,29,14,2.4,.6]},{name:'Pink',col:'#ff4fa3',at:55,n:3,odds:[8,37.5,32,19,2.7,.8]}],DAILY_ACCT=1,DAILY_ONLY_ACCT=false;
+if(!plain(save.daily)||!(save.daily.d>0))delete save.daily;
+let dailyShift=0;      // tests only: the clock moved on by this many milliseconds (__sora.daily)
+const dailyNow=()=>Date.now()+dailyShift,dailyDay=t=>Math.floor((t-new Date(t).getTimezoneOffset()*60000)/864e5);
+/* where the daily crate stands: its kind (k, T), the next kind up, the gears earned, the account ('off' = this copy has no accounts, 'out', 'verify' = email not
+   confirmed yet, 'in'), how many things it holds today (n), whether it can be opened (ready) and if not how long until it can (wait, ms) */
+function dailyInfo(){const gears=achTotal(),now=dailyNow(),today=dailyDay(now);let k=0;for(let i=0;i<DAILY.length;i++)if(gears>=DAILY[i].at)k=i;
+  const T=DAILY[k],acct=!CLOUD.on?'off':!CLOUD.sess?'out':CLOUD.sess.ver?'in':'verify',bonus=acct==='in'?DAILY_ACCT:0,last=plain(save.daily)?Math.floor(save.daily.d):-1,
+    shut=DAILY_ONLY_ACCT&&acct!=='in'&&acct!=='off',ready=today>last&&!shut;
+  let wait=0;if(today<=last){const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()+last+1-today);wait=Math.max(0,d.getTime()-now);}
+  return {k,T,next:DAILY[k+1]||null,gears,acct,bonus,shut,n:T.n+bonus,ready,wait,today};}
+const dailyCrate=I=>({id:'daily',free:1,name:I.T.name+' Daily Crate',jp:'日',col:I.T.col,cost:0,type:null,odds:I.T.odds});
+const dailyWait=ms=>{const m=Math.ceil(ms/60000);return m>=2880?Math.ceil(m/1440)+' days':m>=60?Math.floor(m/60)+' h '+String(m%60).padStart(2,'0')+' min':m>1?m+' min':'1 min';};
+function openDaily(){if(rv)return false;const I=dailyInfo();if(!I.ready)return false;const cr=dailyCrate(I),drops=[];
+  save.daily={d:I.today,n:((plain(save.daily)&&save.daily.n)|0)+1};
+  for(let k=0;k<I.n;k++)drops.push(rollCrate(cr));achCrates(drops);store();lastDrop=drops.reduce((a,b)=>b.it.rar>a.it.rar?b:a);
+  refreshShop();startReveal(cr,lastDrop,drops.length>1?drops:null);return true;}
+/* the plate in the locker room (#btnDaily, under the wallet): the crate in its colour and "Open free" or the time left. Pressing it (or U) goes to the workshop's
+   Crates tab and, if today's crate is still shut, opens it there. */
+function dailyChip(){const b=$('btnDaily');if(!b)return;const I=dailyInfo(),art=crateIcon(dailyCrate(I)),im=$('dailyArt');b.hidden=false;b.style.setProperty('--cc',I.T.col);b.classList.toggle('ready',I.ready);
+  if(im.getAttribute('src')!==art)im.src=art;$('dailyKind').textContent=I.T.name;$('dailyState').textContent=I.ready?'Open free':I.shut?'Sign in to open':'In '+dailyWait(I.wait);}
+function dailyMain(){if(state!=='garage')return;audioOn();shopTab='crates';toShop();openDaily();}
+/* the time left counts down on whichever of the two is on screen, and both change over when the day does */
+setInterval(()=>{if(document.hidden||rv)return;if(state==='garage'){dailyChip();return;}if(state!=='shop'||shopTab!=='crates')return;
+  const e=$('dailyEm'),row=e&&e.closest('.crateRow');if(!row)return;const I=dailyInfo();if(I.ready!==row.classList.contains('ready'))refreshShop(true);else if(!I.ready&&!I.shut)e.innerHTML='<span>Next in</span>'+dailyWait(I.wait);},15000);
+
 /* ---- the opening: the crate rattles (longer for a rarer drop, its seams glowing in the rarity's colour), the lid blows off, the reward card comes out.
    The drop is already in the save when this starts, so closing or skipping it loses nothing. A click or Enter/Space skips to the card, then closes. ---- */
 let rv=null;
@@ -7531,8 +7587,8 @@ const miniNote=d=>d.it.type==='part'?'+'+Math.round(d.it.bonus*100)+'% '+PSTAT[d
    climbs through every rarity's colour one step at a time, then a white-out, shock rings, a beam, the tier's name across the screen and a card that keeps shining.
    drops = the ten of a ten-crate opening (class multi): the card is replaced by a grid that deals itself out. */
 function startReveal(cr,d,drops){const el=$('reveal'),rar=d.it.rar,R=RARITY[rar],hi=rar>=4,T1=hi?2500+(rar-4)*600:900+rar*280;
-  rv={cr,d,drops,hi,timers:[],phase:0,lock:0,cls:(hi?' hi':'')+(rar>4?' top':'')+(drops?' multi':'')};
-  el.style.setProperty('--rc',hi?RARITY[0].col:R.col);el.style.setProperty('--cc',cr.col);el.style.setProperty('--t1',T1+'ms');$('rvJp').textContent=cr.jp;$('rvCrateName').textContent=drops?cr.name+' × '+drops.length:cr.name;
+  rv={cr,d,drops,hi,timers:[],phase:0,lock:0,cls:(hi?' hi':'')+(rar>4?' top':'')+(drops?' multi':'')+(drops&&drops.length<5?' few':'')};el.style.setProperty('--rvn',drops?Math.min(5,drops.length):5);      /* few: the daily crate's two to four things, dealt as one row of larger cards */
+  el.style.setProperty('--rc',hi?RARITY[0].col:R.col);el.style.setProperty('--cc',cr.col);el.style.setProperty('--t1',T1+'ms');$('rvJp').textContent=cr.jp;$('rvCrateName').textContent=drops&&!cr.free?cr.name+' × '+drops.length:cr.name;
   $('rvIcon').outerHTML=pic(d.it).replace('<img ','<img id="rvIcon" ');$('rvRar').textContent=R.name+' '+TYPE_NAME[d.it.type];$('rvName').textContent=d.it.name;$('rvNote').innerHTML=fxChips(d.it)+'<span>'+dropNote(d)+'</span>';
   $('rvGrid').innerHTML=drops?drops.map((x,i)=>`<div class="rvMini${x.it.rar>=4?' hi':''}${x.dup?' dup':''}" style="--rc:${RARITY[x.it.rar].col};--i:${i}">${pic(x.it)}<span>${RARITY[x.it.rar].name}</span><b>${x.it.name}</b><small>${miniNote(x)}</small></div>`).join(''):'';
   if($('rvSparks').children.length<36)$('rvSparks').innerHTML=Array.from({length:36},(_,k)=>`<s style="--a:${k*20+(k%3)*7+(k>17?10:0)}deg;--d:${(k>17?15:9)+(k*7%5)*2.2}rem;--w:${.25+(k%4)*.09}rem"></s>`).join('');
@@ -7545,7 +7601,7 @@ function startReveal(cr,d,drops){const el=$('reveal'),rar=d.it.rar,R=RARITY[rar]
   rv.timers.push(setTimeout(()=>{blip(120,.3,'sawtooth',.12);if(hi&&typeof sfxBoom==='function')sfxBoom(rar);chime(rar);revealPhase(2);},T1),setTimeout(()=>revealPhase(3),T1+(hi?1150:620)));}
 function revealPhase(n){if(!rv)return;const was=rv.phase;rv.phase=n;const el=$('reveal');el.className='p'+n+rv.cls;if(n>=2)el.style.setProperty('--rc',RARITY[rv.d.it.rar].col);if(n<3)return;
   const d=rv.d,c=CARS[sel],lk=save.look[c.id]||{},a=$('rvAgain'),f=$('rvFit'),m=rv.drops?rv.drops.length:1;
-  if($('rvCredits'))$('rvCredits').textContent='You have '+save.credits.toLocaleString()+' CR left';a.textContent=(m>1?'Open '+m+' more · ':'Open another · ')+(rv.cr.cost*m).toLocaleString()+' CR';a.disabled=save.credits<rv.cr.cost*m;
+  if($('rvCredits'))$('rvCredits').textContent=rv.cr.free?'Free · the next one is ready after midnight':'You have '+save.credits.toLocaleString()+' CR left';a.textContent=(m>1?'Open '+m+' more · ':'Open another · ')+(rv.cr.cost*m).toLocaleString()+' CR';a.disabled=save.credits<rv.cr.cost*m;a.hidden=!!rv.cr.free;      /* the daily crate is opened once */
   const can=m>1?false:d.it.type==='part'?save.owned.includes(c.id)&&spare(d.it.id)>0&&(save.fit[c.id]||{})[d.it.stat]!==d.it.id:lk[d.it.type]!==d.it.id&&canWear(d.it.id,c.id)&&(boundTo(d.it.id).includes(c.id)||save.owned.includes(c.id));
   f.hidden=!can;f.textContent='Fit to '+c.name;
   if(m>1&&was<3&&!matchMedia('(prefers-reduced-motion:reduce)').matches){rv.lock=performance.now()+m*110+350;      /* the ten are dealt one after another, each with a note that is higher for a rarer one; a stray click in that time does not close the screen */
@@ -7696,7 +7752,7 @@ function partIcon(stat,rar){const key='part:'+stat+rar;if(thumbCache[key])return
     g.lineWidth=2;g.globalAlpha=.8;g.beginPath();g.arc(cx,cy,68,0,6.3);g.stroke();if(top>4){g.globalAlpha=.5;g.beginPath();g.arc(cx,cy,74,0,6.3);g.stroke();g.fillStyle='#ffffff';g.globalAlpha=.9;for(const q of [[28,30],[130,36],[136,122],[24,118]]){g.beginPath();g.moveTo(q[0],q[1]-7);g.lineTo(q[0]+2,q[1]-2);g.lineTo(q[0]+7,q[1]);g.lineTo(q[0]+2,q[1]+2);g.lineTo(q[0],q[1]+7);g.lineTo(q[0]-2,q[1]+2);g.lineTo(q[0]-7,q[1]);g.lineTo(q[0]-2,q[1]-2);g.fill();}}g.restore();}
   return thumbCache[key]=c.toDataURL();}
 /** a crate seen from the front, strapped and stamped with its sign, in the crate's own colour */
-function crateIcon(id){const key='crate:'+id;if(thumbCache[key])return thumbCache[key];const cr=CRATES.find(q=>q.id===id),col=cr.col;
+function crateIcon(id){const cr=typeof id==='object'?id:CRATES.find(q=>q.id===id),col=cr.col,key='crate:'+cr.id+(cr.free?col:'');if(thumbCache[key])return thumbCache[key];      /* id: a crate's id, or the crate itself (the daily crate, which is not in CRATES and comes in five colours) */
   const W=200,H=168,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
   g.fillStyle=DK.radial(g,W/2,H*.56,8,W*.6,[[0,col+'40'],[1,col+'00']]);g.fillRect(0,0,W,H);
   g.save();g.translate(W/2,H-12);g.scale(1,.16);g.fillStyle=DK.radial(g,0,0,4,92,[[0,'rgba(0,0,0,.6)'],[1,'rgba(0,0,0,0)']]);g.beginPath();g.arc(0,0,92,0,6.3);g.fill();g.restore();
@@ -7768,9 +7824,17 @@ function sellCosTry(id){const it=ITEM(id);if(!it||it.type==='part'||freeCopies(i
   sellAsk={kind:'cos',id};const R=RARITY[it.rar],amt=R.refund.toLocaleString('en-US')+' CR';$('sellAskHead').textContent='Are you sure?';$('sellNo').innerHTML='Keep it<kbd>Esc</kbd>';
   $('sellAskBody').innerHTML='<b>'+it.name+'</b> is '+R.name+' and sells for '+amt+'. Things this rare drop very seldom, and a sale cannot be undone.';$('sellYes').textContent='Sell +'+amt;
   $('sellAskBody').style.setProperty('--rc',R.col);$('sellSheet').hidden=false;blip(520,.08,'square',.06);return false;}
+/* the daily crate's card, first on the Crates tab: its kind, what is in it today, how far the next kind is, and Open or the time left */
+function dailyView(){const I=dailyInfo(),T=I.T,cr=dailyCrate(I),g=I.gears,nx=I.next,f=nx?clamp((g-T.at)/(nx.at-T.at),0,1):1,things=n=>n+(n===1?' item':' items'),
+    acct={off:'',out:'<span class="dAcct">Sign in for +'+DAILY_ACCT+' item</span>',verify:'<span class="dAcct">Confirm your email for +'+DAILY_ACCT+' item</span>',in:'<span class="dAcct on">'+ICO.check+'Signed in · +'+DAILY_ACCT+' item</span>'}[DAILY_ACCT?I.acct:'off'];
+  return `<div class="crateRow daily${I.ready?' ready':''}"><button class="crateCard plain" data-daily="1" ${I.ready?'':'disabled'} style="--cc:${T.col};--i:0"><img class="crateArt" src="${crateIcon(cr)}" alt=""><span class="crateTxt"><b>Daily Crate<i class="dTier">${T.name}</i></b><small>Free once a day: ${things(I.n)} of any kind${I.bonus?', one of them for being signed in':''}. The more award gears you earn, the better it gets.</small>
+    <span class="oddsRow" title="${T.odds.map((o,k)=>RARITY[k].name+' '+o+'%').join(' · ')}"><span class="oddsBar">${T.odds.map((o,k)=>`<i style="flex:${o};background:${RARITY[k].col}"></i>`).join('')}</span><span class="oddsKey">${T.odds.map((o,k)=>`<span style="color:${RARITY[k].col}">${o}%</span>`).join('')}</span></span>
+    <span class="have dProg"><span class="dBar"><i style="width:${(f*100).toFixed(1)}%"></i></span><span>${g} ${g===1?'gear':'gears'} · ${nx?nx.name+' crate at '+nx.at+' ('+things(nx.n+I.bonus)+', better odds)':'the best daily crate there is'}</span>${acct}</span></span>
+    <em id="dailyEm">${I.ready?'<span>Open</span>Free':I.shut?'<span>Sign in</span>to open':'<span>Next in</span>'+dailyWait(I.wait)}</em></button></div>`;}
 function cratesView(){const got=t=>ITEMS.filter(i=>i.type===t&&(t==='part'?save.seen.includes(i.id):save.inv.includes(i.id))).length,all=t=>ITEMS.filter(i=>i.type===t).length;
   let h=`<div class="viewHead"><b>Crates</b><span class="rarKey">${RARITY.map(R=>`<span><i style="background:${R.col}"></i>${R.name}</span>`).join('')}</span></div>`;
   if(lastDrop&&!rv){const R=RARITY[lastDrop.it.rar];h+=`<div class="lastDrop" style="--rc:${R.col}">${pic(lastDrop.it)}<div class="detTxt"><span class="label" style="color:${R.col}">Last drop · ${R.name} ${TYPE_NAME[lastDrop.it.type]}</span><b>${lastDrop.it.name}</b><small>${dropNote(lastDrop,1)}</small></div><button data-tab="${lastDrop.it.type}" data-show="${lastDrop.it.id}">Show it</button></div>`;}
+  h+=dailyView();
   h+='<div class="crateGrid">'+CRATES.map((cr,n)=>{const can=save.credits>=cr.cost,types=cr.type?[cr.type]:cr.types||LOOK_TYPES.concat('part');
       return `<div class="crateRow"><button class="crateCard plain" data-crate="${cr.id}" ${can?'':'disabled'} style="--cc:${cr.col};--i:${n}"><img class="crateArt" src="${crateIcon(cr.id)}" alt=""><span class="crateTxt"><b>${cr.name}</b><small>${cr.blurb}</small>
         <span class="oddsRow" title="${cr.odds.map((o,k)=>RARITY[k].name+' '+o+'%').join(' · ')}"><span class="oddsBar">${cr.odds.map((o,k)=>`<i style="flex:${o};background:${RARITY[k].col}"></i>`).join('')}</span><span class="oddsKey">${cr.odds.map((o,k)=>`<span style="color:${RARITY[k].col}">${o}%</span>`).join('')}</span></span>
@@ -7834,7 +7898,7 @@ function shopClick(id){const it=id[0]==='-'?null:ITEM(id),c=CARS[sel];audioOn();
   if(it&&(!haveItem(it)||!canWear(it.id,c.id)||(!boundTo(it.id).includes(c.id)&&!save.owned.includes(c.id)))){      /* also one that belongs to another car, or a new one on a car you have not unlocked: look, do not fit */shopPick=shopPick===id?null:id;shopHover=null;blip(330,.06,'triangle',.05);refreshShop(true);return;}      // a locked item: keep it on the car to look at
   shopPick=null;shopHover=null;equipTry(id);}
 $('shop').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||rv||b.disabled)return;audioOn();const ds=b.dataset;
-  if(ds.crate)openCrate(ds.crate,+ds.n||1);else if(ds.item)shopClick(ds.item);else if(ds.sellcos)sellCosTry(ds.sellcos);else if(ds.fit)fitTry(ds.fit);else if(ds.sell)sellTry('one',ds.sell);else if(ds.sellrow)sellTry('row',ds.sellrow);else if(ds.sellall)sellAllClick();else if(ds.tab)setShopTab(ds.tab,ds.show);
+  if(ds.daily)openDaily();else if(ds.crate)openCrate(ds.crate,+ds.n||1);else if(ds.item)shopClick(ds.item);else if(ds.sellcos)sellCosTry(ds.sellcos);else if(ds.fit)fitTry(ds.fit);else if(ds.sell)sellTry('one',ds.sell);else if(ds.sellrow)sellTry('row',ds.sellrow);else if(ds.sellall)sellAllClick();else if(ds.tab)setShopTab(ds.tab,ds.show);
   else if(b.id==='btnShopBack'){leaveShop();toGarage();}else if(b.id==='btnShopAlbum'){leaveShop();toAlbum('shop');}else if(b.id==='btnShopPrev')shopCar(-1);else if(b.id==='btnShopNext')shopCar(1);});
 $('shopView').addEventListener('mouseover',e=>{const b=e.target.closest('[data-item]'),id=b?b.dataset.item:null;if(id===shopHover||rv)return;shopHover=id;shopDetail();shopLook(true);});
 $('shopView').addEventListener('mouseleave',()=>{if(!shopHover)return;shopHover=null;shopDetail();shopLook(false);});
@@ -8755,7 +8819,7 @@ function refreshGarage(){const c=CARS[sel],own=save.owned.includes(c.id);setHiCa
   else if(c.win){b.textContent='Showdown · race for it ▸';b.disabled=false;}
   else if(save.credits>=c.cost){b.textContent=carArm===c.id?'Press again to pay '+c.cost.toLocaleString()+' CR':'Unlock for '+c.cost.toLocaleString()+' CR';b.disabled=false;}
   else{b.textContent='Need '+(c.cost-save.credits).toLocaleString()+' more CR';b.disabled=true;}
-  cages.forEach((g,i)=>g.visible=!save.owned.includes(CARS[i].id));}
+  cages.forEach((g,i)=>g.visible=!save.owned.includes(CARS[i].id));dailyChip();}
 function toGarage(){climbEnd();tourHome();SHOW.on=false;if(SHOW.won){SHOW.won=false;sel=SHOW_CI;}state='garage';show('garage');Post.view(garage,gcam);refreshGarage();engineSound(0,0,false);if(save.tour&&!save.tour.live)tourShow();}
 /* a car now costs as much as a real one (2026-12-04), so buying takes two presses: the first arms it, the second pays. Looking at another car disarms it. */
 let carArm=null;
@@ -10006,6 +10070,7 @@ window.addEventListener('keydown',e=>{if(movedIsOpen())return;      /* "which pr
   if(state==='garage'&&!e.repeat&&k==='t'){tourShow();return;}
   if(state==='garage'&&!e.repeat&&k==='j'){achShow();return;}
   if(state==='garage'&&!e.repeat&&k==='l'){trainMain();return;}
+  if(state==='garage'&&!e.repeat&&k==='u'){dailyMain();return;}      /* U = the daily crate (B is the music) */
   if(state==='garage'&&!e.repeat&&k==='x')toShop();else if((state==='garage'||state==='shop')&&!e.repeat&&k==='v'){const from=state;if(from==='shop')leaveShop();toAlbum(from);}
   if(raw==='escape'||raw==='p'){if(state==='pause')resume();else pause();}
   if(raw===' '&&!e.repeat)introSkip();
@@ -10048,6 +10113,7 @@ $('climb').addEventListener('click',()=>climbEnd());
 
 $('btnAch').onclick=()=>{audioOn();achShow();};$('achBack').onclick=achClose;$('btnFree').onclick=()=>{audioOn();freeToggle();};
 $('tutYes').onclick=()=>{audioOn();tutStart();};$('tutNo').onclick=()=>{$('tutAsk').hidden=true;garageMain();};$('devBtns').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.dev){audioOn();devDo(b.dataset.dev);}};
+if($('btnDaily'))$('btnDaily').onclick=dailyMain;
 $('btnTrain').onclick=()=>{audioOn();trainMain();};      /* Training: the driving lesson as its own button beside Race (2026-12-08, the player: "put the option for training next to race as its own thing"); it was a row in Settings */
 /* ---------- game controllers (2026-12-07, the player: "if I plug in an Xbox controller or PS4 controller ... can the game be compatible with that?") ----------
    Any controller the browser reports through the Gamepad API (Xbox and PlayStation pads over USB or Bluetooth both come through in the "standard" layout).
@@ -10369,6 +10435,12 @@ wx(id,o){if(id)WX.set(id);return {id:WX.id,name:WX.name,choice:WX.choice(),ids:W
     drive(k,sec){auto=false;api.frozen=false;for(const q of ['w','a','s','d',' ','shift','o'])keys[q]=!!k[q===' '?'space':q];let n=Math.round(sec*60);const o=[];for(let i=0;i<n;i++){raceT+=1/60;if(k.clear)traffic.forEach(t=>{t.on=false;});stepPlayer(1/60);stepRivals(1/60);if(!k.clear)stepTraffic(1/60);}
       const p=player;return {v:+p.v.toFixed(1),x:+p.x.toFixed(1),psi:+p.psi.toFixed(2),beta:+p.beta.toFixed(2),drift:p.drift,chain:p.chain,driftT:+p.driftT.toFixed(2),boost:+p.boost.toFixed(2),s:Math.round(p.s),walls:p.hitW};},
     tab(t){if(state!=='shop')toShop();setShopTab(t);return true;},hover(id){shopHover=id||null;shopDetail();shopLook(false);return true;},own(...ids){for(const id of ids){const it=ITEM(id);if(!it)continue;if(it.type==='part'){save.parts[id]=(save.parts[id]|0)+1;if(!save.seen.includes(id))save.seen.push(id);}else if(!save.inv.includes(id))save.inv.push(id);}if(state==='shop')refreshShop();return save.inv.length;},
+    /** the daily crate (11b-cosmetics.js). daily() reads where it stands; daily({shift: ms to move the clock on, gears: n, open: 1, main: 1, skip: 1}) sets the clock, sets the award gears
+        earned (all on the first award), opens it, presses the locker room's plate, or skips and closes the opening. */
+    daily(o){o=o||{};if(o.shift!==undefined)dailyShift=+o.shift||0;if(o.gears!==undefined){save.achL={races:o.gears|0};}let opened;if(o.open)opened=openDaily();if(o.main){toGarage();dailyMain();}if(o.skip==='card'){if(rv&&rv.phase<3)revealSkip();}else if(o.skip){if(rv&&rv.phase<3)revealSkip();if(rv){rv.lock=0;revealSkip();}}if(o.shift!==undefined||o.gears!==undefined){if(state==='shop')refreshShop(true);if(state==='garage')refreshGarage();}
+      const I=dailyInfo(),e=$('dailyEm'),b=$('btnDaily');return {kind:I.T.name,n:I.n,gears:I.gears,acct:I.acct,bonus:I.bonus,ready:I.ready,wait:I.wait,today:I.today,next:I.next?I.next.at:null,odds:I.T.odds,opened,save:save.daily||null,
+        drops:rv?(rv.drops||[rv.d]).map(x=>x.it.id+':'+x.it.rar+':'+x.it.type):null,rv:rv?{name:$('rvCrateName').textContent,cls:rv.cls,again:$('rvAgain').hidden,phase:rv.phase}:null,
+        card:e?{em:e.textContent,txt:e.closest('.crateRow').textContent.replace(/\s+/g,' ').trim(),off:e.closest('button').disabled}:null,chip:b?{hidden:b.hidden,ready:b.classList.contains('ready'),txt:b.textContent.replace(/\s+/g,' ').trim()}:null};},
     crate(id,n){openCrate(id,n);return rv&&rv.drops?rv.drops.map(x=>x.it.id+':'+x.it.rar):lastDrop&&lastDrop.it.id;},rvState(){return rv?{phase:rv.phase,cls:rv.cls,n:rv.drops?rv.drops.length:1}:null;},
     /** test helpers (nothing is written to the save unless a crate/fit/sell is used): give parts {id:n}, show the collection, read the shop state */
     parts(o,cr){save.credits+=cr||0;for(const id in o){save.parts[id]=(save.parts[id]|0)+o[id];if(!save.seen.includes(id))save.seen.push(id);}toShop();setShopTab('part');return true;},
