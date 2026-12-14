@@ -1158,7 +1158,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 14, 2026, 5:54 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 14, 2026, 6:37 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -2355,9 +2355,9 @@ function wallMap(x){const ax=Math.abs(x);if(ax<=TURB_X0){WM.X=x;WM.Y=0;WM.roll=0
    Like a wind turbine's: a round root, widest a fifth of the way out, then a long taper; twisted, steep at the root and nearly flat at the tip. */
 const TURB_R0=2.2,turbChord=f=>f<.18?lerp(1.7,4.3,ss(0,.18,f)):lerp(4.3,1.25,Math.pow((f-.18)/.82,.9)),turbPitch=f=>lerp(.75,.1,Math.pow(f,.6)),turbThick=f=>f<.18?lerp(.9,.24,ss(0,.18,f)):lerp(.24,.13,(f-.18)/.82);
 const turbBladeW=r=>{const f=clamp((r-TURB_R0)/(TURB_R-TURB_R0),0,1),c=turbChord(f),p=turbPitch(f);return c*Math.cos(p)+c*turbThick(f)*Math.sin(p);};
-function turbMargin(f,x,t){wallMap(x);const rx=WM.X,ry=WM.Y+.7-TURB_HUB,r=Math.hypot(rx,ry);if(r<4)return -1;const phi=Math.atan2(rx,-ry),b0=f.ph+f.w*(turbT+(t||0)),half=(turbBladeW(r)/2+1.15)/r;let m=9;
+function turbMargin(f,x,t,cw){wallMap(x);const rx=WM.X,ry=WM.Y+.7-TURB_HUB,r=Math.hypot(rx,ry);if(r<4)return -1;const phi=Math.atan2(rx,-ry),b0=f.ph+f.w*(turbT+(t||0)),half=(turbBladeW(r)/2+(cw||1.15))/r;      /* cw: half the car's own width (15-sim.js hitOf); 1.15 for a lane being weighed up */let m=9;
   for(let k=0;k<TURB_NB;k++){let d=(phi-b0-k*6.283185/TURB_NB)%6.283185;if(d>Math.PI)d-=6.283185;if(d<-Math.PI)d+=6.283185;m=Math.min(m,Math.abs(d)-half);}return m;}
-function turbCross(c,s0){for(const z of TURB)for(const f of z.fans){const d0=wdiff(f.s,s0),d1=wdiff(f.s,c.s);if(d0>=0&&d1<0&&d0<60)return {f,m:turbMargin(f,c.x)};}return null;}
+function turbCross(c,s0,cw){for(const z of TURB)for(const f of z.fans){const d0=wdiff(f.s,s0),d1=wdiff(f.s,c.s);if(d0>=0&&d1<0&&d0<60)return {f,m:turbMargin(f,c.x,0,cw)};}return null;}
 /* of the places across the flat road that the car can still get to before the fan (it moves sideways at about `rate` m/s), the one with the most room; ties go to the nearest */
 function turbDodge(c,rate){for(const z of TURB)for(const f of z.fans){const ds=wdiff(f.s,c.s);if(ds<=0||ds>190)continue;const t=ds/Math.max(c.v,12),reach=(rate||13)*t+.6;let best=c.x,bs=-9;
     for(let x=-TURB_X0+.4;x<=TURB_X0-.39;x+=1.1){const far=Math.abs(x-c.x),sc=Math.min(turbMargin(f,x,t),.26)-.004*far-(far>reach?.5+.05*(far-reach):0);if(sc>bs){bs=sc;best=x;}}return best;}return null;}
@@ -8920,7 +8920,7 @@ function mapsProgress(){if(tourWait&&Core.Loader.finished){tourWait=false;tourGo
 function pick(d){carArm=null;sel=(sel+d+CARS.length)%CARS.length;blip(440,.06,'square',.05);refreshGarage();}
 
 function startRace(){
-  const ci=CARS.findIndex(c=>c.id===save.car);setHiCar(ci);player.spec=tuned(CARS[ci]);playerCars.forEach((g,i)=>g.visible=i===ci);player.g=playerCars[ci];
+  const ci=CARS.findIndex(c=>c.id===save.car);setHiCar(ci);player.spec=tuned(CARS[ci]);playerCars.forEach((g,i)=>g.visible=i===ci);player.g=playerCars[ci];hitReset();      /* every car, van and freighter is measured afresh for the race (15-sim.js) */
   RACE_PAY=carPay(CARS[ci]);RACE_HARD=SHOW.on?SHOW_TUNE.hard[Math.min(SHOW.round,SHOW_TUNE.hard.length-1)]:carHard(CARS[ci]);      /* the Showdown's field is the Camaro as it is, whatever car is brought */
   {const T=tourLive();tourRace=null;if(T&&T.car===CARS[ci].id&&MAP_ID===T.maps[T.round]){tourRace=T;T.racing=true;if(!Array.isArray(T.field)||T.field.length!==TOUR[T.round].left-1)T.field=RIVAL_POOL.slice(0,CUP_N).map((r,k)=>k).sort((a,b)=>RIVAL_POOL[b].skill-RIVAL_POOL[a].skill).slice(0,TOUR[T.round].left-1);store();RACE_HARD+=TOUR_HARD[T.round];}
     const ch=$('tourChip');if(ch){ch.hidden=!tourRace;if(tourRace){const R=TOUR[T.round];ch.textContent='Cup\u2002'+R.name+'\u2002'+(T.round<3?'top '+R.need+' of '+R.left+' go through':'win it');}}}
@@ -9566,6 +9566,33 @@ const PADT={base:.2,bonus:.45,sweep:.7,dot:.1};      /* the pad timing bar: what
 /* Sky lanes carry the car towards the outside of a bend: AIR_DRIFT x curvature x speed squared, at most AIR_DRIFT_MAX m/s. (Until 2026-12-04 it was .33 and 14: every
    bend, however gentle, pushed at the full 14 m/s. Now a wide sweep pushes a little and only a tight one pushes hard.) */
 const AIR_DRIFT=.1,AIR_DRIFT_MAX=11;
+/* ---- measured hitboxes (2026-12-14) ----
+   solidBox(g) = the box round everything solid that is drawn for g, in g's own axes (x across, y up, z along; metres): every visible mesh with an opaque material.
+   Flames, glows, shadows and glass are see-through and do not count (glass lies inside the body anyway). */
+const HB_I=new THREE.Matrix4(),HB_M=new THREE.Matrix4(),HB_T=new THREE.Box3();
+function solidBox(g){g.updateMatrixWorld(true);HB_I.copy(g.matrixWorld).invert();const bx=new THREE.Box3();
+  const walk=o=>{if(o!==g&&!o.visible)return;if(o.isMesh&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.position){const ms=Array.isArray(o.material)?o.material:[o.material];
+      if(ms.some(m=>m&&m.visible!==false&&!m.transparent&&m.depthWrite!==false&&m.blending!==THREE.AdditiveBlending)){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();HB_M.multiplyMatrices(HB_I,o.matrixWorld);bx.union(HB_T.copy(o.geometry.boundingBox).applyMatrix4(HB_M));}}
+    for(const c of o.children)walk(c);};walk(g);return bx;}
+/* 2026-12-14, the player: "make the hitbox of the edges of the map more pixel perfect, same for the cars and all hitboxes". Until now every car was a box
+   2.3 m wide and 5.4 m long whatever it was (the models are drawn 2.4 to 3.1 m wide and 5.3 to 7.4 m long), it stopped with its middle 2.2 m from the barrier
+   (so about 0.9 m of air between its side and the wall), a van was 5 m wide for the player and 4.6 m for a rival, a city bus was nearly 2 m shorter at each end than
+   its picture, and a sky freighter was a block 52 m long and 19 m wide round a van that is drawn 19 m long and 10.5 m wide. Now everything is what is drawn:
+   hitOf(car)   = that car model's own box: w half its width, f / b how far its nose and tail reach from its middle, y0..y1 its height (measured once per model)
+   reach(car,o) = how far it reaches along the road (o.F ahead, o.B behind) and across it (o.R, o.L) with its nose where it is drawn: a car turned in or sliding is wider
+   vanBox(t), frBox(f) = the same for a van or bus and for a freighter.  WALL_X = where the barrier is drawn (07-roads.js).
+   Distances along the road are real metres: on a bend a metre of centre line is 1 - kap x of a metre at x (arcK). */
+const WALL_X=ROAD_HW+.6,HB_DEF={w:1.25,f:2.9,b:2.9,y0:0,y1:1.5},EA={F:0,B:0,L:0,R:0},EB={F:0,B:0,L:0,R:0};
+function hitOf(c){const g=c.g;if(!g)return HB_DEF;const u=g.userData,key=g.children.length*1000+(u.body?u.body.children.length:0);
+  if(u.hbKey!==key||!u.hb){const b=solidBox(g);u.hbKey=key;u.hb=b.isEmpty()?HB_DEF:{w:clamp(Math.max(-b.min.x,b.max.x),.8,2.2),f:clamp(b.max.z,1.6,4.8),b:clamp(-b.min.z,1.6,4.8),y0:b.min.y,y1:Math.max(b.max.y,b.min.y+.8)};}return u.hb;}
+function hitReset(){for(const c of [player].concat(rivals))if(c.g)c.g.userData.hbKey=null;for(const t of traffic)t.hbG=null;for(const f of freighters)f.hbG=null;}
+function reach(c,o){const h=hitOf(c),th=c===player?c.psi+c.beta:0;if(!th){o.F=h.f;o.B=h.b;o.L=o.R=h.w;return o;}const cs=Math.abs(Math.cos(th)),sn=Math.abs(Math.sin(th));
+  o.F=h.f*cs+h.w*sn;o.B=h.b*cs+h.w*sn;o.R=h.w*cs+(th>0?h.f:h.b)*sn;o.L=h.w*cs+(th>0?h.b:h.f)*sn;return o;}
+function vanBox(t){const m=t.g.children[0]||null;if(t.hbG!==m||!t.hb){t.hbG=m;const b=solidBox(t.g);t.hb=b.isEmpty()?{w:1.3,f:2.7,b:2.7,y0:0,y1:2.2}:{w:Math.max(-b.min.x,b.max.x),f:b.max.z,b:-b.min.z,y0:b.min.y,y1:b.max.y};}return t.hb;}
+const frBox=vanBox;
+const kapAt=s=>T.kap[Math.floor(wrap(s)/DS)%N],arcK=(kap,x)=>clamp(1-kap*x,.6,1.6);
+/* a van's place off the road as it is drawn (16-draw.js): it hovers, and one that is leaving lifts away */
+const vanY=t=>(t.bus?0:t.van?.7:.5)+62*ss(0,3.6,t.exit);
 function cornerV(s,g){let k=0;for(let d=0;d<=140;d+=14){frame(s+d,F2);if(F2.air<.3)k=Math.max(k,Math.abs(F2.kap)*(1-d/280));}return k>1e-5?Math.sqrt(g/k):1e9;}
 function stepPlayer(dt){
   const p=player,sp=p.spec,cap=sp.tank||1,BST=1+.22*(sp.intake||1);      /* BST: how much faster boost makes the car (x1.22 as standard; the Intake part raises it) */frame(p.s,F);      /* cap: how much the boost bar holds (1 = the standard tank; the Fuel Tank part makes it bigger) */
@@ -9582,9 +9609,18 @@ function stepPlayer(dt){
      the player has changed it in Settings: it was the boost key for a few minutes, and the player asked for "like o"; a fresh press: a key already held does not
      count; or tap the bar) and the marker stops: the nearer the dot, the more comes on top, up to PADT.bonus dead on it.
      Let it run out and the pad was worth its base only. Nothing else in the game opens the bar. The autopilot gets the old flat 40% and no bar. */
-  {const O=!!keys.o&&!(p.spin>0),fresh=(O&&!p.oPrev)||p.padTap;p.oPrev=O;p.padTap=false;const q=p.padT;      /* keys.o = the pad-timing key, whatever key the player has given it (BINDS.pad, 14-state.js) */
-    if(q&&q.on){q.t+=dt;const ph=q.t/PADT.sweep;q.pos=clamp(ph<=1?ph:2-ph,0,1);
-      if(fresh&&state==='race'){const off=Math.abs(q.pos-.5)*2,acc=Math.pow(1-off,1.5),add=PADT.bonus*acc;p.boost=Math.min(cap,p.boost+add);q.on=false;q.acc=acc;q.perfect=off<=PADT.dot;q.show=.6;p.padHits=(p.padHits||0)+1;
+  /* 2026-12-14, the player: "make the bar timer for boost way more accurate". The press used to be judged against where the marker had got to in the frame
+     AFTER the key went down, and that frame is not on the screen until the one after it: a press made with the marker exactly on the dot was scored about two
+     frames late (33 ms at 60 pictures a second, a tenth of the bar's half width: the whole "on the dot" window), and a tap shorter than a frame could be missed
+     altogether. Now the key's own time stamp is used (p.padPress, set by the key and the tap themselves: 17-input.js) and the press is judged against the picture
+     that was on the screen at that moment: q.h keeps the marker's place in each of the last frames with the time it was drawn. The frame being
+     drawn when the key went down reaches the screen a frame later, so the one before it is what the player was looking at (PADT.T = the measured time between frames). A controller's button has no time stamp: it is taken as half a frame ago. */
+  {const now=performance.now(),O=!!keys.o&&!(p.spin>0),lvl=O&&!p.oPrev;let at=p.padPress;p.padPress=null;if(p.spin>0)at=null;const fresh=lvl||p.padTap||at!=null;p.oPrev=O;p.padTap=false;const q=p.padT;      /* keys.o = the pad-timing key, whatever key the player has given it (BINDS.pad, 14-state.js) */
+    {const d=now-(PADT.last||now);PADT.last=now;if(d>2&&d<60)PADT.T=PADT.T?PADT.T+(d-PADT.T)*.1:d;}
+    if(q&&q.on){q.t+=dt;const ph=q.t/PADT.sweep;q.pos=clamp(ph<=1?ph:2-ph,0,1);const H=q.h||(q.h=[]);H.push(now,q.t);if(H.length>24)H.splice(0,2);
+      if(fresh&&state==='race'){const T1=PADT.T||16.7;if(!(at>now-300&&at<=now+1))at=now-T1*.5;      /* no usable time stamp (a controller's button, read once a frame): some time in the last frame */
+        let k=0;for(let i=0;i<H.length;i+=2)if(H[i]<=at)k=i;const tq=H[Math.max(0,k-2)+1];      /* k = the newest frame drawn when the key went down: that one was still on its way to the screen, the one before it was on it */const pq=tq/PADT.sweep;q.pos=clamp(pq<=1?pq:2-pq,0,1);q.judged=q.pos;q.judgedT=tq;
+        const off=Math.abs(q.pos-.5)*2,acc=Math.pow(1-off,1.5),add=PADT.bonus*acc;p.boost=Math.min(cap,p.boost+add);q.on=false;q.acc=acc;q.perfect=off<=PADT.dot;q.show=.6;p.padHits=(p.padHits||0)+1;
         toast('+'+Math.round((PADT.base+add)*100)+'% BOOST',q.perfect?'on the dot':'ブースト',.7);if(q.perfect){sfxPerfect();flash=Math.max(flash,.18);}else blip(440+440*acc,.12,'triangle',.09);}
       else if(ph>=2){q.on=false;q.acc=-1;q.perfect=false;q.show=.35;toast('+'+Math.round(PADT.base*100)+'% BOOST','ブースト',.5);}}
     else if(q&&q.show>0)q.show-=dt;}
@@ -9644,21 +9680,29 @@ function stepPlayer(dt){
   /* in a turbine hall the road's edge is not a wall but the foot of one: the car drives on up it (wallMap, 04a-cityplan.js), as far as the hall allows there.
      The higher it is the harder it slides back, so it stays up only while it is steered into the wall. No knock, no damage. */
   p.onWall=false;if(tk>0){const ax=Math.abs(p.x);if(ax>hw+.6)p.onWall=true;if(ax>hw){const out=Math.sign(p.x),th=Math.min((ax-hw)/TURB_RW,1.5),lim=hw+tk*TURB_ARC;p.x-=out*Math.min(ax-hw,TURB_G*Math.sin(th)*dt);if(Math.abs(p.x)>lim){p.x=out*lim;if(p.psi*out>0)p.psi*=Math.pow(.03,dt);}}}
-  else if(Math.abs(p.x)>hw){const out=Math.sign(p.x);p.x=clamp(p.x,-hw,hw);
+  else{reach(p,EA);const out=Math.sign(p.x),lim=lerp(WALL_X-(out>0?EA.R:EA.L),AIR_HW,a);      /* the barrier is touched by whichever corner of the car is nearest it, not by a point 1.6 m inside the kerb */
+   if(Math.abs(p.x)>lim){p.x=out*lim;
     if(a<.4){if(road&&p.psi*out>0){const hit=Math.abs(Math.sin(p.psi));if(hit>.08&&p.hitT<=0){const vin=hit*p.v,sl=p.drift||(Math.abs(p.beta)>.14?Math.sign(p.beta):0);p.v*=1-Math.min(.45,hit*1.1);shake=Math.max(shake,.3+hit*2);sfxHit(.5);p.hitW=(p.hitW||0)+1;if(vin>5)dmgHit('wall');if(sl&&p.v>24)spinOut(sl);}      /* into the wall at more than 5 m/s is a knock that can break something; in a slide it spins the car */p.psi=-p.psi*.25;p.yaw=0;p.drift=0;p.chain=0;}
       else if(road&&p.drift&&p.hitT<=0){const sl=p.drift;p.v*=.78;p.drift=0;p.chain=0;p.driftT=0;p.hitT=.35;shake=Math.max(shake,.7);sfxHit(.5);p.hitW=(p.hitW||0)+1;dmgHit('wall');if(p.v>24)spinOut(sl);}      /* a slide that runs out of road: the wall ends it and its pay-out */
-      p.v*=Math.pow(.45,dt);shake=Math.max(shake,.2);}else p.v*=Math.pow(.6,dt);}
-  const ps=p.s;p.s+=p.v*Math.cos(p.psi)*dt;p.hitT-=dt;dzStep(dt,a);achDrive(dt);
+      p.v*=Math.pow(.45,dt);shake=Math.max(shake,.2);}else p.v*=Math.pow(.6,dt);}}
+  /* 2026-12-14, the player: "taking corners really long or curves really long doesn't seem to change the placement of the car, or maybe it does, look into that".
+     It did not. The car's place in the race is how far it has come along the centre line (p.s), and p.s went up by the car's speed whatever line it was on: a car
+     right round the outside of a bend and one clipping the inside covered the same lap distance in the same time, although the outside line is the longer road
+     (on a 100 m bend, 12 m out is 12% further). Now the centre line passes at v / (1 - kap x): the inside of a bend is the short way round and the outside the
+     long way, on the road and in the sky lanes, for the player and for every rival. The speed on the dial and the grip are untouched. */
+  const ps=p.s;p.s+=p.v*Math.cos(p.psi)*dt/arcK(kap,p.x);p.hitT-=dt;dzStep(dt,a);achDrive(dt);
   /* a turbine: under a blade as the car goes through is a crash as hard as a freighter; a blade's width away is a near miss */
-  if(TURB.length){const q=turbCross(p,ps);if(q){TURB.passed=(TURB.passed||0)+1;if(q.m<0){p.fanHit=1;p.v*=.3;p.hitT=1;shake=1.5;flash=.5;sfxHit(1);p.crash=(p.crash||0)+1;TURB.hits=(TURB.hits||0)+1;dmgHit('freight');}
+  if(TURB.length){const q=turbCross(p,ps,hitOf(p).w);if(q){TURB.passed=(TURB.passed||0)+1;if(q.m<0){p.fanHit=1;p.v*=.3;p.hitT=1;shake=1.5;flash=.5;sfxHit(1);p.crash=(p.crash||0)+1;TURB.hits=(TURB.hits||0)+1;dmgHit('freight');}
       else{p.fansOk=(p.fansOk|0)+1;if(ac&&!muted)try{sndNoise(sndT(),.4,'bandpass',700,180,.8,.16);}catch(e){}
         if(q.m<.11&&state==='race'&&!auto){p.boost=Math.min(cap,p.boost+.06);p.near=(p.near||0)+1;toast('NEAR MISS','+'+nearPayOf()+' CR · +6% boost',.5);sfxNear(false);}}}}
   // traffic on the road
-  if(a<.5&&p.hitT<=0)for(const t of traffic){if(!t.on||t.exit>.5)continue;const ds=wdiff(t.s,p.s),dx=Math.abs(t.lane-p.x);if(Math.abs(ds)<t.hl&&dx<2.5){p.v=Math.min(p.v,t.v*.7);p.x+=(p.x>=t.lane?1:-1)*1.6;p.hitT=.7;shake=.9;flash=.35;sfxHit(.9);p.crash=(p.crash||0)+1;t.nm=1;dmgHit('van');break;}
+  const hp=hitOf(p),kx=arcK(kap,p.x);reach(p,EA);
+  if(a<.5&&p.hitT<=0)for(const t of traffic){if(!t.on||t.exit>.5)continue;const vb=vanBox(t),ds=wdiff(t.s,p.s),dxs=t.lane-p.x,dx=Math.abs(dxs),hitW=vb.w*t.k+(dxs>=0?EA.R:EA.L),vy=vanY(t);
+    if(Math.abs(ds)*kx<(ds>=0?EA.F+vb.b*t.k:EA.B+vb.f*t.k)&&dx<hitW&&p.y+hp.y1>vy+vb.y0*t.k&&p.y+hp.y0<vy+vb.y1*t.k){p.v=Math.min(p.v,t.v*.7);p.x+=(p.x>=t.lane?1:-1)*1.6;p.hitT=.7;shake=.9;flash=.35;sfxHit(.9);p.crash=(p.crash||0)+1;t.nm=1;dmgHit('van');break;}
     /* the replay has to begin BEFORE the pass (2026-12-07): when the car's nose is SLOW_LEAD seconds of closing (+1 m) short of the van's tail and, carried on as it is
        moving now, it will go by inside the near-miss width, slow down now. The boost and the credits are still paid at the pass itself, below. */
-    if(!t.nm&&!t.pre&&ds>0&&dx<6&&state==='race'){const c=p.v*Math.cos(p.psi)-t.v;if(c>16&&ds-t.hl<c*SLOW_LEAD+1){const dxp=Math.abs(t.lane-(p.x+p.v*Math.sin(p.psi)*ds/c));if(dxp>=2.4&&dxp<4.6&&nearCam(t,c)){t.pre=1;sfxNear(true);}}}
-    if(!t.nm&&Math.abs(ds)<t.hl-1.6&&dx<4.4&&p.v-t.v>16&&state==='race'){t.nm=1;p.boost=Math.min(cap,p.boost+.06);p.near=(p.near||0)+1;
+    if(!t.nm&&!t.pre&&ds>0&&dx<6&&state==='race'){const c=p.v*Math.cos(p.psi)-t.v;if(c>16&&ds-t.hl<c*SLOW_LEAD+1){const dxp=Math.abs(t.lane-(p.x+p.v*Math.sin(p.psi)*ds/c));if(dxp>=hitW-.1&&dxp<hitW+2.1&&nearCam(t,c)){t.pre=1;sfxNear(true);}}}
+    if(!t.nm&&Math.abs(ds)<t.hl-1.6&&dx<hitW+1.9&&p.v-t.v>16&&state==='race'){t.nm=1;p.boost=Math.min(cap,p.boost+.06);p.near=(p.near||0)+1;
       {let rp=slowRef===t&&slowT>0;if(!rp&&ds>0&&nearCam(t,p.v-t.v)){rp=true;t.pre=1;sfxNear(true);}      /* not seen coming (a late swerve towards it): the replay still shows the second half of the pass */
         else if(!rp){toast('NEAR MISS','+'+nearPayOf()+' CR · +6% boost',.5);sfxNear(false);}}}      /* with the slow-motion replay the picture says it: no lettering over it */}      // threading past a van a lane's width away pays boost
   // slipstream: tucked in close behind a rival (anywhere) or a van (on the road), the air is thinner: up to 7% more top speed
@@ -9666,11 +9710,12 @@ function stepPlayer(dt){
       if(!tow&&a<.5)for(const t of traffic){if(!t.on||t.exit>0)continue;const ds=wdiff(t.s,p.s);if(ds>6&&ds<40&&Math.abs(t.lane-p.x)<2.4){tow=1;break;}}}
     const was=p.draft||0;p.draft=was+(tow-was)*Math.min(1,dt*(tow?1.3:2.5));if(was<.6&&p.draft>=.6&&(p.towT||0)<=0){toast('SLIPSTREAM','+7% top speed',.7);p.towT=6;}p.towT=(p.towT||0)-dt;}
   // freighters in the air
-  if(a>.9&&p.hitT<=0)for(const f of freighters){if(!f.on)continue;const ds=wdiff(f.s,p.s);if(Math.abs(ds)<26&&Math.abs(f.x-p.x)<9.5&&Math.abs(f.y+f.lift-p.y)<7.5){p.v*=.35;p.hitT=1;shake=1.4;flash=.5;sfxHit(1);p.crash=(p.crash||0)+1;dmgHit('freight');break;}}
+  if(a>.9&&p.hitT<=0)for(const f of freighters){if(!f.on||f.exit>3.7)continue;const fb=frBox(f),ds=wdiff(f.s,p.s),dxs=f.x+Math.sign(f.x||1)*30*ss(0,4.2,f.exit)-p.x,fy=f.y+f.lift,py=p.y+.6;      /* where it is drawn: one that is leaving slides out sideways; the car rides .6 m up in the air */
+    if(Math.abs(ds)*kx<(ds>=0?EA.F+fb.b:EA.B+fb.f)&&Math.abs(dxs)<fb.w+(dxs>=0?EA.R:EA.L)&&py+hp.y1>fy+fb.y0&&py+hp.y0<fy+fb.y1){p.v*=.35;p.hitT=1;shake=1.4;flash=.5;sfxHit(1);p.crash=(p.crash||0)+1;dmgHit('freight');break;}}
   // boost pads on the road
-  if(a<.3)for(const b of pads){const d0=wdiff(b.s,ps),d1=wdiff(b.s,p.s);if(d0>=0&&d1<0&&Math.abs(b.x-p.x)<(PAD_HW+1.1)*(sp.mag||1)){p.pads=(p.pads||0)+1;sfxPad();if(auto){p.boost=Math.min(cap,p.boost+.4);toast('+40% BOOST','ブースト',.6);}else{p.boost=Math.min(cap,p.boost+PADT.base);p.padT={on:true,t:0,pos:0,acc:0,perfect:false,show:0};}}}
+  if(a<.3)for(const b of pads){const d0=wdiff(b.s,ps),d1=wdiff(b.s,p.s);if(d0>=0&&d1<0&&Math.abs(b.x-p.x)<(PAD_HW+(b.x>=p.x?EA.R:EA.L))*(sp.mag||1)){p.pads=(p.pads||0)+1;sfxPad();if(auto){p.boost=Math.min(cap,p.boost+.4);toast('+40% BOOST','ブースト',.6);}else{p.boost=Math.min(cap,p.boost+PADT.base);p.padT={on:true,t:0,pos:0,acc:0,perfect:false,show:0};}}}
   // rings
-  rings.forEach((r,i)=>{if(r.got)return;const d0=wdiff(r.s,ps),d1=wdiff(r.s,p.s);if(d0>=0&&d1<0&&Math.hypot(r.x-p.x,r.y-p.y)<14.5*(sp.mag||1)){r.got=true;ringMesh.setMatrixAt(i,ZERO);ringMesh.instanceMatrix.needsUpdate=true;
+  rings.forEach((r,i)=>{if(r.got)return;const d0=wdiff(r.s,ps),d1=wdiff(r.s,p.s);if(d0>=0&&d1<0&&Math.hypot(r.x-p.x,r.y-p.y)<(RING_R+hp.w)*(sp.mag||1)){r.got=true;ringMesh.setMatrixAt(i,ZERO);ringMesh.instanceMatrix.needsUpdate=true;
     p.rings++;p.boost=Math.min(cap,p.boost+.09);sfxRing(p.rings);toast('+4','ring',.5);}});
   if(p.s>=L){p.s-=L;p.lap++;if(lapT>5&&(!lapBest||lapT<lapBest))lapBest=lapT;const newGhost=ghostLap(lapT);
     if(p.lap>=LAPS&&!FREE)finish();else{toast(!FREE&&p.lap===LAPS-1?'FINAL LAP':'LAP '+(p.lap+1),fmt(lapT)+(newGhost?' · new best lap':''),1.6,'mid');lapT=0;resetRings();}}
@@ -9690,16 +9735,18 @@ function autoLane(c){const cur=c.lane===undefined?LANES.reduce((b,l)=>Math.abs(l
    rings fill and that they spend on straights and in the sky, braking for bends, and a body. Every car is a box about 5.4 m long and 2.3 m wide:
    nose to tail the car behind loses most of its extra speed to the one in front, side by side they push each other apart, and a rival that runs
    into a van is slowed by it like the player is. Rings and pads are not used up by rivals: they stay for the player. */
-const CAR_LEN=5.4,CAR_WID=2.3;
+let HB_LOG=null;      /* tests: every contact between the player and a rival, [kind, across, along, closing speed, air, heading] */
+const CAR_NEAR=10,RING_R=13.75;      /* CAR_NEAR: no two cars further apart than this along the road can touch. RING_R: a ring's outer edge (a 13 m ring of .75 m tube, 08-traffic.js) */
 /* how hard the field is: a rival's boost is worth less than the player's (x1.12 top speed against x1.22, and its bar fills at 60%), and RV.skill shifts
    every rival's pace. Set so a stock car driven steadily finishes mid-field, and a player who drifts, drafts and boosts well can win. */
 const RV={boost:1.12,acc:1.3,gain:.6,skill:-.025};
 /* a and b overlap? Then part them. b is ahead of a by ds. Returns 0 none, 1 nose to tail, 2 side by side. */
-function bump(a,b,ds,dt){const dx=b.x-a.x,ox=CAR_WID-Math.abs(dx),os=CAR_LEN-Math.abs(ds);if(ox<=0||os<=0||Math.abs(b.y-a.y)>2.4)return 0;
-  if(os/CAR_LEN<ox/CAR_WID){const front=ds>=0?b:a,back=ds>=0?a:b,dv=back.v-front.v;if(dv>0){back.v-=dv*.75;front.v+=dv*.35;}back.s=wrap(back.s-os*.5);return 1;}      // the one behind gives up its extra speed, the one in front gets a shove
+function bump(a,b,ds,dt){reach(a,EA);reach(b,EB);const ha=hitOf(a),hb=hitOf(b),dx=b.x-a.x,kx=arcK(kapAt(a.s),(a.x+b.x)/2),wid=dx>=0?EA.R+EB.L:EA.L+EB.R,len=ds>=0?EA.F+EB.B:EA.B+EB.F,ox=wid-Math.abs(dx),os=len-Math.abs(ds)*kx;
+  if(ox<=0||os<=0||a.y+ha.y1<=b.y+hb.y0||b.y+hb.y1<=a.y+ha.y0)return 0;      /* each car's own length, width and height; one can pass over another in the sky */
+  if(os/len<ox/wid){const front=ds>=0?b:a,back=ds>=0?a:b,dv=back.v-front.v;if(dv>0){back.v-=dv*.75;front.v+=dv*.35;}back.s=wrap(back.s-os*.5/kx);return 1;}      // the one behind gives up its extra speed, the one in front gets a shove
   const sg=dx>=0?1:-1,push=Math.min(ox*.5,6*dt+.02);a.x-=sg*push;b.x+=sg*push;a.v*=1-.25*dt;b.v*=1-.25*dt;return 2;}
 function stepRivals(dt){const p=player,pp=p.lap*L+p.s,racing=state==='race';
-  for(const r of rivals){frame(r.s,F);const a=F.air,sp=r.spec,gap=r.lap*L+r.s-pp,k=r.skill+RV.skill+RACE_HARD*.027+(gap>350?-.09:gap<-350?.1:0),s0=r.s;
+  for(const r of rivals){frame(r.s,F);const a=F.air,kq=F.kap,hr=hitOf(r),sp=r.spec,gap=r.lap*L+r.s-pp,k=r.skill+RV.skill+RACE_HARD*.027+(gap>350?-.09:gap<-350?.1:0),s0=r.s;
     const vc=a<.25?cornerV(r.s,ROAD_G*sp.hand*sp.grip)*k:1e9;if(a<.25)frame(r.s,F);
     /* boost: spent where it pays (open road or sky, not into a bend), started once the bar is past this rival's own mark */
     const open=a>.5||vc>V_ROAD*1.15;if(!r.boosting&&r.boost>r.useAt&&open&&racing)r.boosting=true;
@@ -9713,19 +9760,19 @@ function stepRivals(dt){const p=player,pp=p.lap*L+p.s,racing=state==='race';
     let tx=a>.5?(ringX(r.s+40)*.8+Math.sin(r.phase+raceT*.4)*14)*a:autoLane(r);if(a<.25&&TURB.length){const q=turbDodge(r);if(q!==null)tx=q;}      /* rivals steer for the gap in the next turbine */
     const ty=(ringY(r.s+40)*.8+Math.sin(r.phase*2+raceT*.3)*8)*a*a;
     if(r.shove<=0)r.x+=clamp(tx-r.x,-1,1)*(a<.25&&TURB.length&&turbK(r.s)>0?15:lerp(9,34,a))*dt;      /* a little quicker across the road inside a turbine hall */r.y+=clamp(Math.max(ty,flyFloor(a,F.p.y))-r.y,-1,1)*18*dt;
-    const hw=lerp(ROAD_HW-1.6,AIR_HW,a);r.x=clamp(r.x,-hw,hw);r.s+=r.v*dt;
+    const hw=lerp(WALL_X-hr.w,AIR_HW,a);r.x=clamp(r.x,-hw,hw);r.s+=r.v*dt/arcK(kq,r.x);      /* the same road for a rival: the barrier at its own side, the inside of a bend the short way round */
     const prot=clamp((sp.armor||1)-1,0,.6);      /* a rival's Roll Cage: rivals are never damaged, so for them it is speed kept in a knock (a blade, the back of a van) */
-    if(TURB.length){const q=turbCross(r,s0);if(q&&q.m<0){r.v*=1-.5*(1-prot);TURB.rivalHits=(TURB.rivalHits||0)+1;}}
+    if(TURB.length){const q=turbCross(r,s0,hr.w);if(q&&q.m<0){r.v*=1-.5*(1-prot);TURB.rivalHits=(TURB.rivalHits||0)+1;}}
     // pads on the road and rings in the sky fill the bar (they are not used up)
-    if(a<.3){for(const b of pads){const d0=wdiff(b.s,s0),d1=wdiff(b.s,r.s);if(d0>=0&&d1<0&&Math.abs(b.x-r.x)<(PAD_HW+1.1)*sp.mag){r.boost=Math.min(sp.tank||1,r.boost+.4*RV.gain);break;}}
-      for(const t of traffic){if(!t.on||t.exit>.5)continue;const ds=wdiff(t.s,r.s);if(Math.abs(ds)<t.hl&&Math.abs(t.lane-r.x)<CAR_WID){if(ds>0&&r.v>t.v*.85)r.v=t.v*.85+(r.v-t.v*.85)*prot;r.x+=(r.x>=t.lane?1:-1)*8*dt;r.shove=.25;break;}}}      // a van is as solid for a rival as for the player
-    else if(a>.9)for(const q of rings){const d0=wdiff(q.s,s0),d1=wdiff(q.s,r.s);if(d0>=0&&d1<0){if(Math.hypot(q.x-r.x,q.y-r.y)<14.5*sp.mag)r.boost=Math.min(sp.tank||1,r.boost+.09*RV.gain);break;}}
+    if(a<.3){for(const b of pads){const d0=wdiff(b.s,s0),d1=wdiff(b.s,r.s);if(d0>=0&&d1<0&&Math.abs(b.x-r.x)<(PAD_HW+hr.w)*sp.mag){r.boost=Math.min(sp.tank||1,r.boost+.4*RV.gain);break;}}
+      for(const t of traffic){if(!t.on||t.exit>.5)continue;const ds=wdiff(t.s,r.s),vb=vanBox(t);if(Math.abs(ds)<(ds>=0?hr.f+vb.b*t.k:hr.b+vb.f*t.k)&&Math.abs(t.lane-r.x)<vb.w*t.k+hr.w){if(ds>0&&r.v>t.v*.85)r.v=t.v*.85+(r.v-t.v*.85)*prot;r.x+=(r.x>=t.lane?1:-1)*8*dt;r.shove=.25;break;}}}      // a van is as solid for a rival as for the player
+    else if(a>.9)for(const q of rings){const d0=wdiff(q.s,s0),d1=wdiff(q.s,r.s);if(d0>=0&&d1<0){if(Math.hypot(q.x-r.x,q.y-r.y)<(RING_R+hr.w)*sp.mag)r.boost=Math.min(sp.tank||1,r.boost+.09*RV.gain);break;}}
     if(r.s>=L){r.s-=L;r.lap++;}}
   // bodies: rival against rival, then the player against each rival
-  for(let i=0;i<rivals.length;i++)for(let j=i+1;j<rivals.length;j++){const A=rivals[i],B=rivals[j],ds=wdiff(B.s,A.s);if(Math.abs(ds)<CAR_LEN&&bump(A,B,ds,dt)===2){A.shove=B.shove=.3;}}
-  if(racing)for(const r of rivals){const ds=wdiff(r.s,p.s);if(Math.abs(ds)>=CAR_LEN)continue;const v0=p.v,kind=bump(p,r,ds,dt);if(!kind)continue;
+  for(let i=0;i<rivals.length;i++)for(let j=i+1;j<rivals.length;j++){const A=rivals[i],B=rivals[j],ds=wdiff(B.s,A.s);if(Math.abs(ds)<CAR_NEAR&&bump(A,B,ds,dt)===2){A.shove=B.shove=.3;}}
+  if(racing)for(const r of rivals){const ds=wdiff(r.s,p.s);if(Math.abs(ds)>=CAR_NEAR)continue;const v0=p.v,kind=bump(p,r,ds,dt);if(!kind)continue;
       if(kind===2){r.shove=.35;p.psi-=(r.x>=p.x?1:-1)*.5*dt;}
-      if(r.bumpT<=0){r.bumpT=.6;const hard=kind===1?clamp(Math.abs(v0-p.v)/20,.15,1):.25;shake=Math.max(shake,.25+hard*.6);sfxHit(kind===1?.25+hard*.5:.2);p.bumps=(p.bumps||0)+1;dmgHit(kind===1&&hard>.3?'rival':'rub');if(p.drift&&kind===1){p.drift=0;p.chain=0;}}      /* no spin from another car (2026-12-06, the player: "make the spin out only happen against walls, not against other players") */}}
+      if(r.bumpT<=0){if(HB_LOG)HB_LOG.push([kind,+(r.x-p.x).toFixed(2),+ds.toFixed(2),+(v0-r.v).toFixed(1),+F.air.toFixed(2),+p.psi.toFixed(2)]);r.bumpT=.6;const hard=kind===1?clamp(Math.abs(v0-p.v)/20,.15,1):.25;shake=Math.max(shake,.25+hard*.6);sfxHit(kind===1?.25+hard*.5:.2);p.bumps=(p.bumps||0)+1;dmgHit(kind===1&&hard>.3?'rival':'rub');if(p.drift&&kind===1){p.drift=0;p.chain=0;}}      /* no spin from another car (2026-12-06, the player: "make the spin out only happen against walls, not against other players") */}}
 /* ---- traffic manager. TR.cur / TR.fcur = how far ahead of the player the next road formation / sky freighter goes down. They shrink as the player
    advances; whenever one comes inside the horizon the next formation is placed there, if that stretch of road (or sky lane) has room for it, and the
    cursor moves on by a gap. So a vehicle first shows small and far ahead.
@@ -10085,7 +10132,7 @@ window.addEventListener('keydown',e=>{if(movedIsOpen())return;      /* "which pr
      anywhere else, the key itself. A key bound to nothing is ignored while racing. */
   const raw=e.key.toLowerCase(),driving=state==='race'||state==='count',kc=driving?keyCanon(raw):(ARROWS[raw]||raw),k=driving?(kc||'none'):raw;if(e.repeat&&k!=='w'&&k!=='a'&&k!=='s'&&k!=='d')return;
   if([' ','arrowup','arrowdown','arrowleft','arrowright','escape'].includes(raw))e.preventDefault();      /* Escape too (2026-12-07): left to the browser it is also "stop loading", which may be what cut the music's stream when the game was paused */
-  if(kc)keys[kc]=true;audioOn();
+  if(kc)keys[kc]=true;if(kc==='o'&&!e.repeat&&driving)player.padPress=e.timeStamp;      /* the pad timing key: the moment it went down, for the bar (15-sim.js) */audioOn();
   if(CLIMB.on){if(!e.repeat&&(raw==='enter'||raw===' '||raw==='escape')){e.preventDefault();climbEnd();}return;}      // the cup's bracket is on screen: the keys only end it
   if(rv){if(raw==='enter'||raw===' '||raw==='escape'){e.preventDefault();if(!e.repeat)revealSkip();}return;}      // a crate is opening: the keys only skip or close it
   if(raw==='enter')confirmKey();
@@ -10129,7 +10176,7 @@ $('btnResume').onclick=resume;$('btnRestart').onclick=()=>{if(!tourRace)startRac
   canvas.addEventListener('pointerup',up);canvas.addEventListener('pointercancel',up);
   canvas.addEventListener('wheel',e=>{if(!on())return;e.preventDefault();ORB.zoom=clamp(ORB.zoom*Math.exp(e.deltaY*.0012),.55,1.5);ORB.used=true;ORB.idle=0;},{passive:false});
   canvas.addEventListener('dblclick',()=>{if(on()){ORB.pitch=0;ORB.zoom=1;}});}
-$('padBar').addEventListener('pointerdown',e=>{e.preventDefault();player.padTap=true;});      /* the pad timing bar can be tapped as well as answered with the boost key */
+$('padBar').addEventListener('pointerdown',e=>{e.preventDefault();player.padTap=true;player.padPress=e.timeStamp;});      /* the pad timing bar can be tapped as well as answered with the boost key */
 document.querySelectorAll('#touch button').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();audioOn();if(k==='c'){nextCam();return;}keys[k]=true;});['pointerup','pointerleave','pointercancel'].forEach(n=>b.addEventListener(n,()=>keys[k]=false));});
 
 
@@ -10426,6 +10473,35 @@ const DBG=(function(){
     /** keys on screen (14-state.js): keysShow({on:true|false}) sets the option as Settings does; {opt:'on'|'off'} goes through the settings sheet's own pick; reports the option, whether the block shows, and each cap: [action, key written on it, lit] */
     keysShow(o){o=o||{};if(o.on!==undefined){if(o.on)save.showKeys=1;else delete save.showKeys;keysPaint();}if(o.opt)optsPick('showKeys',o.opt);keysTick();const e=$('keysShow'),r=e.getBoundingClientRect(),seg=document.querySelector('#opts .seg[data-opt=showKeys] button.on');
       return {opt:!!save.showKeys,saved:!!JSON.parse(localStorage.getItem(KEY)||'{}').showKeys,hidden:e.hidden,vis:!e.hidden&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden',state,box:[Math.round(r.left),Math.round(r.top),Math.round(r.right),Math.round(r.bottom)],caps:[...e.children].map(c=>[c.dataset.a,c.firstChild.textContent,c.classList.contains('on')]),seg:seg?seg.dataset.v:null,pad:PAD.active};},
+    /** boxes(): the measured solid box of every car model, one van, truck, bus and freighter: [x0,x1,y0,y1,z0,z1] in metres */
+    boxes(){const f=b=>b.isEmpty()?null:[b.min.x,b.max.x,b.min.y,b.max.y,b.min.z,b.max.z].map(v=>Math.round(v*100)/100),o={cars:{},wheeled:{}};playerCars.forEach((g,i)=>{o.cars[CARS[i].id]=f(solidBox(g));o.wheeled[CARS[i].id]=!!g.userData.wheeled;});
+      o.rival=rivals[0]?f(solidBox(rivals[0].g)):null;for(const t of traffic){const k=t.bus?'citybus':t.kind||'van';if(!o[k])o[k]=f(solidBox(t.g));}o.freighter=freighters[0]?f(solidBox(freighters[0].g)):null;return o;},
+    /** hit(): the hitboxes in use: the player's box and reach, where the barrier is, and what a van and a freighter measure. hitAt(o): put the player at {s,x,psi,beta,v,y} and step once with no
+        traffic; returns where the car ended up and whether it touched the wall. arc(x,sec): drive `sec` seconds at a steady 60 m/s held at x across the road and say how far along the centre line that got */
+    /** touch(kind,{ds,dx,dy,psi}): is the player's car touching a van / bus / freighter / rival whose middle is ds ahead, dx to the right and dy above its own? Sets the two up, steps once, answers true or false */
+    touch(kind,o){o=o||{};const p=player,was=auto,st=state;auto=false;state='race';for(const q of ['w','a','s','d',' ','shift','o'])keys[q]=false;traffic.forEach(t=>{t.on=false;});freighters.forEach(f=>{f.on=false;});
+      let s0=60;if(kind==='freighter'){for(let i=0;i<N;i++)if(T.air[i]>.99&&T.air[(i+40)%N]>.99&&T.air[(i+N-40)%N]>.99&&Math.abs(T.kap[i])<.0004){s0=i*DS;break;}}
+      Object.assign(p,{s:wrap(s0),lap:0,x:0,y:kind==='freighter'?12:0,v:30,psi:o.psi||0,beta:0,drift:0,hitT:0,spin:0,th:0,yaw:0});rivals.forEach((r,i)=>{r.s=wrap(p.s+L/2+i*30);r.bumpT=0;});
+      const c0=p.crash||0,b0=p.bumps||0,ds=o.ds||0,dx=o.dx||0,dy=o.dy||0;let hit=false;
+      if(kind==='rival'){const r=rivals[0];r.s=wrap(p.s+ds);r.x=dx;r.y=p.y+dy;r.v=p.v;stepRivals(1e-5);hit=(p.bumps||0)>b0;r.s=wrap(p.s+L/2);}
+      else if(kind==='freighter'){const f=freighters[0];f.on=true;f.exit=0;f.fade=1;f.lift=0;f.s=wrap(p.s+ds);f.x=dx;f.y=p.y+.6+dy;stepPlayer(1e-5);f.on=false;hit=(p.crash||0)>c0;}
+      else{const t=traffic.find(q=>kind==='bus'?q.bus:!q.kind)||traffic[0];t.on=true;t.exit=o.exit||0;t.fade=1;t.nm=1;t.pre=1;t.v=30;t.lane=dx;t.s=wrap(p.s+ds);stepPlayer(1e-5);t.on=false;hit=(p.crash||0)>c0;}
+      p.hitT=0;auto=was;state=st;return hit;},
+    bumpLog(on){if(on===true)HB_LOG=[];else if(on===false)HB_LOG=null;return HB_LOG;},
+    hit(){const p=player,h=hitOf(p),e=reach(p,{}),t=traffic.find(q=>q.van)||traffic[0],b=traffic.find(q=>q.bus),f=freighters[0],r=v=>Math.round(v*100)/100,B=q=>q?{w:r(q.w),f:r(q.f),b:r(q.b),y0:r(q.y0),y1:r(q.y1)}:null;
+      return {car:p.spec&&p.spec.id,box:B(h),reach:{F:r(e.F),B:r(e.B),L:r(e.L),R:r(e.R)},wall:WALL_X,limit:r(WALL_X-e.R),van:t?Object.assign(B(vanBox(t)),{k:t.k,real:!!t.van}):null,bus:b?B(vanBox(b)):null,freighter:f?B(frBox(f)):null,rival:rivals[0]?B(hitOf(rivals[0])):null,ringR:RING_R,padHW:PAD_HW};},
+    hitAt(o){const p=player,was=auto,st=state;auto=false;state='race';for(const q of ['w','a','s','d',' ','shift','o'])keys[q]=false;traffic.forEach(t=>{t.on=false;});freighters.forEach(f=>{f.on=false;});
+      Object.assign(p,{y:0,v:0,psi:0,beta:0,drift:0,hitT:0,spin:0,th:0,yaw:0},o);const w0=p.hitW||0,x0=p.x;stepPlayer(o.dt||1e-4);const out={x:+p.x.toFixed(3),moved:+(p.x-x0).toFixed(3),wallHits:(p.hitW||0)-w0,v:+p.v.toFixed(2),psi:+p.psi.toFixed(3)};auto=was;state=st;return out;},
+    arc(x,sec,s0){const p=player,was=auto,st=state;auto=false;state='race';for(const q of ['w','a','s','d',' ','shift','o'])keys[q]=false;Object.assign(p,{s:wrap(s0||0),lap:0,y:0,psi:0,beta:0,drift:0,hitT:0,spin:0,th:0,yaw:0});
+      let turn=0,dist=0;const n=Math.round((sec||5)*120),lap0=p.lap,sA=p.s;for(let i=0;i<n;i++){traffic.forEach(t=>{t.on=false;});freighters.forEach(f=>{f.on=false;});p.x=x;p.psi=0;p.yaw=0;p.v=60;p.hitT=0;const b=p.s;frame(p.s,F2);turn+=F2.kap*60/120;stepPlayer(1/120);dist+=wdiff(p.s,b);}
+      auto=was;state=st;return {x,centre:+dist.toFixed(2),driven:+(60*n/120).toFixed(2),turned:+turn.toFixed(3)};},
+    /** the pad timing bar by the clock: padTime(ms) opens a bar, lets the game run, and presses the pad key when the marker ON THE SCREEN is `ms` after it started; says where the press was judged */
+    async padTime(ms){const p=player;for(let i=0;i<40&&!(state==='race');i++)await new Promise(r=>setTimeout(r,50));auto=false;traffic.forEach(t=>{t.on=false;});Object.assign(p,{s:wrap(60),x:0,y:0,v:0,psi:0,beta:0,drift:0,hitT:0,spin:0});p.padT={on:true,t:0,pos:0,acc:0,perfect:false,show:0};const q=p.padT,b0=p.boost=0;      /* standing still on the start straight: no real pad can open a bar of its own */
+      await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const H=q.h||[];if(H.length<2)return {err:'no frame',state};const R0=H[0],t0=H[1],T1=PADT.T||16.7;
+      /* the frame drawn at R is on the screen from R + T1: the marker shows sim time t0 + (wanted) when now = R0 + T1 + wanted (at real speed) */
+      const due=R0+T1+(ms-t0*1000);await new Promise(r=>{const tick=()=>{if(performance.now()>=due)r();else setTimeout(tick,0);};tick();});
+      const at=performance.now(),mx=/translate\(([\d.]+)/.exec($('padMark').getAttribute('transform')||''),dom=mx?(+mx[1]-44)/532:null;window.dispatchEvent(new KeyboardEvent('keydown',{key:BINDS.pad,bubbles:true}));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));window.dispatchEvent(new KeyboardEvent('keyup',{key:BINDS.pad,bubbles:true}));const HH=q.h||[],lastT=HH[HH.length-1]/PADT.sweep,old=lastT<=1?lastT:2-lastT;let tD=HH[1];for(let i=0;i<HH.length;i+=2)if(HH[i]<=at)tD=HH[i+1];
+      const want=ms/1000/PADT.sweep,wp=want<=1?want:2-want;return {behind:q.judgedT==null?null:+((tD-q.judgedT)*1000).toFixed(1),oldLate:+((HH[HH.length-1]-tD)*1000).toFixed(1),drawn:dom==null?null:+dom.toFixed(4),old:+old.toFixed(4),wanted:+wp.toFixed(4),judged:q.judged==null?null:+q.judged.toFixed(4),err:q.judged==null?null:+((q.judged-wp)*PADT.sweep*1000).toFixed(1),acc:+q.acc.toFixed(3),perfect:q.perfect,frame:+T1.toFixed(2),late:+(at-due).toFixed(2),boost:+p.boost.toFixed(3)};},
     binds(){return Object.assign({},BINDS);},bind(a,k){return bindSet(a,k);},bindsReset(){bindsReset();return Object.assign({},BINDS);},canon(k){return keyCanon(k);},mapSel(){return MAP_IDS[mapSel];},
 get DMG(){return DMG;},
     /** the cup's scoreboard: climb(round,t,place) = a still of second t after that round (0 to 3) with a made-up field and the player in that place; climb(round) plays it; climb() ends it */
