@@ -194,7 +194,10 @@ html.cb{--pink:#ffb000;--aqua:#4db8ff}
 #creditsSheet{z-index:41;background:rgba(11,6,22,.6);pointer-events:auto}#creditsSheet>div{max-width:40rem;max-height:90vh;overflow:auto}
 /* a key on a button: the letter in pink on a dark chip after the word (no dot between them) */
 button kbd{display:inline-block;margin-left:.55em;padding:.12em .5em;border:0;background:rgba(8,3,16,.78);color:var(--pink);font-style:normal;font-weight:700;letter-spacing:.04em;vertical-align:.04em}
-button kbd:first-child{margin:0 .55em 0 0}
+/* a key that comes BEFORE the button's words has its gap on the other side. :first-child counts elements only, so a key that follows plain words ("Signed in [I]",
+   "Leaderboard [K]", "Free play: off [F]", "Locker room [Esc]") was also "first": its gap was taken away and it sat against the last letter (2026-12-14, the
+   player, of the account button: "fix this spacing"). A key that is the button's only element always follows its words here, so it is left out. */
+button kbd:first-child:not(:only-child){margin:0 .55em 0 0}
 /* on a light (gradient) button the word is dark, so the key flips with it: a chip in the word's own dark ink with a light letter. Sheet buttons are one height whether or not they carry a key. */
 button.go kbd{background:#2a0620;color:var(--ink)}
 .sheet .btns button,.rv-btns button{display:inline-flex;align-items:center;justify-content:center;height:3rem;padding:0 1.5rem;line-height:1}
@@ -645,6 +648,13 @@ button.cell.locked:hover .pic{filter:none}
 #padBar.hit #padMark line{stroke:#fff;filter:drop-shadow(0 0 4px #fff)}
 #padBar.perfect #padMark line{stroke:#ffe14a;filter:drop-shadow(0 0 6px #ffe14a)}#padBar.perfect .pbDot{fill:#ffe14a}#padBar.perfect .pbRing{stroke:#ffe14a}#padBar.perfect .pbTrack{stroke:#ffe14a}
 #padBar.miss{opacity:.45}
+/* the bar's marker as an element of its own (15-sim.js padFxSet): the browser moves it with one animation, so it glides at the screen's own rate between the game's
+   frames. Same box as #padBar, whose drawing is 620 x 70 units: 1 unit = .05rem. It swings about the middle of the band's circle (radius 4320 units = 216rem below). */
+#padFx{position:absolute;left:50%;top:8.2rem;width:31rem;height:3.5rem;transform:translateX(-50%);pointer-events:none;animation:padIn .14s ease-out}
+#padFx[hidden]{display:none}
+#padFx i{position:absolute;left:15.41rem;top:.575rem;width:.18rem;height:1.25rem;border-radius:.09rem;background:var(--pink);box-shadow:0 0 .3rem var(--pink);transform-origin:50% 216.625rem;will-change:transform}
+#padFx.hit i{background:#fff;box-shadow:0 0 .35rem #fff}#padFx.perfect i{background:#ffe14a;box-shadow:0 0 .45rem #ffe14a}#padFx.miss{opacity:.45}
+#padBar.fx #padMark{display:none}
 @keyframes padIn{from{opacity:0;transform:translateX(-50%) translateY(-.6rem)}}
 /* the needle (2026-12-06, the player: "no arrow instead a speedometer look", "get rid of the pink outline"): a tapered pointer in instrument orange, wide at the pivot and
    running to a point just short of the scale, lit along one side, with a dark hub and a metal cap over the pivot. No glow, no pink, no frame bars. */
@@ -1011,6 +1021,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
     <g id="padMark"><line x1="0" y1="-12.5" x2="0" y2="12.5"/></g>
     <text id="padKey" x="310" y="58.6" text-anchor="middle">O</text>
   </svg>
+  <div id="padFx" aria-hidden="true" hidden><i></i></div>
   <svg id="dmgCol" aria-label="Damage"></svg>
   <div id="keysShow" aria-hidden="true" hidden></div>
   <div id="toast"></div>
@@ -1158,7 +1169,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 14, 2026, 6:37 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 14, 2026, 6:55 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -9593,6 +9604,22 @@ const frBox=vanBox;
 const kapAt=s=>T.kap[Math.floor(wrap(s)/DS)%N],arcK=(kap,x)=>clamp(1-kap*x,.6,1.6);
 /* a van's place off the road as it is drawn (16-draw.js): it hovers, and one that is leaving lifts away */
 const vanY=t=>(t.bus?0:t.van?.7:.5)+62*ss(0,3.6,t.exit);
+/* 2026-12-14 (the same evening), the player, after trying the bar with its new timing: "the timing still feels clunky smoother". Two things were clunky. The marker
+   was moved once per game frame, so it went along in steps as big as the game's frame rate made them (20 px a step at 30 pictures a second), and on a press it
+   was put back to the place it had been judged at, a visible jump backwards. Now the marker is an element of its own (#padFx, shell.html) that the BROWSER moves:
+   one animation, there and back, which runs between the game's frames at the screen's own rate however busy the game is. That animation is also the bar's clock:
+   the game reads the marker's time from it (q.t), a press is judged at the animation's time when the key went down (its time stamp), and the marker stops there.
+   padFxSet(q, vis) is called by the race screen each frame (16-draw.js): it starts the animation for a new bar, holds it while the game is not racing, slows it with
+   the near-miss replay, and takes it away with the bar. Where the browser cannot do this (PADFX.ok false) the marker is drawn per frame as before. */
+const PADFX={q:null,A:null,ok:typeof document!=='undefined'&&!!document.timeline&&typeof Element!=='undefined'&&!!Element.prototype.animate,ANG:Math.asin(266/4320)*57.29578};
+function padFxDrop(){if(PADFX.A){try{PADFX.A.cancel();}catch(e){}}if(PADFX.q)PADFX.q.anim=null;PADFX.q=PADFX.A=null;}
+function padFxHold(){if(PADFX.A&&PADFX.A.playState==='running'){try{PADFX.A.pause();}catch(e){}}}
+function padFxSet(q,vis){const e=$('padFx');if(!e)return false;if(PADFX.q&&(PADFX.q!==q||!vis))padFxDrop();
+  if(vis&&q.on&&!PADFX.q&&PADFX.ok&&!DBG.frozen){try{const A=e.firstElementChild.animate([{transform:'rotate(-'+PADFX.ANG+'deg)'},{transform:'rotate('+PADFX.ANG+'deg)'}],{duration:PADT.sweep*1000,iterations:2,direction:'alternate',easing:'linear',fill:'both'});
+      A.currentTime=q.t*1000;PADFX.q=q;PADFX.A=A;q.anim=A;}catch(x){PADFX.ok=false;padFxDrop();}}
+  const fx=vis&&PADFX.q===q;if(e.hidden===fx)e.hidden=!fx;
+  if(fx&&q.on){const A=PADFX.A,run=state==='race',r=run&&typeof TS==='number'?clamp(TS,.05,1):1;try{if(run&&A.playState==='paused')A.play();else if(!run&&A.playState==='running')A.pause();if(Math.abs(A.playbackRate-r)>.02)A.playbackRate=r;}catch(x){}}
+  return fx;}
 function cornerV(s,g){let k=0;for(let d=0;d<=140;d+=14){frame(s+d,F2);if(F2.air<.3)k=Math.max(k,Math.abs(F2.kap)*(1-d/280));}return k>1e-5?Math.sqrt(g/k):1e9;}
 function stepPlayer(dt){
   const p=player,sp=p.spec,cap=sp.tank||1,BST=1+.22*(sp.intake||1);      /* BST: how much faster boost makes the car (x1.22 as standard; the Intake part raises it) */frame(p.s,F);      /* cap: how much the boost bar holds (1 = the standard tank; the Fuel Tank part makes it bigger) */
@@ -9617,9 +9644,12 @@ function stepPlayer(dt){
      drawn when the key went down reaches the screen a frame later, so the one before it is what the player was looking at (PADT.T = the measured time between frames). A controller's button has no time stamp: it is taken as half a frame ago. */
   {const now=performance.now(),O=!!keys.o&&!(p.spin>0),lvl=O&&!p.oPrev;let at=p.padPress;p.padPress=null;if(p.spin>0)at=null;const fresh=lvl||p.padTap||at!=null;p.oPrev=O;p.padTap=false;const q=p.padT;      /* keys.o = the pad-timing key, whatever key the player has given it (BINDS.pad, 14-state.js) */
     {const d=now-(PADT.last||now);PADT.last=now;if(d>2&&d<60)PADT.T=PADT.T?PADT.T+(d-PADT.T)*.1:d;}
-    if(q&&q.on){q.t+=dt;const ph=q.t/PADT.sweep;q.pos=clamp(ph<=1?ph:2-ph,0,1);const H=q.h||(q.h=[]);H.push(now,q.t);if(H.length>24)H.splice(0,2);
+    if(q&&q.on){const A=q.anim&&PADFX.A===q.anim&&q.anim.currentTime!=null?q.anim:null;
+      if(A){let ta=A.currentTime/1000;if(ta>q.t+dt+.5||ta<q.t-.05){ta=q.t+dt;try{A.currentTime=ta*1000;}catch(x){}}q.t=ta;}else q.t+=dt;      /* the animation is the clock, also through a slow frame of the game's (the marker went on moving on the screen); only if it has run on for half a second without the game (a hidden tab) is it put back */
+      const ph=q.t/PADT.sweep;q.pos=clamp(ph<=1?ph:2-ph,0,1);const H=q.h||(q.h=[]);H.push(now,q.t);if(H.length>24)H.splice(0,2);
       if(fresh&&state==='race'){const T1=PADT.T||16.7;if(!(at>now-300&&at<=now+1))at=now-T1*.5;      /* no usable time stamp (a controller's button, read once a frame): some time in the last frame */
-        let k=0;for(let i=0;i<H.length;i+=2)if(H[i]<=at)k=i;const tq=H[Math.max(0,k-2)+1];      /* k = the newest frame drawn when the key went down: that one was still on its way to the screen, the one before it was on it */const pq=tq/PADT.sweep;q.pos=clamp(pq<=1?pq:2-pq,0,1);q.judged=q.pos;q.judgedT=tq;
+        let tq;if(A){const tl=document.timeline.currentTime||now;tq=Math.max(0,A.currentTime-clamp(tl-at,0,120)*A.playbackRate)/1000;try{A.pause();A.currentTime=tq*1000;}catch(x){}}      /* where the marker was at the moment the key went down, and it stops there */
+        else{let k=0;for(let i=0;i<H.length;i+=2)if(H[i]<=at)k=i;tq=H[Math.max(0,k-2)+1];}      /* k = the newest frame drawn when the key went down: that one was still on its way to the screen, the one before it was on it */const pq=tq/PADT.sweep;q.pos=clamp(pq<=1?pq:2-pq,0,1);q.judged=q.pos;q.judgedT=tq;
         const off=Math.abs(q.pos-.5)*2,acc=Math.pow(1-off,1.5),add=PADT.bonus*acc;p.boost=Math.min(cap,p.boost+add);q.on=false;q.acc=acc;q.perfect=off<=PADT.dot;q.show=.6;p.padHits=(p.padHits||0)+1;
         toast('+'+Math.round((PADT.base+add)*100)+'% BOOST',q.perfect?'on the dot':'ブースト',.7);if(q.perfect){sfxPerfect();flash=Math.max(flash,.18);}else blip(440+440*acc,.12,'triangle',.09);}
       else if(ph>=2){q.on=false;q.acc=-1;q.perfect=false;q.show=.35;toast('+'+Math.round(PADT.base*100)+'% BOOST','ブースト',.5);}}
@@ -10050,9 +10080,9 @@ function drawHud(a){const p=player,D=drawHud;{const n=spdN(p.v);if(D.n!==n){D.n=
   
   $('lap').textContent=FREE?String(p.lap+1):Math.min(LAPS,p.lap+1)+'/'+LAPS;{const pl=1+rivals.filter(r=>r.lap*L+r.s>p.lap*L+p.s).length,ps=pl+'/'+(rivals.length+1);if(D.ps!==ps){D.ps=ps;$('pos').innerHTML='<b class="p'+pl+'">'+pl+'</b>/'+(rivals.length+1);}      /* gold, silver or bronze on the podium (classes p1 to p3), white otherwise */if(tourRace)$('tourChip').classList.toggle('ok',pl<=TOUR[tourRace.round].need);else if(SHOW.on)$('tourChip').classList.toggle('ok',pl<=(SHOW_ROUNDS[SHOW.round]||SHOW_ROUNDS[0]).need);}$('time').textContent=fmt(raceT);
   const m=$('mode'),air=a>.5;if(D.air!==air){D.air=air;$('dial').setAttribute('class',air?'air':'');}if(m.classList.contains('air')!==air){m.className=air?'air':'road';m.textContent=air?'AIR':'ROAD';if(state==='race'){if(air)toast('TAKEOFF',actName('gas')+' climb\u2003'+actName('brake')+' dive',1.1,'mid');sfxAir(air);}}
-  {const q=p.padT,vis=!!q&&(q.on||q.show>0)&&(state==='race'||state==='pause');if(D.pv!==vis){D.pv=vis;$('padBar').toggleAttribute('hidden',!vis);}      /* the pad timing bar (15-sim.js) */
-    if(vis){const x=44+q.pos*532,dx=x-310,y=4326-Math.sqrt(4320*4320-dx*dx)+18,tr='translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+(Math.asin(dx/4320)*57.2958).toFixed(2)+')';if(D.px!==tr){D.px=tr;$('padMark').setAttribute('transform',tr);}      /* the marker runs along the curve of the band (shell.html #padBar: a circle of radius 4320 units, the track from x 44 to 576, its middle at 310) */
-      const c=q.on?'':q.acc<0?'miss':q.perfect?'perfect':'hit';if(D.pc!==c){D.pc=c;$('padBar').setAttribute('class',c);}}}
+  {const q=p.padT,vis=!!q&&(q.on||q.show>0)&&(state==='race'||state==='pause');if(D.pv!==vis){D.pv=vis;$('padBar').toggleAttribute('hidden',!vis);}const fx=padFxSet(q,vis);      /* the pad timing bar (15-sim.js) */
+    if(vis&&!fx){const x=44+q.pos*532,dx=x-310,y=4326-Math.sqrt(4320*4320-dx*dx)+18,tr='translate('+x.toFixed(1)+' '+y.toFixed(1)+') rotate('+(Math.asin(dx/4320)*57.2958).toFixed(2)+')';if(D.px!==tr){D.px=tr;$('padMark').setAttribute('transform',tr);}      /* the marker runs along the curve of the band (shell.html #padBar: a circle of radius 4320 units, the track from x 44 to 576, its middle at 310) */}
+    if(vis){const c=(q.on?'':q.acc<0?'miss':q.perfect?'perfect':'hit')+(fx?' fx':'');if(D.pc!==c){D.pc=c;$('padBar').setAttribute('class',c);if($('padFx'))$('padFx').className=c;}}}
   drawPane();}
 
 let last=performance.now(),tAll=0;const FRAME_CTX={camera,player,air:0,speed:0,state:''},PRE_CTX={scene:null,camera:null,state:''};
@@ -10115,7 +10145,7 @@ function step(dt){padPoll();keysTick();sfxSet();MUSIC.tick();LOBBY.tick();if(DBG
 
 /* ---------- input ---------- */
 function confirmKey(){if(state==='title'){audioOn();toGarage();}else if(state==='garage')garageMain();else if(state==='maps')pickMap();else if(state==='results')againMain();else if(state==='pause')resume();else if(state==='count')introSkip();}
-function pause(){if(state==='race'||state==='count'){$('btnRestart').hidden=!!tourRace;$('btnQuit').textContent=tourRace?'Forfeit the cup':'Locker room';resumeTo=state;state='pause';show('pause');engineSound(0,0,false);}}
+function pause(){if(state==='race'||state==='count'){$('btnRestart').hidden=!!tourRace;$('btnQuit').textContent=tourRace?'Forfeit the cup':'Locker room';resumeTo=state;state='pause';padFxHold();show('pause');engineSound(0,0,false);}}
 function resume(){state=resumeTo;show('hud');}
 window.addEventListener('keydown',e=>{if(movedIsOpen())return;      /* "which progress?" after the move is answered with its two buttons, not a key */
   if(acctIsOpen()){if(e.key==='Escape')acctClose();return;}
@@ -10496,12 +10526,12 @@ const DBG=(function(){
       let turn=0,dist=0;const n=Math.round((sec||5)*120),lap0=p.lap,sA=p.s;for(let i=0;i<n;i++){traffic.forEach(t=>{t.on=false;});freighters.forEach(f=>{f.on=false;});p.x=x;p.psi=0;p.yaw=0;p.v=60;p.hitT=0;const b=p.s;frame(p.s,F2);turn+=F2.kap*60/120;stepPlayer(1/120);dist+=wdiff(p.s,b);}
       auto=was;state=st;return {x,centre:+dist.toFixed(2),driven:+(60*n/120).toFixed(2),turned:+turn.toFixed(3)};},
     /** the pad timing bar by the clock: padTime(ms) opens a bar, lets the game run, and presses the pad key when the marker ON THE SCREEN is `ms` after it started; says where the press was judged */
-    async padTime(ms){const p=player;for(let i=0;i<40&&!(state==='race');i++)await new Promise(r=>setTimeout(r,50));auto=false;traffic.forEach(t=>{t.on=false;});Object.assign(p,{s:wrap(60),x:0,y:0,v:0,psi:0,beta:0,drift:0,hitT:0,spin:0});p.padT={on:true,t:0,pos:0,acc:0,perfect:false,show:0};const q=p.padT,b0=p.boost=0;      /* standing still on the start straight: no real pad can open a bar of its own */
+    async padTime(ms,hold){const p=player;for(let i=0;i<40&&!(state==='race');i++)await new Promise(r=>setTimeout(r,50));auto=false;traffic.forEach(t=>{t.on=false;});Object.assign(p,{s:wrap(60),x:0,y:0,v:0,psi:0,beta:0,drift:0,hitT:0,spin:0});p.padT={on:true,t:0,pos:0,acc:0,perfect:false,show:0};const q=p.padT,b0=p.boost=0;      /* standing still on the start straight: no real pad can open a bar of its own */
       await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const H=q.h||[];if(H.length<2)return {err:'no frame',state};const R0=H[0],t0=H[1],T1=PADT.T||16.7;
       /* the frame drawn at R is on the screen from R + T1: the marker shows sim time t0 + (wanted) when now = R0 + T1 + wanted (at real speed) */
-      const due=R0+T1+(ms-t0*1000);await new Promise(r=>{const tick=()=>{if(performance.now()>=due)r();else setTimeout(tick,0);};tick();});
+      const A=q.anim,due=A?document.timeline.currentTime+(ms-A.currentTime):R0+T1+(ms-t0*1000);      /* with the marker on its own animation: when that animation gets to `ms` */await new Promise(r=>{const tick=()=>{if(performance.now()>=due)r();else setTimeout(tick,0);};tick();});
       const at=performance.now(),mx=/translate\(([\d.]+)/.exec($('padMark').getAttribute('transform')||''),dom=mx?(+mx[1]-44)/532:null;window.dispatchEvent(new KeyboardEvent('keydown',{key:BINDS.pad,bubbles:true}));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));window.dispatchEvent(new KeyboardEvent('keyup',{key:BINDS.pad,bubbles:true}));const HH=q.h||[],lastT=HH[HH.length-1]/PADT.sweep,old=lastT<=1?lastT:2-lastT;let tD=HH[1];for(let i=0;i<HH.length;i+=2)if(HH[i]<=at)tD=HH[i+1];
-      const want=ms/1000/PADT.sweep,wp=want<=1?want:2-want;return {behind:q.judgedT==null?null:+((tD-q.judgedT)*1000).toFixed(1),oldLate:+((HH[HH.length-1]-tD)*1000).toFixed(1),drawn:dom==null?null:+dom.toFixed(4),old:+old.toFixed(4),wanted:+wp.toFixed(4),judged:q.judged==null?null:+q.judged.toFixed(4),err:q.judged==null?null:+((q.judged-wp)*PADT.sweep*1000).toFixed(1),acc:+q.acc.toFixed(3),perfect:q.perfect,frame:+T1.toFixed(2),late:+(at-due).toFixed(2),boost:+p.boost.toFixed(3)};},
+      const want=ms/1000/PADT.sweep,wp=want<=1?want:2-want;if(hold)q.show=30;return {fx:!!A,behind:q.judgedT==null?null:+((tD-q.judgedT)*1000).toFixed(1),oldLate:+((HH[HH.length-1]-tD)*1000).toFixed(1),drawn:dom==null?null:+dom.toFixed(4),old:+old.toFixed(4),wanted:+wp.toFixed(4),judged:q.judged==null?null:+q.judged.toFixed(4),err:q.judged==null?null:+((q.judged-wp)*PADT.sweep*1000).toFixed(1),acc:+q.acc.toFixed(3),perfect:q.perfect,frame:+T1.toFixed(2),late:+(at-due).toFixed(2),boost:+p.boost.toFixed(3)};},
     binds(){return Object.assign({},BINDS);},bind(a,k){return bindSet(a,k);},bindsReset(){bindsReset();return Object.assign({},BINDS);},canon(k){return keyCanon(k);},mapSel(){return MAP_IDS[mapSel];},
 get DMG(){return DMG;},
     /** the cup's scoreboard: climb(round,t,place) = a still of second t after that round (0 to 3) with a made-up field and the player in that place; climb(round) plays it; climb() ends it */
