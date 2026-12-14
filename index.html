@@ -693,6 +693,16 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 #dmgCol text{font-family:var(--body);font-weight:700;letter-spacing:.04em;text-anchor:middle;text-shadow:none;filter:none}
 #dmgCol .dmg.just{animation:dmgIn .6s ease-out}
 @keyframes dmgIn{0%{opacity:.2}25%{opacity:1;filter:brightness(2.2)}100%{filter:none}}
+/* keys on screen (14-state.js, keysPaint): the driving keys as caps at the bottom of the race screen, above the music bar; pink while held. Flat, like the other plates. */
+#keysShow{position:absolute;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + 3.3rem);transform:translateX(-50%);display:grid;grid-template-areas:". gas . drift pad cam ghost" "left brake right boost boost boost boost";gap:.3rem;pointer-events:none;white-space:nowrap}
+#keysShow[hidden]{display:none}
+#keysShow .kc{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.08rem;min-width:2.9rem;height:2.9rem;padding:0 .55rem;box-sizing:border-box;background:rgba(24,16,52,.74);color:rgba(255,255,255,.82);clip-path:polygon(.4rem 0,100% 0,100% calc(100% - .4rem),calc(100% - .4rem) 100%,0 100%,0 .4rem);transition:background .22s,color .22s}
+#keysShow .kc b{font-size:1.05rem;font-weight:700;line-height:1}
+#keysShow .kc i{font-style:normal;font-size:.52rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;line-height:1;color:rgba(255,255,255,.55);transition:color .22s}
+#keysShow .kc.on{background:var(--pink);color:#fff;transition:none}#keysShow .kc.on i{color:#fff;transition:none}
+#keysShow .kc[data-a=gas]{grid-area:gas}#keysShow .kc[data-a=left]{grid-area:left}#keysShow .kc[data-a=brake]{grid-area:brake}#keysShow .kc[data-a=right]{grid-area:right}#keysShow .kc[data-a=drift]{grid-area:drift}#keysShow .kc[data-a=pad]{grid-area:pad}#keysShow .kc[data-a=cam]{grid-area:cam}#keysShow .kc[data-a=ghost]{grid-area:ghost}#keysShow .kc[data-a=boost]{grid-area:boost}
+#keysShow .kc[data-a=drift],#keysShow .kc[data-a=boost]{margin-left:1rem}
+@media (pointer:coarse){#keysShow{bottom:5.6rem}}
 #touch{position:absolute;inset:auto 0 max(16px,env(safe-area-inset-bottom,0px)) 0;display:none;justify-content:center;gap:.5rem}
 #touch button{padding:.9em 1.1em;transform:none}
 @media (pointer:coarse){#touch{display:flex}#paneWrap{bottom:5.5rem}#speedo{bottom:5.5rem}#dmgCol{height:calc(100% - 10.4rem - var(--dial) - 6.5rem)}}
@@ -1002,6 +1012,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
     <text id="padKey" x="310" y="58.6" text-anchor="middle">O</text>
   </svg>
   <svg id="dmgCol" aria-label="Damage"></svg>
+  <div id="keysShow" aria-hidden="true" hidden></div>
   <div id="toast"></div>
   <div id="fxToast" aria-hidden="true"></div>
   <div id="touch">
@@ -1117,6 +1128,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
     <div class="optRow"><span class="label">Colours</span><div class="seg" data-opt="cb"><button data-v="off">Standard</button><button data-v="on">Colour-blind</button></div><small>Colour-blind: rarity colours that also differ in brightness, orange and blue in place of pink and aqua. Damage always shows one to three pips as well as a colour.</small></div>
     <div class="optRow"><span class="label">Graphics</span><div class="seg" data-opt="gfx"><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high">High</button></div><small id="optGfxNote"></small></div>
     <div class="optRow" id="devRow" hidden><span class="label">Developer</span><div class="seg wrap" id="devBtns"><button type="button" data-dev="cr">+1,000,000 CR</button><button type="button" data-dev="cars">Every car</button><button type="button" data-dev="items">One of every cosmetic</button><button type="button" data-dev="parts">One of every part</button></div><small id="devNote">Only on a save that has had the owner's code.</small></div>
+    <div class="optRow"><span class="label">Keys on screen</span><div class="seg" data-opt="showKeys"><button data-v="off">Off</button><button data-v="on">On</button></div><small>On: the race screen shows the driving keys and lights each one while you hold it, so the people watching a recording can see what you press. With a controller it shows the controller&#8217;s buttons.</small></div>
     <div class="optRow"><span class="label">Controller</span><small id="optPad" style="grid-column:2"></small></div>
     <div class="optRow keysRow"><span class="label">Keys</span><div id="optKeys"></div><small>Click one, then press the key you want. If that key is in use, the two swap. <button type="button" class="link" id="bindReset">Back to the standard keys</button></small></div>
     <div class="btns"><button class="go" id="optClose">Done</button></div>
@@ -1146,7 +1158,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 14, 2026, 2:21 AM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 14, 2026, 5:54 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -8762,14 +8774,28 @@ function bindsReset(){delete save.binds;store();bindsLoad();}
 function bindsPaint(){const K=a=>'<kbd>'+actName(a)+'</kbd>',h=$('help');
   if(h)h.innerHTML=K('gas')+K('brake')+' gas, brake &nbsp; '+K('left')+K('right')+' steer &nbsp; '+K('drift')+' drift &nbsp; '+K('boost')+' boost &nbsp; '+K('pad')+' pad timing &nbsp; '+K('cam')+' camera &nbsp; '+K('ghost')+' ghost &nbsp; <kbd>B</kbd><kbd>N</kbd> music, next song &nbsp; <kbd>'+(PAD.active?padBtnName(9):'Esc')+'</kbd> pause';
   const pk=$('padKey');if(pk){const nm=actName('pad'),w=Math.max(24,nm.length*10.5+13);pk.textContent=nm;$('padTab').setAttribute('d','M'+(310-w)+' 41L'+(310+w)+' 41L'+(304+w)+' 64L'+(316-w)+' 64Z');}      /* the tab under the pad bar is as wide as the key's name */
-  const box=$('optKeys');if(box){box.innerHTML=Object.keys(BIND_DEF).map(a=>'<button type="button" class="plain bindBtn'+(bindWait===a?' wait':'')+'" data-bind="'+a+'"><span>'+BIND_NAME[a]+'</span><kbd>'+(bindWait===a?'press a key':keyName(BINDS[a]))+'</kbd></button>').join('');}}
+  const box=$('optKeys');if(box){box.innerHTML=Object.keys(BIND_DEF).map(a=>'<button type="button" class="plain bindBtn'+(bindWait===a?' wait':'')+'" data-bind="'+a+'"><span>'+BIND_NAME[a]+'</span><kbd>'+(bindWait===a?'press a key':keyName(BINDS[a]))+'</kbd></button>').join('');}keysPaint();}
 /* the settings sheet is waiting for a key for bindWait: this is that key (lower case). Escape leaves it as it was */
 function bindKey(k){const a=bindWait;if(!a)return;if(k==='escape'){bindWait=null;bindsPaint();return;}if(BIND_NO.includes(k)){blip(140,.15,'sawtooth',.08);return;}bindWait=null;bindSet(a,k);blip(660,.08,'triangle',.08);bindsPaint();}
+/* ---- keys on screen (2026-12-14, the player: "an opton to show buttons clicked on screen") ----
+   Settings > Keys on screen: Off (as it was) / On (save.showKeys). On, the race screen carries a small block of key caps at the bottom, between the mini-map and the
+   dial: the nine driving actions, each with the key the player has bound to it (or, while a controller is in use, that controller's button: actName) and what it
+   does in small letters under it. A cap is pink for as long as its key is held and fades out over a moment afterwards, so that a quick tap can still be seen in a
+   recording. What is lit is read from the same place the car reads it (keys, and the stick and buttons of the controller), so the arrow keys, the touch buttons and
+   a controller light the caps as well. My reading of "buttons clicked": the keys and controller buttons pressed while driving, not mouse clicks in the menus.
+   keysPaint() writes the caps (bindsPaint calls it, so they follow a changed binding and the change between keys and controller); keysTick() runs every frame. */
+const KEYS_SHOW=['gas','left','brake','right','drift','pad','cam','ghost','boost'],KEYS_TAG={gas:'Gas',brake:'Brake',left:'Left',right:'Right',boost:'Boost',drift:'Drift',pad:'Pad',cam:'Cam',ghost:'Ghost'};
+let keysMask=-1,keysOn=null;
+function keysPaint(){const e=$('keysShow');if(!e)return;keysOn=!!save.showKeys;e.hidden=!keysOn;keysMask=-1;if(!keysOn){e.textContent='';return;}
+  e.textContent='';for(const a of KEYS_SHOW){const c=document.createElement('span'),b=document.createElement('b'),i=document.createElement('i');c.className='kc';c.dataset.a=a;b.textContent=actName(a);i.textContent=KEYS_TAG[a];c.appendChild(b);c.appendChild(i);e.appendChild(c);}}
+function keysHeld(){const P=PAD.active;return [keys.w,keys.a||PAD.steer<-.15,keys.s,keys.d||PAD.steer>.15,keys.shift,keys.o,keys.c||(P&&PAD.b[3]),keys.g||(P&&PAD.b[8]),keys[' ']];}
+function keysTick(){if(!!save.showKeys!==keysOn)keysPaint();if(!keysOn||(state!=='race'&&state!=='count'&&state!=='pause'))return;
+  const h=keysHeld();let m=0;for(let i=0;i<h.length;i++)if(h[i])m|=1<<i;if(m===keysMask)return;keysMask=m;const c=$('keysShow').children;for(let i=0;i<c.length;i++)c[i].classList.toggle('on',!!(m>>i&1));}
 const optsOpen=()=>{const e=$('opts');return !!e&&!e.hidden;};
 function optsPaint(){if($('lobbyNote')){$('lobbyNote').textContent=LOBBY.error()||(LOBBY.has()?'Playing: '+LOBBY.name()+' (your own file). It plays on through races until you turn it down to 0.':LOBBY.sc().ready?'Playing: '+LOBBY.sc().song+', one of '+LOBBY.sc().n+' songs streamed from SoundCloud in turn, through menus, races and pauses. Pause, skip and volume are on the music bar (top of the menus, bottom of the race screen); the - and = keys also turn it down and up, B pauses or plays it and N skips to the next song. Or use a song file of your own.':'Songs play from SoundCloud where the page is allowed to load them. Or use a song file of your own.');$('lobbyPick').textContent=LOBBY.has()?'Choose another':'Choose a song';$('lobbyDrop').hidden=!LOBBY.has();}
   {const mv=Math.round(LOBBY.vol()*100),sv=Math.round(sfxK()*100);if($('musicVol')){if(+$('musicVol').value!==mv)$('musicVol').value=mv;$('musicVolN').textContent=mv?mv+'%':'Off';}if($('sfxVol')){if(+$('sfxVol').value!==sv)$('sfxVol').value=sv;$('sfxVolN').textContent=sv+'%';}}
   if($('optPad'))$('optPad').textContent=PAD.id?'Connected'+(PAD.ps?' (PlayStation layout)':'')+'. '+padSay()+'. In the menus: D-pad to move, '+padBtnName(0)+' to choose, '+padBtnName(1)+' to go back.':PAD.blocked?'This page is not allowed to read controllers here. Open the game at its own address instead.':'Plug in an Xbox or PlayStation controller (USB or Bluetooth) and press any button on it.';
-  const cur={unit:isMph()?'mph':'kmh',ghost:ghostMode(),cam:String(camMode),sound:muted?'off':'on',wx:WX.choice(),cb:save.cb?'on':'off',gfx:save.gfx&&GFX[save.gfx]?save.gfx:gfxTier()};
+  const cur={unit:isMph()?'mph':'kmh',ghost:ghostMode(),cam:String(camMode),sound:muted?'off':'on',wx:WX.choice(),cb:save.cb?'on':'off',showKeys:save.showKeys?'on':'off',gfx:save.gfx&&GFX[save.gfx]?save.gfx:gfxTier()};
   if($('optGfxNote'))$('optGfxNote').textContent={low:'Fastest. No glow, no sun shadow, softer picture, simpler city and cars.',medium:'In between: a slightly softer picture and lighter shadows and reflections.',high:'Everything on, sharpest picture.'}[cur.gfx]+(cur.gfx!==gfxTier()?' The rest of this change comes in when the game next loads.':'');
   if($('optGhostRival'))$('optGhostRival').hidden=!GHV;
   document.querySelectorAll('#opts .seg').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===cur[sg.dataset.opt])));
@@ -8777,6 +8803,7 @@ function optsPaint(){if($('lobbyNote')){$('lobbyNote').textContent=LOBBY.error()
 function optsShow(){$('opts').hidden=false;bindWait=null;if($('devRow'))$('devRow').hidden=!save.dev;optsPaint();bindsPaint();}
 function optsClose(){$('opts').hidden=true;bindWait=null;if(state==='garage')refreshGarage();}
 function optsPick(opt,v){if(opt==='cb'){save.cb=v==='on';store();cbApply();optsPaint();return;}
+  if(opt==='showKeys'){if(v==='on')save.showKeys=1;else delete save.showKeys;store();keysPaint();blip(520,.05,'square',.04);optsPaint();return;}
   if(opt==='wx'){save.wx=v==='random'||WX.LIST[v]?v:'random';store();if(state==='pause'||state==='race'||state==='count'){if(v!=='random')WX.set(v);if($('wxName'))$('wxName').textContent=WX.name;}optsPaint();return;}      /* the weather: from the pause sheet it changes at once, so the looks can be tried */
   if(opt==='unit'){save.unit=v==='mph'?'mph':'kmh';store();applyUnit();}else if(opt==='ghost')ghostSet(v);else if(opt==='cam'){camMode=clamp(+v|0,0,CAMS.length-1);roadCam2D=false;save.cam=camMode;store();}else if(opt==='sound'){muted=v==='off';if(!muted)audioOn();}else if(opt==='musicVol'){save.musicVol=clamp(Math.round(+v),0,100);store();audioOn();optsPaint();return;}else if(opt==='sfxVol'){save.sfxVol=clamp(Math.round(+v),0,200);store();audioOn();optsPaint();return;}
   else if(opt==='gfx'&&GFX[v]){if(v===(save.gfx||gfxTier())){optsPaint();return;}save.gfx=v;delete save.gfxAuto;store();gfxApply(v);      /* glow, shadow, sharpness and reflections change at once ... */
@@ -10012,7 +10039,7 @@ function tuneDpr(ms){if(DBG.frozen||document.hidden||state!=='race'||ms>250){dpr
   if(tuneDpr.slow>5){tuneDpr.slow=0;const cur=save.gfx&&GFX[save.gfx]?save.gfx:gfxTier(),nx=cur==='high'?'medium':cur==='medium'?'low':null;
     if(nx&&(!save.gfx||save.gfxAuto)&&!(typeof auto!=='undefined'&&auto)){save.gfx=nx;save.gfxAuto=1;store();gfxApply(nx);dprAvg=16;toast('GRAPHICS '+nx.toUpperCase(),'lowered to keep the game smooth · change it in Settings',2.8,'mid');}}}
 function tick(now){requestAnimationFrame(tick);const raw=now-last,dt=Math.max(0,Math.min(.05,raw/1000));last=now;tuneDpr(raw);step(dt);}
-function step(dt){padPoll();sfxSet();MUSIC.tick();LOBBY.tick();if(DBG.frozen)dt=0;DBG.frameStart();tAll+=dt;WX.tick(state==='pause'?0:dt*(state==='race'&&typeof TS==='number'?TS:1));turbTick(state==='pause'?0:dt*(state==='race'&&typeof TS==='number'?TS:1));achTick(dt);tutTick(dt);if(state!=='race'&&state!=='pause'){if(DZC.z){DZC.z=null;dzPaint();}if(TUT.on&&state!=='count'){TUT.on=false;tutPaint();}}
+function step(dt){padPoll();keysTick();sfxSet();MUSIC.tick();LOBBY.tick();if(DBG.frozen)dt=0;DBG.frameStart();tAll+=dt;WX.tick(state==='pause'?0:dt*(state==='race'&&typeof TS==='number'?TS:1));turbTick(state==='pause'?0:dt*(state==='race'&&typeof TS==='number'?TS:1));achTick(dt);tutTick(dt);if(state!=='race'&&state!=='pause'){if(DZC.z){DZC.z=null;dzPaint();}if(TUT.on&&state!=='count'){TUT.on=false;tutPaint();}}
   /* the near-miss replay runs the race slow; menus, messages and the camera move itself stay on real time */
   REAL_DT=dt;if(state==='race'){
     if(slowT>0){slowT=Math.max(0,slowT-dt);slowAge+=dt;const r=slowRef,ds=r&&r.on?wdiff(r.s,player.s):-99;
@@ -10396,6 +10423,9 @@ const DBG=(function(){
     padT(open){if(open)player.padT={on:true,t:0,pos:0,acc:0,perfect:false,show:0};const q=player.padT;return {bar:q?{on:q.on,pos:+q.pos.toFixed(2),acc:+q.acc.toFixed(2),perfect:q.perfect}:null,hits:player.padHits||0,boost:+player.boost.toFixed(2),v:+player.v.toFixed(1)};},
     mapEdge(k){mapEdge=k;if(k&&!mapEdgeT)mapEdgeT=setTimeout(mapEdgeStep,MAP_EDGE.wait);return MAP_IDS[mapSel];},
     /** key bindings: binds() = the table; bind(action,key) sets one (swaps on a clash); bindsReset(); canon(key) = what a key stands for in a race */
+    /** keys on screen (14-state.js): keysShow({on:true|false}) sets the option as Settings does; {opt:'on'|'off'} goes through the settings sheet's own pick; reports the option, whether the block shows, and each cap: [action, key written on it, lit] */
+    keysShow(o){o=o||{};if(o.on!==undefined){if(o.on)save.showKeys=1;else delete save.showKeys;keysPaint();}if(o.opt)optsPick('showKeys',o.opt);keysTick();const e=$('keysShow'),r=e.getBoundingClientRect(),seg=document.querySelector('#opts .seg[data-opt=showKeys] button.on');
+      return {opt:!!save.showKeys,saved:!!JSON.parse(localStorage.getItem(KEY)||'{}').showKeys,hidden:e.hidden,vis:!e.hidden&&e.getClientRects().length>0&&getComputedStyle(e).visibility!=='hidden',state,box:[Math.round(r.left),Math.round(r.top),Math.round(r.right),Math.round(r.bottom)],caps:[...e.children].map(c=>[c.dataset.a,c.firstChild.textContent,c.classList.contains('on')]),seg:seg?seg.dataset.v:null,pad:PAD.active};},
     binds(){return Object.assign({},BINDS);},bind(a,k){return bindSet(a,k);},bindsReset(){bindsReset();return Object.assign({},BINDS);},canon(k){return keyCanon(k);},mapSel(){return MAP_IDS[mapSel];},
 get DMG(){return DMG;},
     /** the cup's scoreboard: climb(round,t,place) = a still of second t after that round (0 to 3) with a made-up field and the player in that place; climb(round) plays it; climb() ends it */
