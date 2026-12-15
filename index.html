@@ -703,6 +703,13 @@ html.standin #speed{-webkit-text-stroke-width:.125em;letter-spacing:.13em;font-s
 #dmgCol text{font-family:var(--body);font-weight:700;letter-spacing:.04em;text-anchor:middle;text-shadow:none;filter:none}
 #dmgCol .dmg.just{animation:dmgIn .6s ease-out}
 @keyframes dmgIn{0%{opacity:.2}25%{opacity:1;filter:brightness(2.2)}100%{filter:none}}
+/* the No connection chip (17c-status.js). Under the clock on the race screen, bottom left everywhere else. */
+.sysRow{display:flex;gap:.4rem;pointer-events:none}.sysRow[hidden]{display:none}
+.sysRow span{display:inline-flex;align-items:center;gap:.5em;padding:.42em .95em .38em .8em;background:rgba(18,8,30,.88);color:#ffc531;font-family:var(--body);font-weight:700;font-style:normal;font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;clip-path:polygon(.4rem 0,100% 0,calc(100% - .4rem) 100%,0 100%)}
+.sysRow span.bad{color:#ff6a6a}
+.sysRow svg{width:1.25em;height:1.25em;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#sysChip{position:fixed;left:max(16px,env(safe-area-inset-left,0px));bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:50}
+#sysHud{justify-content:flex-end;margin-top:.45rem}
 /* keys on screen (14-state.js, keysPaint): the driving keys as caps at the bottom of the race screen, above the music bar; pink while held. Flat, like the other plates. */
 #keysShow{position:absolute;left:50%;bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + 3.3rem);transform:translateX(-50%);display:grid;grid-template-areas:". gas . drift pad cam ghost" "left brake right boost boost boost boost";gap:.3rem;pointer-events:none;white-space:nowrap}
 #keysShow[hidden]{display:none}
@@ -993,7 +1000,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
     <div class="label" id="trackName"></div>
   </div>
   <div id="mode" class="road">ROAD</div>
-  <div class="tr"><div class="label">Time</div><div class="big" id="time">0:00.000</div><div class="label" id="lapBest"></div><div id="ghostChip" hidden><span id="ghLabel"></span><b id="ghGap"></b></div><div id="tourChip" hidden></div></div>
+  <div class="tr"><div class="label">Time</div><div class="big" id="time">0:00.000</div><div class="label" id="lapBest"></div><div id="ghostChip" hidden><span id="ghLabel"></span><b id="ghGap"></b></div><div id="tourChip" hidden></div><div id="sysHud" class="sysRow" hidden></div></div>
   <div id="dzBox" hidden><span class="label">Drift zone</span><b id="dzScore">0</b><small id="dzInfo"></small></div>
   <div id="tutBox" hidden><span class="label" id="tutStep"></span><b id="tutText"></b><small>Enter skips this step</small></div>
   <div id="paneWrap"><canvas id="pane" width="230" height="200"></canvas></div>
@@ -1123,6 +1130,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
   </div>
 </section>
 <div id="scBox" hidden></div>
+<div id="sysChip" class="sysRow" role="status" hidden></div>
 <div id="blackout"></div>
 <div id="loading" aria-hidden="true"><img id="loadLogo" src="assets/logo.webp" alt="" draggable="false"><div id="loadTrack"><i id="loadBar"></i></div></div>
 <script>try{if(+sessionStorage.getItem('adld')%2)document.documentElement.classList.add('ld2');}catch(e){}if(/(?:^|[#&])go(?:&|$)/.test(location.hash))document.documentElement.classList.add('goload');</script>
@@ -1169,7 +1177,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 14, 2026, 7:19 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 14, 2026, 7:29 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -10322,6 +10330,21 @@ function padPoll(){if(PAD.blocked)return;let list;
 /* the keyboard or the mouse takes over the hints again */
 window.addEventListener('keydown',e=>{if(e.isTrusted&&PAD.active)padMode(false);},true);
 window.addEventListener('pointermove',e=>{if(e.isTrusted&&PAD.active&&(Math.abs(e.movementX)+Math.abs(e.movementY)>2))padMode(false);});
+/* ---------- "No connection" (2026-12-14) ----------
+   The player: "there should be something that tells them low wifi, or low battery", and then, while it was being built: "or maybe that's too much going into their
+   computer information". Asked which they wanted, they chose the lightest: say when there is no connection, and read nothing else. So this uses ONLY what every web
+   page is told anyway, whether the browser is online (navigator.onLine and its online / offline events). It does not read the battery, the kind or speed of the
+   connection, or time any request, and nothing is sent or kept. A first version that did all three was never published. Do not add them back without asking.
+   A red chip says "No connection" for as long as it is true: #sysHud on the race screen (under the clock, top right), #sysChip everywhere else (bottom left).
+   A banner says it once when it starts (not over a race: there it waits for the next menu). Test hook: __sora.sys({net:'off'|'ok'}). */
+const SYS={said:false,force:null,ICON:'<svg viewBox="0 0 24 24"><path d="M2.5 9.5a14 14 0 0 1 19 0"/><path d="M6 13a9 9 0 0 1 12 0"/><path d="M9.3 16.4a4.2 4.2 0 0 1 5.4 0"/><circle cx="12" cy="19.6" r=".9" fill="currentColor"/><path d="M3.5 3.5l17 17"/></svg>'};
+const sysOff=()=>SYS.force?SYS.force==='off':navigator.onLine===false;
+function sysPaint(){const off=sysOff(),racing=state==='race'||state==='count'||state==='pause'||state==='results';
+  for(const [id,on] of [['sysHud',racing],['sysChip',!racing]]){const e=$(id);if(!e)continue;const show=on&&off;if(e.hidden===show)e.hidden=!show;if(show&&!e.firstChild)e.innerHTML='<span class="bad">'+SYS.ICON+'No connection</span>';}
+  if(!off)SYS.said=false;
+  else if(!SYS.said&&state!=='race'&&state!=='count'&&typeof STARTED!=='undefined'&&STARTED){SYS.said=true;const acct=typeof CLOUD!=='undefined'&&CLOUD.on&&CLOUD.sess;
+    notice('No connection',acct?'Your progress is kept on this device and saved to your account when you are back online':'Leaderboards, accounts and music need a connection · racing still works',6);}}
+window.addEventListener('online',sysPaint);window.addEventListener('offline',sysPaint);setInterval(sysPaint,3000);
 /* ---------- debug + capture API: window.__sora (used by tools/shot.mjs; does nothing unless called) ---------- */
 const DBG=(function(){
   let resolveReady;const ready=new Promise(r=>resolveReady=r);
@@ -10549,6 +10572,9 @@ const DBG=(function(){
         const w0=p.hitW||0,n=Math.round((o.sec||1)*60);keys.w=o.gas!==false;if(wall){keys.d=o.steer>0;keys.a=o.steer<0;}for(let i=0;i<n;i++){traffic.forEach(t=>{t.on=false;});rivals.forEach((r,k)=>{r.s=wrap(p.s+L/2+k*30);});p.spin=0;stepPlayer(1/60);}
         for(const q of ['w','a','d'])keys[q]=false;return {v:+p.v.toFixed(1),x:+p.x.toFixed(2),hits:(p.hitW||0)-w0};};
       auto=false;state='race';const fr=run(false),wl=run(true);auto=was;state=st;return {v:wl.v,free:fr.v,kept:+(wl.v/Math.max(fr.v,.1)).toFixed(3),off:+(hitOf(p).w?WALL_X-hitOf(p).w-wl.x:0).toFixed(2),hits:wl.hits};},
+    /** the No connection chip (17c-status.js): sys({net:'off'|'ok'}) pretends; sys({clear:1}) stops pretending; reports the two chips, whether the banner has been said, and what the page reads (only navigator.onLine) */
+    sys(o){o=o||{};if(o.clear)SYS.force=null;else if(o.net!==undefined)SYS.force=o.net;sysPaint();const rd=id=>{const e=$(id);return e.hidden||!e.getClientRects().length?null:e.textContent;},r=$('sysChip').getBoundingClientRect();
+      return {off:sysOff(),chip:rd('sysChip'),hud:rd('sysHud'),said:SYS.said,state,online:navigator.onLine,box:[r.left,r.top,r.right,r.bottom].map(Math.round)};},
     bumpLog(on){if(on===true)HB_LOG=[];else if(on===false)HB_LOG=null;return HB_LOG;},
     hit(){const p=player,h=hitOf(p),e=reach(p,{}),t=traffic.find(q=>q.van)||traffic[0],b=traffic.find(q=>q.bus),f=freighters[0],r=v=>Math.round(v*100)/100,B=q=>q?{w:r(q.w),f:r(q.f),b:r(q.b),y0:r(q.y0),y1:r(q.y1)}:null;
       return {car:p.spec&&p.spec.id,box:B(h),reach:{F:r(e.F),B:r(e.B),L:r(e.L),R:r(e.R)},wall:WALL_X,limit:r(WALL_X-e.R),van:t?Object.assign(B(vanBox(t)),{k:t.k,real:!!t.van}):null,bus:b?B(vanBox(b)):null,freighter:f?B(frBox(f)):null,rival:rivals[0]?B(hitOf(rivals[0])):null,ringR:RING_R,padHW:PAD_HW};},
