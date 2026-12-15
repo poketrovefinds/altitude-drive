@@ -642,11 +642,11 @@ button.cell.locked:hover .pic{filter:none}
    thin ring, and the marker stays inside the band. */
 #padBar .pbPlate{fill:rgba(22,14,34,.9)}
 #padBar .pbTrack{fill:none;stroke:url(#pbGrad);stroke-width:5;stroke-linecap:round}
-#padBar .pbDot{fill:#fff}#padBar .pbRing{fill:none;stroke:rgba(111,243,255,.75);stroke-width:1.6}
+#padBar .pbDot{fill:#fff}#padBar .pbRing{fill:rgba(111,243,255,.13);stroke:rgba(111,243,255,.9);stroke-width:2}      /* the circle IS the gold zone (15-sim.js PADT.ring): the marker touching it or inside it is on the dot */
 #padMark line{stroke:var(--pink);stroke-width:3.6;stroke-linecap:round;filter:drop-shadow(0 0 3px var(--pink))}
 #padKey{fill:var(--ink);font-family:var(--body);font-weight:700;font-size:14px;letter-spacing:.08em;text-transform:uppercase}
 #padBar.hit #padMark line{stroke:#fff;filter:drop-shadow(0 0 4px #fff)}
-#padBar.perfect #padMark line{stroke:#ffe14a;filter:drop-shadow(0 0 6px #ffe14a)}#padBar.perfect .pbDot{fill:#ffe14a}#padBar.perfect .pbRing{stroke:#ffe14a}#padBar.perfect .pbTrack{stroke:#ffe14a}
+#padBar.perfect #padMark line{stroke:#ffe14a;filter:drop-shadow(0 0 6px #ffe14a)}#padBar.perfect .pbDot{fill:#ffe14a}#padBar.perfect .pbRing{stroke:#ffe14a;fill:rgba(255,225,74,.22)}#padBar.perfect .pbTrack{stroke:#ffe14a}
 #padBar.miss{opacity:.45}
 /* the bar's marker as an element of its own (15-sim.js padFxSet): the browser moves it with one animation, so it glides at the screen's own rate between the game's
    frames. Same box as #padBar, whose drawing is 620 x 70 units: 1 unit = .05rem. It swings about the middle of the band's circle (radius 4320 units = 216rem below). */
@@ -1017,7 +1017,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
     <path class="pbPlate" id="padTab" d="M286 41L334 41L328 64L292 64Z"/>
     <path class="pbPlate" d="M0 17.1 A4320 4320 0 0 1 620 17.1 L606 52.2 A4320 4320 0 0 0 14 52.2 Z"/>
     <path class="pbTrack" d="M44 32.2 A4320 4320 0 0 1 576 32.2"/>
-    <circle class="pbRing" cx="310" cy="24.0" r="11.5"/><circle class="pbDot" cx="310" cy="24.0" r="6.5"/>
+    <circle class="pbRing" cx="310" cy="24.0" r="21"/><circle class="pbDot" cx="310" cy="24.0" r="8"/>
     <g id="padMark"><line x1="0" y1="-12.5" x2="0" y2="12.5"/></g>
     <text id="padKey" x="310" y="58.6" text-anchor="middle">O</text>
   </svg>
@@ -1169,7 +1169,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 14, 2026, 6:55 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 14, 2026, 7:08 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -9573,7 +9573,15 @@ if($('board')){$('btnBoard').hidden=!BOARD.on;
    48 m corners the road turned away faster than the steering could follow, which is what "the map is turning my car" was), and the chase camera is on a spring
    (16-draw.js). Do not change these numbers to fix how a bend LOOKS: that is the camera's job. */
 const ROAD_G=27,STEER_ASSIST=.35,DRIFT_MIN_V=24;
-const PADT={base:.2,bonus:.45,sweep:.7,dot:.1};      /* the pad timing bar: what a pad pays by itself, what a press dead on the dot adds, seconds for the marker to cross, how near counts as on the dot (share of the half bar) */
+/* the pad timing bar: what a pad pays by itself, what a press dead on the dot adds, seconds for the marker to cross, the radius of the circle drawn round the dot
+   (in the bar's own units: shell.html #padBar .pbRing has the same 21), and how near counts as on the dot (share of the half bar, which is 266 units).
+   2026-12-14, the player: "when I click it it doesnt hit on it, make sure that the timing to hit gold is accurate to the distance from the dot encompassing the
+   circle". Gold is now exactly the circle: the marker (1.8 units to each side of its middle) touching or inside it. The circle was 11.5 units and gold was 26.6, so
+   the picture promised a far smaller target than the rule gave and neither matched what was seen.
+   padLag() = how long ago, in ms, the picture the player pressed on was true: a screen shows a frame about two refreshes after it is made and a key takes a few ms
+   to arrive, so judging the press at the key's own time (as the 6:55 PM build did) put the marker 30 units (more than the old gold zone) past where the player saw it.
+   About 40 ms on a 60 Hz screen, 26 ms where the game itself runs above 90 frames a second (a fast screen). An estimate: it cannot be measured from inside a page. */
+const PADT={base:.2,bonus:.45,sweep:.7,ring:21,dot:(21+1.8)/266},padLag=()=>PADT.T&&PADT.T<11?26:40;
 /* Sky lanes carry the car towards the outside of a bend: AIR_DRIFT x curvature x speed squared, at most AIR_DRIFT_MAX m/s. (Until 2026-12-04 it was .33 and 14: every
    bend, however gentle, pushed at the full 14 m/s. Now a wide sweep pushes a little and only a tight one pushes hard.) */
 const AIR_DRIFT=.1,AIR_DRIFT_MAX=11;
@@ -9648,7 +9656,7 @@ function stepPlayer(dt){
       if(A){let ta=A.currentTime/1000;if(ta>q.t+dt+.5||ta<q.t-.05){ta=q.t+dt;try{A.currentTime=ta*1000;}catch(x){}}q.t=ta;}else q.t+=dt;      /* the animation is the clock, also through a slow frame of the game's (the marker went on moving on the screen); only if it has run on for half a second without the game (a hidden tab) is it put back */
       const ph=q.t/PADT.sweep;q.pos=clamp(ph<=1?ph:2-ph,0,1);const H=q.h||(q.h=[]);H.push(now,q.t);if(H.length>24)H.splice(0,2);
       if(fresh&&state==='race'){const T1=PADT.T||16.7;if(!(at>now-300&&at<=now+1))at=now-T1*.5;      /* no usable time stamp (a controller's button, read once a frame): some time in the last frame */
-        let tq;if(A){const tl=document.timeline.currentTime||now;tq=Math.max(0,A.currentTime-clamp(tl-at,0,120)*A.playbackRate)/1000;try{A.pause();A.currentTime=tq*1000;}catch(x){}}      /* where the marker was at the moment the key went down, and it stops there */
+        let tq;if(A){const tl=document.timeline.currentTime||now;tq=Math.max(0,A.currentTime-(clamp(tl-at,0,120)+padLag())*A.playbackRate)/1000;try{A.pause();A.currentTime=tq*1000;}catch(x){}}      /* where the marker was ON THE SCREEN when the key went down (padLag), and it stops there */
         else{let k=0;for(let i=0;i<H.length;i+=2)if(H[i]<=at)k=i;tq=H[Math.max(0,k-2)+1];}      /* k = the newest frame drawn when the key went down: that one was still on its way to the screen, the one before it was on it */const pq=tq/PADT.sweep;q.pos=clamp(pq<=1?pq:2-pq,0,1);q.judged=q.pos;q.judgedT=tq;
         const off=Math.abs(q.pos-.5)*2,acc=Math.pow(1-off,1.5),add=PADT.bonus*acc;p.boost=Math.min(cap,p.boost+add);q.on=false;q.acc=acc;q.perfect=off<=PADT.dot;q.show=.6;p.padHits=(p.padHits||0)+1;
         toast('+'+Math.round((PADT.base+add)*100)+'% BOOST',q.perfect?'on the dot':'ブースト',.7);if(q.perfect){sfxPerfect();flash=Math.max(flash,.18);}else blip(440+440*acc,.12,'triangle',.09);}
@@ -10529,9 +10537,9 @@ const DBG=(function(){
     async padTime(ms,hold){const p=player;for(let i=0;i<40&&!(state==='race');i++)await new Promise(r=>setTimeout(r,50));auto=false;traffic.forEach(t=>{t.on=false;});Object.assign(p,{s:wrap(60),x:0,y:0,v:0,psi:0,beta:0,drift:0,hitT:0,spin:0});p.padT={on:true,t:0,pos:0,acc:0,perfect:false,show:0};const q=p.padT,b0=p.boost=0;      /* standing still on the start straight: no real pad can open a bar of its own */
       await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const H=q.h||[];if(H.length<2)return {err:'no frame',state};const R0=H[0],t0=H[1],T1=PADT.T||16.7;
       /* the frame drawn at R is on the screen from R + T1: the marker shows sim time t0 + (wanted) when now = R0 + T1 + wanted (at real speed) */
-      const A=q.anim,due=A?document.timeline.currentTime+(ms-A.currentTime):R0+T1+(ms-t0*1000);      /* with the marker on its own animation: when that animation gets to `ms` */await new Promise(r=>{const tick=()=>{if(performance.now()>=due)r();else setTimeout(tick,0);};tick();});
+      const A=q.anim,lag=A?padLag():0,due=A?document.timeline.currentTime+(ms-A.currentTime)+lag:R0+T1+(ms-t0*1000);      /* the marker on the screen is padLag() ms behind the animation: press that much later */      /* with the marker on its own animation: when that animation gets to `ms` */await new Promise(r=>{const tick=()=>{if(performance.now()>=due)r();else setTimeout(tick,0);};tick();});
       const at=performance.now(),mx=/translate\(([\d.]+)/.exec($('padMark').getAttribute('transform')||''),dom=mx?(+mx[1]-44)/532:null;window.dispatchEvent(new KeyboardEvent('keydown',{key:BINDS.pad,bubbles:true}));await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));window.dispatchEvent(new KeyboardEvent('keyup',{key:BINDS.pad,bubbles:true}));const HH=q.h||[],lastT=HH[HH.length-1]/PADT.sweep,old=lastT<=1?lastT:2-lastT;let tD=HH[1];for(let i=0;i<HH.length;i+=2)if(HH[i]<=at)tD=HH[i+1];
-      const want=ms/1000/PADT.sweep,wp=want<=1?want:2-want;if(hold)q.show=30;return {fx:!!A,behind:q.judgedT==null?null:+((tD-q.judgedT)*1000).toFixed(1),oldLate:+((HH[HH.length-1]-tD)*1000).toFixed(1),drawn:dom==null?null:+dom.toFixed(4),old:+old.toFixed(4),wanted:+wp.toFixed(4),judged:q.judged==null?null:+q.judged.toFixed(4),err:q.judged==null?null:+((q.judged-wp)*PADT.sweep*1000).toFixed(1),acc:+q.acc.toFixed(3),perfect:q.perfect,frame:+T1.toFixed(2),late:+(at-due).toFixed(2),boost:+p.boost.toFixed(3)};},
+      const want=ms/1000/PADT.sweep,wp=want<=1?want:2-want;if(hold)q.show=30;return {fx:!!A,lag,ring:+document.querySelector('#padBar .pbRing').getAttribute('r'),behind:q.judgedT==null?null:+((tD-q.judgedT)*1000).toFixed(1),oldLate:+((HH[HH.length-1]-tD)*1000).toFixed(1),drawn:dom==null?null:+dom.toFixed(4),old:+old.toFixed(4),wanted:+wp.toFixed(4),judged:q.judged==null?null:+q.judged.toFixed(4),err:q.judged==null?null:+((q.judged-wp)*PADT.sweep*1000).toFixed(1),acc:+q.acc.toFixed(3),perfect:q.perfect,frame:+T1.toFixed(2),late:+(at-due).toFixed(2),boost:+p.boost.toFixed(3)};},
     binds(){return Object.assign({},BINDS);},bind(a,k){return bindSet(a,k);},bindsReset(){bindsReset();return Object.assign({},BINDS);},canon(k){return keyCanon(k);},mapSel(){return MAP_IDS[mapSel];},
 get DMG(){return DMG;},
     /** the cup's scoreboard: climb(round,t,place) = a still of second t after that round (0 to 3) with a made-up field and the player in that place; climb(round) plays it; climb() ends it */
