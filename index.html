@@ -1017,7 +1017,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
     <path class="pbPlate" id="padTab" d="M286 41L334 41L328 64L292 64Z"/>
     <path class="pbPlate" d="M0 17.1 A4320 4320 0 0 1 620 17.1 L606 52.2 A4320 4320 0 0 0 14 52.2 Z"/>
     <path class="pbTrack" d="M44 32.2 A4320 4320 0 0 1 576 32.2"/>
-    <circle class="pbRing" cx="310" cy="24.0" r="21"/><circle class="pbDot" cx="310" cy="24.0" r="8"/>
+    <circle class="pbRing" cx="310" cy="24.0" r="11.5"/><circle class="pbDot" cx="310" cy="24.0" r="6.5"/>
     <g id="padMark"><line x1="0" y1="-12.5" x2="0" y2="12.5"/></g>
     <text id="padKey" x="310" y="58.6" text-anchor="middle">O</text>
   </svg>
@@ -1169,7 +1169,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 14, 2026, 7:08 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 14, 2026, 7:14 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -9574,14 +9574,17 @@ if($('board')){$('btnBoard').hidden=!BOARD.on;
    (16-draw.js). Do not change these numbers to fix how a bend LOOKS: that is the camera's job. */
 const ROAD_G=27,STEER_ASSIST=.35,DRIFT_MIN_V=24;
 /* the pad timing bar: what a pad pays by itself, what a press dead on the dot adds, seconds for the marker to cross, the radius of the circle drawn round the dot
-   (in the bar's own units: shell.html #padBar .pbRing has the same 21), and how near counts as on the dot (share of the half bar, which is 266 units).
+   (in the bar's own units: shell.html #padBar .pbRing has the same 11.5), and how near counts as on the dot (share of the half bar, which is 266 units).
    2026-12-14, the player: "when I click it it doesnt hit on it, make sure that the timing to hit gold is accurate to the distance from the dot encompassing the
    circle". Gold is now exactly the circle: the marker (1.8 units to each side of its middle) touching or inside it. The circle was 11.5 units and gold was 26.6, so
    the picture promised a far smaller target than the rule gave and neither matched what was seen.
+   For half an hour that evening the circle was drawn at 21 units to keep gold about as easy as it had been; the player: "make the circle smaller, and the timing
+   shorter like it was before, but adjust the window to make smaller". So the circle is its old 11.5 again and gold has shrunk to fit it: 13.3 units either side of
+   the dot, 17.5 ms either way (it was 35). My reading of "the timing shorter": the gold window; the marker's speed (PADT.sweep) was never changed.
    padLag() = how long ago, in ms, the picture the player pressed on was true: a screen shows a frame about two refreshes after it is made and a key takes a few ms
    to arrive, so judging the press at the key's own time (as the 6:55 PM build did) put the marker 30 units (more than the old gold zone) past where the player saw it.
    About 40 ms on a 60 Hz screen, 26 ms where the game itself runs above 90 frames a second (a fast screen). An estimate: it cannot be measured from inside a page. */
-const PADT={base:.2,bonus:.45,sweep:.7,ring:21,dot:(21+1.8)/266},padLag=()=>PADT.T&&PADT.T<11?26:40;
+const PADT={base:.2,bonus:.45,sweep:.7,ring:11.5,dot:(11.5+1.8)/266},padLag=()=>PADT.T&&PADT.T<11?26:40;
 /* Sky lanes carry the car towards the outside of a bend: AIR_DRIFT x curvature x speed squared, at most AIR_DRIFT_MAX m/s. (Until 2026-12-04 it was .33 and 14: every
    bend, however gentle, pushed at the full 14 m/s. Now a wide sweep pushes a little and only a tight one pushes hard.) */
 const AIR_DRIFT=.1,AIR_DRIFT_MAX=11;
@@ -9719,16 +9722,25 @@ function stepPlayer(dt){
      The higher it is the harder it slides back, so it stays up only while it is steered into the wall. No knock, no damage. */
   p.onWall=false;if(tk>0){const ax=Math.abs(p.x);if(ax>hw+.6)p.onWall=true;if(ax>hw){const out=Math.sign(p.x),th=Math.min((ax-hw)/TURB_RW,1.5),lim=hw+tk*TURB_ARC;p.x-=out*Math.min(ax-hw,TURB_G*Math.sin(th)*dt);if(Math.abs(p.x)>lim){p.x=out*lim;if(p.psi*out>0)p.psi*=Math.pow(.03,dt);}}}
   else{reach(p,EA);const out=Math.sign(p.x),lim=lerp(WALL_X-(out>0?EA.R:EA.L),AIR_HW,a);      /* the barrier is touched by whichever corner of the car is nearest it, not by a point 1.6 m inside the kerb */
-   if(Math.abs(p.x)>lim){p.x=out*lim;
-    if(a<.4){if(road&&p.psi*out>0){const hit=Math.abs(Math.sin(p.psi));if(hit>.08&&p.hitT<=0){const vin=hit*p.v,sl=p.drift||(Math.abs(p.beta)>.14?Math.sign(p.beta):0);p.v*=1-Math.min(.45,hit*1.1);shake=Math.max(shake,.3+hit*2);sfxHit(.5);p.hitW=(p.hitW||0)+1;if(vin>5)dmgHit('wall');if(sl&&p.v>24)spinOut(sl);}      /* into the wall at more than 5 m/s is a knock that can break something; in a slide it spins the car */p.psi=-p.psi*.25;p.yaw=0;p.drift=0;p.chain=0;}
-      else if(road&&p.drift&&p.hitT<=0){const sl=p.drift;p.v*=.78;p.drift=0;p.chain=0;p.driftT=0;p.hitT=.35;shake=Math.max(shake,.7);sfxHit(.5);p.hitW=(p.hitW||0)+1;dmgHit('wall');if(p.v>24)spinOut(sl);}      /* a slide that runs out of road: the wall ends it and its pay-out */
-      p.v*=Math.pow(.45,dt);shake=Math.max(shake,.2);}else p.v*=Math.pow(.6,dt);}}
+   /* 2026-12-14, the player, the evening the car's own shape began to count: "when I hit the side it full stops, make a rub a little slow down". Three things stopped it.
+      Turning away from the barrier swings the tail out, so the car was still "touching" while it left, and every frame of touching cost speed at 55% a second:
+      the slower it got the longer it stayed, down to nothing. A second knock could come the very next frame (holding the wheel into the barrier turned the nose
+      back in at once), each taking up to 45%. And a slide whose tail brushed the barrier was a crash and a spin however gently it brushed.
+      Now: leaving the barrier costs nothing. Running along it with the nose still pressed in is a rub: 20% of the speed a second. A knock takes speed by its
+      angle (5% at 6 degrees, 10% at 12, 24% at 17, up to 45% from 27 on; it was 11%, 22%, 33% and 45%) and there is no second one for 0.45 s (p.wallT). A slide
+      is ended and spun only if it comes into the barrier at more than 6 m/s sideways (vw), or nose first at more than 8 m/s (vin). */
+   if(Math.abs(p.x)>lim){const vw=(Math.abs(p.x)-lim)/Math.max(dt,1e-3);p.x=out*lim;
+    if(a<.4){const into=road&&p.psi*out>0,hit=into?Math.abs(Math.sin(p.psi)):0,vin=hit*p.v;
+      if(into){if(hit>.08&&p.hitT<=0&&!(p.wallT>0)){const sl=p.drift||(Math.abs(p.beta)>.14?Math.sign(p.beta):0);p.v*=1-Math.min(.45,hit*.5+Math.max(0,hit-.2)*.9);shake=Math.max(shake,.25+hit*2);sfxHit(Math.min(.5,.2+hit));p.hitW=(p.hitW||0)+1;p.wallT=.45;if(vin>5)dmgHit('wall');if(sl&&p.v>24&&vin>8)spinOut(sl);}      /* into the wall at more than 5 m/s is a knock that can break something; in a slide, nose first and hard, it spins the car */
+        if(hit>.08){p.drift=0;p.chain=0;}p.psi=-p.psi*.25;p.yaw=0;p.v*=Math.pow(.8,dt);shake=Math.max(shake,.12);}
+      else if(road&&p.drift&&p.hitT<=0&&vw>6){const sl=p.drift;p.v*=.78;p.drift=0;p.chain=0;p.driftT=0;p.hitT=.35;shake=Math.max(shake,.7);sfxHit(.5);p.hitW=(p.hitW||0)+1;dmgHit('wall');if(p.v>24)spinOut(sl);}      /* a slide that runs out of road: the wall ends it and its pay-out */
+    }else p.v*=Math.pow(.6,dt);}}
   /* 2026-12-14, the player: "taking corners really long or curves really long doesn't seem to change the placement of the car, or maybe it does, look into that".
      It did not. The car's place in the race is how far it has come along the centre line (p.s), and p.s went up by the car's speed whatever line it was on: a car
      right round the outside of a bend and one clipping the inside covered the same lap distance in the same time, although the outside line is the longer road
      (on a 100 m bend, 12 m out is 12% further). Now the centre line passes at v / (1 - kap x): the inside of a bend is the short way round and the outside the
      long way, on the road and in the sky lanes, for the player and for every rival. The speed on the dial and the grip are untouched. */
-  const ps=p.s;p.s+=p.v*Math.cos(p.psi)*dt/arcK(kap,p.x);p.hitT-=dt;dzStep(dt,a);achDrive(dt);
+  const ps=p.s;p.s+=p.v*Math.cos(p.psi)*dt/arcK(kap,p.x);p.hitT-=dt;p.wallT=(p.wallT||0)-dt;dzStep(dt,a);achDrive(dt);
   /* a turbine: under a blade as the car goes through is a crash as hard as a freighter; a blade's width away is a near miss */
   if(TURB.length){const q=turbCross(p,ps,hitOf(p).w);if(q){TURB.passed=(TURB.passed||0)+1;if(q.m<0){p.fanHit=1;p.v*=.3;p.hitT=1;shake=1.5;flash=.5;sfxHit(1);p.crash=(p.crash||0)+1;TURB.hits=(TURB.hits||0)+1;dmgHit('freight');}
       else{p.fansOk=(p.fansOk|0)+1;if(ac&&!muted)try{sndNoise(sndT(),.4,'bandpass',700,180,.8,.16);}catch(e){}
@@ -10525,6 +10537,12 @@ const DBG=(function(){
       else if(kind==='freighter'){const f=freighters[0];f.on=true;f.exit=0;f.fade=1;f.lift=0;f.s=wrap(p.s+ds);f.x=dx;f.y=p.y+.6+dy;stepPlayer(1e-5);f.on=false;hit=(p.crash||0)>c0;}
       else{const t=traffic.find(q=>kind==='bus'?q.bus:!q.kind)||traffic[0];t.on=true;t.exit=o.exit||0;t.fade=1;t.nm=1;t.pre=1;t.v=30;t.lane=dx;t.s=wrap(p.s+ds);stepPlayer(1e-5);t.on=false;hit=(p.crash||0)>c0;}
       p.hitT=0;auto=was;state=st;return hit;},
+    /** wallRun({v,psi,steer,sec,gas}): put the car on the right-hand barrier at speed v with its nose turned psi (into the barrier > 0), hold the wheel at steer (1 = into it, -1 = away) and the gas for sec seconds;
+        returns the speed afterwards, how far it got from the barrier, and how many knocks it took. free = the speed the same car reaches in that time with nothing in its way */
+    wallRun(o){o=o||{};const p=player,was=auto,st=state,run=(wall)=>{for(const q of ['w','a','s','d',' ','shift','o'])keys[q]=false;Object.assign(p,{s:wrap(60),lap:0,x:wall?20:0,y:0,v:o.v==null?60:o.v,psi:wall?(o.psi||0):0,beta:0,drift:0,hitT:0,wallT:0,spin:0,th:0,yaw:0});
+        const w0=p.hitW||0,n=Math.round((o.sec||1)*60);keys.w=o.gas!==false;if(wall){keys.d=o.steer>0;keys.a=o.steer<0;}for(let i=0;i<n;i++){traffic.forEach(t=>{t.on=false;});rivals.forEach((r,k)=>{r.s=wrap(p.s+L/2+k*30);});p.spin=0;stepPlayer(1/60);}
+        for(const q of ['w','a','d'])keys[q]=false;return {v:+p.v.toFixed(1),x:+p.x.toFixed(2),hits:(p.hitW||0)-w0};};
+      auto=false;state='race';const fr=run(false),wl=run(true);auto=was;state=st;return {v:wl.v,free:fr.v,kept:+(wl.v/Math.max(fr.v,.1)).toFixed(3),off:+(hitOf(p).w?WALL_X-hitOf(p).w-wl.x:0).toFixed(2),hits:wl.hits};},
     bumpLog(on){if(on===true)HB_LOG=[];else if(on===false)HB_LOG=null;return HB_LOG;},
     hit(){const p=player,h=hitOf(p),e=reach(p,{}),t=traffic.find(q=>q.van)||traffic[0],b=traffic.find(q=>q.bus),f=freighters[0],r=v=>Math.round(v*100)/100,B=q=>q?{w:r(q.w),f:r(q.f),b:r(q.b),y0:r(q.y0),y1:r(q.y1)}:null;
       return {car:p.spec&&p.spec.id,box:B(h),reach:{F:r(e.F),B:r(e.B),L:r(e.L),R:r(e.R)},wall:WALL_X,limit:r(WALL_X-e.R),van:t?Object.assign(B(vanBox(t)),{k:t.k,real:!!t.van}):null,bus:b?B(vanBox(b)):null,freighter:f?B(frBox(f)):null,rival:rivals[0]?B(hitOf(rivals[0])):null,ringR:RING_R,padHW:PAD_HW};},
