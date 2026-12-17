@@ -617,6 +617,7 @@ button.cell.locked:hover .pic{filter:none}
 #hud .tl .label{position:relative;z-index:1}
 #mode{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top,0px));transform:translateX(-50%);min-width:9.5rem;box-sizing:border-box;text-align:center;padding:.85em 2.2em .8em;border:0;background:var(--plate);backdrop-filter:none;-webkit-backdrop-filter:none;clip-path:polygon(.9rem 0,100% 0,calc(100% - .9rem) 100%,0 100%);font-weight:700;font-style:italic;letter-spacing:.2em;white-space:nowrap;font-size:clamp(.8rem,1.6vw,1.05rem);color:var(--ink)}
 #mode.air{color:var(--aqua)}
+#mode{display:none}      /* 2026-12-16, the player: "get rid of the sky to ground thing at the top": the ROAD / AIR plate is no longer shown (16-draw.js still keeps its class, which is how it knows the car has just left the road; the dial changes colour as before) */
 /* The speedometer (2026-12-06, after the player's own sketches): a quarter of a dial standing in the bottom right corner of the screen. The pivot is the corner itself;
    the scale is an arc from the bottom edge round to the right edge, with long and short ticks across it; the needle runs from the corner out past the scale and ends in
    a point; the speed is written inside in solid pink figures. The boost is the second arc inside the
@@ -1177,7 +1178,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 16, 2026, 6:35 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 16, 2026, 8:13 PM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -4868,6 +4869,28 @@ function showField(ids){if(SHOW_BOSS>=0&&ids.length&&!ids.includes(SHOW_BOSS))id
 const rivals=RIVAL_POOL.slice(0,9);rivals.forEach(r=>{rivalBuild(r).visible=true;});
 /* put these members of the pool on the grid (their places in RIVAL_POOL) and take everyone else off the road */
 function setField(ids){for(const r of RIVAL_POOL)if(r.g)r.g.visible=false;rivals.length=0;for(const i of ids){const r=RIVAL_POOL[i];if(!r)continue;rivalBuild(r).visible=true;rivals.push(r);}}
+/* ---- who turns out for an ordinary race (2026-12-16) ----
+   The player: "whenever I race it's always the same cars, change it up and their abilities and driving skills". An ordinary race was always the nine regulars, in
+   the same nine cars, each with the same skill figure; only the parts they were dealt changed. Now:
+   - the field is nine drawn from the cup's forty-nine (raceField), nine different models where the draw allows, in a new grid order. The same race number on the
+     same map always draws the same nine, like the parts.
+   - each car counts for something (carChar): what it is good at against the rest of the roster, with how good it is overall taken out, at 40%. So the SUV pulls
+     hard and corners badly, the RB22 corners well and gives a little away at the top end, whichever driver has it. Level is left out on purpose: a rival in a dear
+     car is not simply quicker (when a Showdown Camaro's figures counted in full, the nineteen lapped the player).
+   - each driver has a way of driving, the same every time they turn out (DRIVERS): bend = quicker through corners and slower on the open road, or the other way
+     round; weave = how much they wander in the sky; nerve = how soon they spend boost; slip = how often they make a mistake and lift for a second.
+   - how good each is ON THE DAY is dealt per race (tuneRivals, 14-state.js): the nine are ranked by their standing plus luck and handed the regulars' own nine
+     skill figures (LADDER), so a field as a whole is exactly as quick as it always was, and who is the quick one changes.
+   The cup and the Showdown keep their own fields and figures: their knockouts are built on them. */
+const LADDER=RIVAL_DEF.map(d=>d[3]).sort((a,b)=>a-b);
+const DRIVERS=RIVAL_POOL.slice(0,CUP_N).map((r,i)=>{const g=Core.rng('driver-'+i);return {bend:+(g()*2-1).toFixed(2),weave:+(.4+1.2*g()).toFixed(2),nerve:+g().toFixed(2),slip:+g().toFixed(2)};});
+const CHAR_ST=['top','acc','hand','grip','road','nitro','tank','intake','mag'],CHAR_MEAN={},CHAR_OF={};
+for(const st of CHAR_ST)CHAR_MEAN[st]=BUYABLE.reduce((a,i)=>a+(CARS[i][st]==null?1:CARS[i][st]),0)/BUYABLE.length;
+function carChar(ci){if(CHAR_OF[ci])return CHAR_OF[ci];const c=CARS[ci],rel=st=>(c[st]==null?1:c[st])/CHAR_MEAN[st],lvl=Math.cbrt(rel('top')*rel('acc')*rel('hand')),o={};
+  for(const st of CHAR_ST)o[st]=+clamp(1+.4*((st==='top'||st==='acc'||st==='hand'?rel(st)/lvl:rel(st))-1),.92,1.08).toFixed(4);return CHAR_OF[ci]=o;}
+function raceField(n){const g=Core.rng('field-'+MAP_ID+'-'+n),ids=RIVAL_POOL.slice(0,CUP_N).map((r,i)=>i);for(let i=ids.length-1;i>0;i--){const j=Math.floor(g()*(i+1)),t=ids[i];ids[i]=ids[j];ids[j]=t;}
+  const out=[],seen={};for(const i of ids){const c=RIVAL_POOL[i].ci;if(seen[c])continue;seen[c]=1;out.push(i);if(out.length===9)break;}
+  for(const i of ids){if(out.length>=9)break;if(!out.includes(i))out.push(i);}return out;}
 // speed streaks: now in 11c-speedfx.js (SFX)
 
 // tyre smoke: 11d-smoke.js (2026-12-10)
@@ -8788,9 +8811,11 @@ function ghostDraw(){if(!ghostG)return;const m=ghostMode(),G=ghostSrc();if(G&&pl
 /* The gap: how long ago the ghost was where you are now (+ = you are behind it, - = you are ahead). ghI walks forward through the recording with you. */
 function ghostGap(G,race,t){const d=G.d,n=d.length/4,DT=race?GHR_DT:GH_DT,S=(race?player.lap*L+player.s:player.s)*10;if(ghI>=n||d[ghI*4]>S)ghI=0;while(ghI<n-1&&d[(ghI+1)*4]<=S)ghI++;
   if(d[0]>S)return t;if(ghI>=n-1)return t-G.t;const s0=d[ghI*4],s1=d[ghI*4+4];return t-(ghI+(s1>s0?(S-s0)/(s1-s0):0))*DT;}
+/* 2026-12-16, the player, at a gap of "+150.948": "make the clock to seconds and if it becomes minutes value that". Under a minute the gap is seconds (+12.345); from a minute up it is minutes (+2:30.948). */
+const gapText=g=>{const ag=Math.round(Math.abs(g)*1000)/1000;return (g>=0?'+':'−')+(ag<60?ag.toFixed(3):fmt(ag));};
 function ghostHud(m,G,race,t){const el=$('ghostChip');if(!el)return;let lab='',gap='',cls='';
   if(m!=='off'&&(state==='race'||state==='count'||state==='pause')){lab='Ghost\u2002'+(m==='rival'&&G?String(G.name||'leaderboard').slice(0,16):GHOST_NAME[m].toLowerCase())+'\u2002'+(G?fmt(G.t):'none yet');
-    if(G&&state==='race'&&!player.done&&t>1.5){const g=ghostGap(G,race,t);gap=(g>=0?'+':'−')+Math.abs(g).toFixed(3);cls=g>.05?'behind':g<-.05?'ahead':'';}}
+    if(G&&state==='race'&&!player.done&&t>1.5){const g=ghostGap(G,race,t);gap=gapText(g);cls=g>.05?'behind':g<-.05?'ahead':'';}}
   const key=lab+'|'+gap+'|'+cls;if(key===ghChip)return;ghChip=key;el.hidden=!lab;$('ghLabel').textContent=lab;const b=$('ghGap');b.textContent=gap;b.className=cls;}
 const ghostSay=m=>m==='lap'?(GH?'your fastest lap here, '+fmt(GH.t)+' · restarts every lap':'no lap recorded here yet · finish a lap'):m==='race'?(GHR?'your fastest whole race here, '+fmt(GHR.t):'no race recorded here yet · finish a race'):m==='rival'&&GHV?(GHV.name||'a player')+(GHV.race?'’s whole race from the leaderboard, '+fmt(GHV.t):'’s lap from the leaderboard, '+fmt(GHV.t)+' · restarts every lap'):'no ghost car';
 function ghostSet(m){save.ghostMode=m;save.ghost=m!=='off';ghI=0;store();}
@@ -8977,7 +9002,7 @@ function startRace(){
      over the same 90 m, the quickest at the front, so the player starts at the back of all of them */
   {const lesson=TUT.pending&&!tourRace&&!SHOW.on;TUT.pending=false;TUT.on=false;FREE=!tourRace&&!SHOW.on&&(!!save.free||lesson);$('hud').classList.toggle('free',FREE);if(FREE){const ch=$('tourChip');if(ch){ch.hidden=false;ch.textContent=lesson?'Driving lesson':'Free play\u2002no rivals, no finish';}}DZC.z=null;DZC.score=0;if(lesson)tutBegin();else tutPaint();
     if(SHOW.on){const ch=$('tourChip');if(ch){ch.hidden=false;ch.classList.remove('ok');{const R=SHOW_ROUNDS[SHOW.round]||SHOW_ROUNDS[0];ch.textContent='Showdown\u2002'+(R.need>1?R.name.toLowerCase()+' · finish in the top '+R.need:'final · one on one · win it to take the car');}}}}
-  {const want=tourRace?tourRace.field:SHOW.on?(SHOW.field||SHOW_IDS):FREE?[]:[0,1,2,3,4,5,6,7,8];if(want.length!==rivals.length||want.some((q,k)=>RIVAL_POOL[q]!==rivals[k])){setField(want);dressRivals();}
+  {const want=tourRace?tourRace.field:SHOW.on?(SHOW.field||SHOW_IDS):FREE?[]:raceField((save.races|0)+1);      /* an ordinary race: nine drawn afresh (11-raceobjects.js); tuneRivals below takes the same race number */if(want.length!==rivals.length||want.some((q,k)=>RIVAL_POOL[q]!==rivals[k])){setField(want);dressRivals();}
     const n=rivals.length,LN=[3,1,4,0,2];
     if(n<=9)rivals.forEach((r,i)=>Object.assign(r,{s:20+i*10,x:LANES[LN[i%5]],y:0,v:0,lap:0,lane:LANES[LN[i%5]]}));
     else{const rows=Math.ceil(n/5),gap=clamp(92/Math.max(1,rows-1),9.4,24);rivals.slice().sort((a,b)=>a.skill-b.skill).forEach((r,k)=>Object.assign(r,{s:20+Math.floor(k/5)*gap,x:LANES[LN[k%5]],y:0,v:0,lap:0,lane:LANES[LN[k%5]]}));}}
@@ -9024,7 +9049,7 @@ function tuneRivals(){save.races=(save.races|0)+1;const rng=Core.rng('rivals-'+M
   if(SHOW.on&&SHOW_CI>=0){const c=CARS[SHOW_CI],keys=Object.keys(PSTAT),last=SHOW.round>=SHOW_ROUNDS.length-1,tier=SHOW_TUNE.tier[Math.min(SHOW.round,SHOW_TUNE.tier.length-1)];
     rivals.forEach(r=>{const sp={},parts={};
       for(const st of keys){const it=last?null:ITEM(st+tier);sp[st]=last?showStat(st):baseStat(c,st)*(1+(it?it.bonus:0));if(last)parts[st]=apexPart(st);else if(it)parts[st]=it;}
-      Object.assign(r,{spec:sp,parts,boost:.3,boosting:false,useAt:.45+rng()*.45,sp:0,bumpT:0,shove:0});});dressRivals(rng);return;}
+      Object.assign(r,{spec:sp,parts,day:null,boost:.3,boosting:false,useAt:.45+rng()*.45,sp:0,bumpT:0,shove:0});});dressRivals(rng);return;}
   /* on a premium map the draw is shifted up by .11 a step: fewer empty slots, more Race and Prototype parts, and on the hardest maps a few Mythic and Altitude ones */
   /* 2026-12-08, the player: "other cars dont have access to these upgrades ... like rivals, they are missing some parts". The three newest kinds (Differential,
      Recharger, Roll Cage) are dealt to rivals too, by the same odds, from a dice of their own (rng2) so the nine older kinds fall exactly as they did before.
@@ -9032,7 +9057,15 @@ function tuneRivals(){save.races=(save.races|0)+1;const rng=Core.rng('rivals-'+M
   const rng2=Core.rng('rivals-new-'+MAP_ID+'-'+save.races),NEWER={armor:1,diff:1,regen:1};
   rivals.forEach(r=>{const sp={top:1,acc:1,hand:1,nitro:1,tank:1,intake:1,grip:1,mag:1,road:1,diff:1,regen:1,armor:1},parts={};
     for(const st in PSTAT){const q=(NEWER[st]?rng2:rng)()+RACE_HARD*.11+(tourRace?TOUR_PARTS[tourRace.round]:0),tier=q<.4?-1:q<.7?0:q<.88?1:q<.97?2:q<1.12?3:q<1.26?4:5;if(tier<0)continue;const it=ITEM(st+tier);if(!it)continue;parts[st]=it;sp[st]=1+it.bonus*(st==='top'||st==='acc'||st==='road'?.6:1);}
-    Object.assign(r,{spec:sp,parts,boost:.3,boosting:false,useAt:(.45+rng()*.45)*sp.tank,sp:0,bumpT:0,shove:0});});
+    Object.assign(r,{spec:sp,parts,day:null,boost:.3,boosting:false,useAt:(.45+rng()*.45)*sp.tank,sp:0,bumpT:0,shove:0});});
+  /* an ordinary race (2026-12-16, see raceField in 11-raceobjects.js): the car's own character, the driver's way of driving, and how good each is today.
+     From a dice of its own (rng3), so the parts above fall exactly as they did. r.day is what stepRivals reads; it is null in a cup round and in the Showdown. */
+  if(!tourRace){const rng3=Core.rng('day-'+MAP_ID+'-'+save.races),rank=rivals.map(r=>({r,q:r.def[3]+(rng3()-.5)*.09})).sort((a,b)=>a.q-b.q);
+    rank.forEach((o,k)=>{const r=o.r,i=RIVAL_POOL.indexOf(r),D=DRIVERS[i]||{bend:0,weave:1,nerve:.5,slip:.5},ch=carChar(r.ci),sp=r.spec;
+      for(const st in ch)sp[st]=(sp[st]||1)*ch[st];
+      const gap=lerp(46,15,D.slip),form=LADDER[Math.round(k*(LADDER.length-1)/Math.max(1,rank.length-1))];
+      r.day={k:form+.004+RV_LIFT*1.4/gap,form,kc:1+.04*D.bend,kv:1-.02*D.bend,weave:D.weave,gap,next:gap*(.35+rng3()),lift:0,lifts:0,rng:rng3.fork('lift-'+i)};      /* RV_LIFT/gap: what the mistakes cost, given back as pace, so an erratic driver is quick between them */
+      r.phase=rng3()*40;r.useAt=clamp(lerp(.85,.4,D.nerve)+(rng3()-.5)*.1,.3,.92)*sp.tank;});}
   dressRivals(rng);}
 /* a ring is worth 4 CR times the track's multiplier, but never more than x5: on the x8 and x12 maps the money is in where you finish, not in rings
    (the Jet Stream has 270 rings a race: at x12 it paid 13,000 CR for coming last) */
@@ -9826,26 +9859,27 @@ let HB_LOG=null;      /* tests: every contact between the player and a rival, [k
 const CAR_NEAR=10,RING_R=13.75;      /* CAR_NEAR: no two cars further apart than this along the road can touch. RING_R: a ring's outer edge (a 13 m ring of .75 m tube, 08-traffic.js) */
 /* how hard the field is: a rival's boost is worth less than the player's (x1.12 top speed against x1.22, and its bar fills at 60%), and RV.skill shifts
    every rival's pace. Set so a stock car driven steadily finishes mid-field, and a player who drifts, drafts and boosts well can win. */
-const RV={boost:1.12,acc:1.3,gain:.6,skill:-.025};
+const RV={boost:1.12,acc:1.3,gain:.6,skill:-.025},RV_LIFT=.18;      /* RV_LIFT: a rival that makes a mistake runs at 82% for about a second (r.day, 14-state.js tuneRivals) */
 /* a and b overlap? Then part them. b is ahead of a by ds. Returns 0 none, 1 nose to tail, 2 side by side. */
 function bump(a,b,ds,dt){reach(a,EA);reach(b,EB);const ha=hitOf(a),hb=hitOf(b),dx=b.x-a.x,kx=arcK(kapAt(a.s),(a.x+b.x)/2),wid=dx>=0?EA.R+EB.L:EA.L+EB.R,len=ds>=0?EA.F+EB.B:EA.B+EB.F,ox=wid-Math.abs(dx),os=len-Math.abs(ds)*kx;
   if(ox<=0||os<=0||a.y+ha.y1<=b.y+hb.y0||b.y+hb.y1<=a.y+ha.y0)return 0;      /* each car's own length, width and height; one can pass over another in the sky */
   if(os/len<ox/wid){const front=ds>=0?b:a,back=ds>=0?a:b,dv=back.v-front.v;if(dv>0){back.v-=dv*.75;front.v+=dv*.35;}back.s=wrap(back.s-os*.5/kx);return 1;}      // the one behind gives up its extra speed, the one in front gets a shove
   const sg=dx>=0?1:-1,push=Math.min(ox*.5,6*dt+.02);a.x-=sg*push;b.x+=sg*push;a.v*=1-.25*dt;b.v*=1-.25*dt;return 2;}
 function stepRivals(dt){const p=player,pp=p.lap*L+p.s,racing=state==='race';
-  for(const r of rivals){frame(r.s,F);const a=F.air,kq=F.kap,hr=hitOf(r),sp=r.spec,gap=r.lap*L+r.s-pp,k=r.skill+RV.skill+RACE_HARD*.027+(gap>350?-.09:gap<-350?.1:0),s0=r.s;
-    const vc=a<.25?cornerV(r.s,ROAD_G*sp.hand*sp.grip)*k:1e9;if(a<.25)frame(r.s,F);
+  for(const r of rivals){frame(r.s,F);const a=F.air,kq=F.kap,hr=hitOf(r),sp=r.spec,gap=r.lap*L+r.s-pp,D=r.day,k=(D?D.k:r.skill)+RV.skill+RACE_HARD*.027+(gap>350?-.09:gap<-350?.1:0),s0=r.s;
+    let lift=1;if(D&&racing){if(D.lift>0){D.lift-=dt;lift=1-RV_LIFT;}else if((D.next-=dt)<=0){D.lift=.7+.6*D.rng();D.next=D.gap*(.5+D.rng());D.lifts++;}}      /* today's driver: a mistake now and then */
+    const vc=a<.25?cornerV(r.s,ROAD_G*sp.hand*sp.grip)*k*(D?D.kc:1):1e9;if(a<.25)frame(r.s,F);
     /* boost: spent where it pays (open road or sky, not into a bend), started once the bar is past this rival's own mark */
     const open=a>.5||vc>V_ROAD*1.15;if(!r.boosting&&r.boost>r.useAt&&open&&racing)r.boosting=true;
     if(r.boosting){r.boost=Math.max(0,r.boost-dt*.22/sp.nitro);if(r.boost<=0||!open)r.boosting=false;}
     else{/* a rival's Recharger fills its bar while it is not boosting, and its Differential earns boost through the bends (a rival does not drift: a bend stands in for the slide).
             Both count RV.gain, like everything else that fills a rival's bar. */
       let add=0;if(sp.regen>1)add+=(sp.regen-1)*.06;if(sp.diff>1&&a<.25&&Math.abs(F.kap)>.0024)add+=(sp.diff-1)*.1;if(add&&racing)r.boost=Math.min(sp.tank||1,r.boost+add*RV.gain*dt);}
-    const vmax=Math.min(lerp(V_ROAD*(sp.road||1),V_AIR*sp.top,Math.pow(a,1.4))*k*(r.boosting?1+(RV.boost-1)*(sp.intake||1):1),vc);      /* rivals slow for the bends like the player has to */
+    const vmax=Math.min(lerp(V_ROAD*(sp.road||1),V_AIR*sp.top,Math.pow(a,1.4))*k*(D?D.kv:1)*(r.boosting?1+(RV.boost-1)*(sp.intake||1):1),vc)*lift;      /* rivals slow for the bends like the player has to */
     if(r.v<vmax)r.v=Math.min(vmax,r.v+lerp(24*(1-.72*clamp(r.v/vmax,0,1)),58,ss(.05,.5,a))*sp.acc*(r.boosting?RV.acc:1)*dt);else r.v-=(r.v-vmax)*Math.min(1,dt*(a<.25?2.6:1.6));
     r.shove=Math.max(0,r.shove-dt);r.bumpT=Math.max(0,r.bumpT-dt);
-    let tx=a>.5?(ringX(r.s+40)*.8+Math.sin(r.phase+raceT*.4)*14)*a:autoLane(r);if(a<.25&&TURB.length){const q=turbDodge(r);if(q!==null)tx=q;}      /* rivals steer for the gap in the next turbine */
-    const ty=(ringY(r.s+40)*.8+Math.sin(r.phase*2+raceT*.3)*8)*a*a;
+    let tx=a>.5?(ringX(r.s+40)*.8+Math.sin(r.phase+raceT*.4)*14*(D?D.weave:1))*a:autoLane(r);if(a<.25&&TURB.length){const q=turbDodge(r);if(q!==null)tx=q;}      /* rivals steer for the gap in the next turbine */
+    const ty=(ringY(r.s+40)*.8+Math.sin(r.phase*2+raceT*.3)*8*(D?D.weave:1))*a*a;
     if(r.shove<=0)r.x+=clamp(tx-r.x,-1,1)*(a<.25&&TURB.length&&turbK(r.s)>0?15:lerp(9,34,a))*dt;      /* a little quicker across the road inside a turbine hall */r.y+=clamp(Math.max(ty,flyFloor(a,F.p.y))-r.y,-1,1)*18*dt;
     const hw=lerp(WALL_X-hr.w,AIR_HW,a);r.x=clamp(r.x,-hw,hw);r.s+=r.v*dt/arcK(kq,r.x);      /* the same road for a rival: the barrier at its own side, the inside of a bend the short way round */
     const prot=clamp((sp.armor||1)-1,0,.6);      /* a rival's Roll Cage: rivals are never damaged, so for them it is speed kept in a knock (a blade, the back of a van) */
@@ -10558,6 +10592,10 @@ const DBG=(function(){
     sideCam(dx,dy,dz,fov){const g=player.g,r=new THREE.Vector3(1,0,0).applyQuaternion(g.quaternion),f=new THREE.Vector3(0,0,1).applyQuaternion(g.quaternion),p=g.position.clone().addScaledVector(r,dx).addScaledVector(f,dz);p.y+=dy;const l=g.position.clone().addScaledVector(f,(dz>0?-1:1)*4);l.y+=.8;camSpec={pos:p.toArray(),look:l.toArray(),fov:fov||50};return true;},
     camPos(){return camera.position.toArray().concat(camera.quaternion.toArray());},
     /** how many of the field are drawn, and how far the hidden ones really are from the camera (a hidden car that is close is a bug) */
+    /** fieldInfo(): who is on the grid of the race in hand: name, car, today's form, the way they drive, their car's character, mistakes made so far. raceField(n): the nine race n would draw */
+    fieldInfo(){return rivals.map(r=>({n:r.name,car:r.car,id:RIVAL_POOL.indexOf(r),form:r.day?r.day.form:null,k:r.day?+r.day.k.toFixed(4):r.skill,kc:r.day?+r.day.kc.toFixed(3):1,kv:r.day?+r.day.kv.toFixed(3):1,weave:r.day?r.day.weave:1,gap:r.day?Math.round(r.day.gap):0,lifts:r.day?r.day.lifts:0,useAt:+r.useAt.toFixed(2),top:+(r.spec.top||1).toFixed(3),acc:+(r.spec.acc||1).toFixed(3),hand:+(r.spec.hand||1).toFixed(3),d:Math.round(r.lap*L+r.s),built:!!r.g,vis:!!(r.g&&r.g.visible)}));},
+    gapText(g){return gapText(g);},
+    raceField(n){return raceField(n).map(i=>RIVAL_POOL[i].name+'/'+RIVAL_POOL[i].car);},
     fieldVis(){frame(player.s,F);const out={n:rivals.length,shown:0,hiddenNear:0,nearest:[]};for(const r of rivals){if(r.g.visible)out.shown++;else{frame(r.s,F2);const d=Math.round(Math.hypot(F2.p.x-camera.position.x,F2.p.y-camera.position.y,F2.p.z-camera.position.z));if(d<400){out.hiddenNear++;if(out.nearest.length<6)out.nearest.push(r.name+' '+d+'m');}}}return out;},
     /** damage and spins (14b-damage.js): dmg(stat) breaks that stat now, dmg() = the state; dmgRoll(kind,n) = n knocks of a kind with the real dice; spin(dir) spins the car; DMG = the numbers */
     dmg(st){if(st)dmgHit('van',st);const p=player;return {dmg:Object.assign({},p.dmg),n:p.dmgN,wear:+(p.wear||0).toFixed(3),spin:+(p.spin||0).toFixed(2),spins:p.spins||0,beta:+p.beta.toFixed(2),v:+p.v.toFixed(1),spec:{road:p.spec.road,top:p.spec.top,acc:p.spec.acc,hand:p.spec.hand,grip:p.spec.grip,intake:p.spec.intake,tank:p.spec.tank}};},
