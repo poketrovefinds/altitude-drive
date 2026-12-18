@@ -172,10 +172,24 @@ button.link{background:none;border:0;padding:.2em 0;transform:none;color:var(--s
 /* extras (14c-extras.js): the drift zone readout, the achievement plate and sheet, free play, the driving lesson, colour-blind */
 #dzBox{position:absolute;left:50%;top:5.2rem;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:.1rem;padding:.5rem 1.6rem .6rem;background:rgba(11,6,22,.66);clip-path:polygon(.9rem 0,100% 0,calc(100% - .9rem) 100%,0 100%);text-align:center}
 #dzBox[hidden]{display:none}#dzBox b{font-family:var(--display);font-size:1.9rem;line-height:1;color:var(--peach)}#dzBox small{font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
-#tutBox{position:absolute;left:50%;top:5.2rem;transform:translateX(-50%);width:min(44rem,70vw);display:flex;flex-direction:column;gap:.35rem;padding:.8rem 1.4rem .9rem;background:rgba(11,6,22,.82);border-left:5px solid var(--aqua);text-align:left}
-#tutBox[hidden]{display:none}#tutBox b{font-size:1.15rem;line-height:1.35;font-weight:700}#tutBox small{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}#tutBox .label{color:var(--aqua)}
+#tutBox{position:absolute;left:50%;top:5.2rem;transform:translateX(-50%);transform-origin:50% 0;width:max-content;max-width:min(40rem,86vw);display:flex;flex-direction:column;gap:.5rem;padding:.85rem 1.5rem .8rem;background:rgba(11,6,22,.86);border-left:5px solid var(--aqua);text-align:left;transition:transform .18s ease-out,box-shadow .25s}
+#tutBox[hidden]{display:none}#tutBox.read{transform:translateX(-50%) scale(1.14);box-shadow:0 0 0 200vmax rgba(8,4,18,.42)}
+#tutRow{display:flex;align-items:center;gap:1rem}#tutTitle{font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack);font-size:1.7rem;line-height:1;text-transform:uppercase}
+#tutKeys{display:flex;align-items:center;gap:.35rem}#tutKeys kbd{display:inline-flex;align-items:center;justify-content:center;min-width:2.3rem;height:2.3rem;padding:0 .6rem;box-sizing:border-box;font:700 1.05rem var(--body);background:var(--aqua);color:#06202a;animation:tutAsk 1s ease-in-out infinite}#tutKeys i{font-style:normal;font-weight:700;color:var(--soft)}
+#tutStep{margin-left:auto;padding-left:1.2rem;color:var(--soft)}#tutText{font-size:1.05rem;font-weight:700;line-height:1.3}
+#tutBar{height:.28rem;background:rgba(255,255,255,.16)}#tutBar[hidden]{display:none}#tutFill{display:block;height:100%;width:0;background:var(--aqua);transition:width .1s linear}
+#tutBox small{font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}#tutBox .label{color:var(--soft)}
+@keyframes tutAsk{0%,100%{filter:none}50%{filter:brightness(1.35)}}
+#keysShow .kc.ask:not(.on){background:rgba(111,243,255,.9);color:#06202a;animation:tutAsk 1s ease-in-out infinite}#keysShow .kc.ask:not(.on) i{color:#06202a}
+#garage .actions #btnTrain.new,#garage .actions #btnTrain.new:hover:not(:disabled){background:var(--aqua);color:#06202a;animation:tutAsk 1.4s ease-in-out infinite}#btnTrain.new kbd{background:#06202a;color:#fff}
+@media (prefers-reduced-motion:reduce){#tutKeys kbd,#keysShow .kc.ask,#garage .actions #btnTrain.new{animation:none}}
 #tutBox:not([hidden])~#dzBox,#dzBox:not([hidden])~#tutBox{top:10.6rem}
-#tutAsk{z-index:41;background:rgba(11,6,22,.6);pointer-events:auto}#tutAsk>div{max-width:34rem}#tutAsk p{line-height:1.5;margin:0 0 1rem}
+#gfxAsk{z-index:42;background:rgba(11,6,22,.6);pointer-events:auto}#gfxAsk>div{max-width:42rem}#gfxAsk p{line-height:1.5;margin:0 0 1rem}#gfxAsk p.dim{color:var(--soft);font-size:.85rem;margin:1rem 0 0}
+#gfxPick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem}#gfxPick button{display:flex;flex-direction:column;align-items:flex-start;gap:.4rem;padding:.9rem 1rem;text-align:left;white-space:normal;height:auto}
+#gfxPick button b{font-size:1.05rem;letter-spacing:.06em}#gfxPick button small{color:var(--soft);font-size:.78rem;line-height:1.35;text-transform:none;letter-spacing:0;font-weight:400}#gfxPick button kbd{margin:0}
+#gfxPick button.on{background:rgba(111,243,255,.18);border-color:var(--aqua)}#gfxPick button.on b{color:var(--aqua)}
+@media (max-width:640px){#gfxPick{grid-template-columns:1fr}}
+#tutAsk{z-index:41;background:rgba(11,6,22,.6);pointer-events:auto}#tutAsk>div{max-width:34rem}#tutAsk p{line-height:1.5;margin:0 0 1rem}#tutAsk p.dim{color:var(--soft);font-size:.85rem}
 #achPop{position:fixed;z-index:70;top:4.4rem;left:50%;transform:translate(-50%,-1.2rem);display:flex;align-items:baseline;gap:1rem;padding:.7rem 1.6rem;background:rgba(14,7,24,.94);border-bottom:3px solid var(--peach);opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;white-space:nowrap}
 #achPop[hidden]{display:none}#achPop.on{opacity:1;transform:translate(-50%,0)}#achPop b{font-family:var(--display);font-size:1.05rem}#achPop em{font-style:normal;font-weight:700;color:var(--peach)}
 #achSheet{z-index:41;background:rgba(11,6,22,.6);pointer-events:auto}#achSheet>div{max-width:46rem;max-height:92vh;display:flex;flex-direction:column}#achSheet h2 small{font-size:.5em;margin-left:1em;letter-spacing:.1em}
@@ -220,10 +234,10 @@ button.go kbd{background:#2a0620;color:var(--ink)}
 /* 2026-12-07, the player (two screenshots: the workshop's car picker and these): "I dont like the second arrow pads, but I like the first, can you adapt it". The locker
    room's previous / next are now the same thing as the ends of the workshop's picker: a slim dark cell with a hairline edge, a thin chevron, solid pink under the
    pointer. No key letters on them (the workshop's have none either; A and D still change car). */
-#btnPrev,#btnNext{position:absolute;top:54%;width:2.6rem;height:3.5rem;padding:0;display:grid;place-items:center;border:1px solid var(--edge);transform:translateY(-50%);background:linear-gradient(rgba(255,255,255,.07),rgba(255,255,255,.07)),rgba(10,4,20,.8);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-style:normal;transition:background .15s}
-#btnPrev svg,#btnNext svg{width:1rem;height:1rem;display:block}
+#btnPrev,#btnNext,#mapPrev,#mapNext{position:absolute;top:54%;width:2.6rem;height:3.5rem;padding:0;display:grid;place-items:center;border:1px solid var(--edge);transform:translateY(-50%);background:linear-gradient(rgba(255,255,255,.07),rgba(255,255,255,.07)),rgba(10,4,20,.8);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-style:normal;transition:background .15s}
+#btnPrev svg,#btnNext svg,#mapPrev svg,#mapNext svg{width:1rem;height:1rem;display:block}
 #btnPrev{left:calc(var(--pl) + 25.5rem)}#btnNext{right:var(--pr)}
-#btnPrev:hover,#btnNext:hover{background:var(--pink)}#btnPrev:active,#btnNext:active{transform:translateY(-50%) scale(.94)!important}
+#btnPrev:hover,#btnNext:hover,#mapPrev:hover,#mapNext:hover{background:var(--pink)}#btnPrev:active,#btnNext:active,#mapPrev:active,#mapNext:active{transform:translateY(-50%) scale(.94)!important}
 #btnPrev kbd,#btnNext kbd{margin:0;font-size:.74rem}
 #carName{font-family:var(--display);-webkit-text-stroke-width:var(--dstroke);letter-spacing:var(--dtrack);font-size:1.5rem;line-height:1.08;letter-spacing:.012em;overflow-wrap:anywhere;box-sizing:border-box;width:calc(86% + 1.5rem);min-height:3.4rem;display:flex;align-items:center;margin:-1.35rem 0 0 -1.5rem;padding:.75rem 2.6rem .7rem 1.5rem;background:rgba(255,79,163,.2);border-bottom:1px solid var(--edge);clip-path:polygon(0 0,100% 0,calc(100% - 1.7rem) 100%,0 100%)}
 /* the Apex car (2026-12-10): a white name plate with dark lettering, a white tier plate under it, and white stat bars. Paint, not light: nothing here glows */
@@ -580,7 +594,8 @@ button.cell.locked:hover .pic{filter:none}
    behind it on either side, each one further out and lower than the last, on one arc. --x / --y = where a card's middle is, in card widths from the middle of the
    fan; --s = its size; --z = what it is in front of (all set per card in refreshMaps). A card is a square with every edge of its contents the same distance in from
    its own edge, and nothing may run past that. Its outline is a second shape under the first, so it follows the cut corner at one thickness all the way round. */
-#mapCards{flex:1;position:relative;min-height:0;--w:min(31rem,60vh,40vw)}
+#mapStage{flex:1;position:relative;min-height:0;display:flex;--w:min(31rem,60vh,40vw)}#mapCards{flex:1;position:relative;min-height:0}
+#mapPrev,#mapNext{top:48%;z-index:30;width:3.2rem;height:4.8rem;border-color:rgba(255,170,215,.65);background:rgba(18,8,30,.94)}#mapPrev svg,#mapNext svg{width:1.3rem;height:1.3rem}#mapPrev{left:calc(50% - var(--w)/2 - 4.5rem)}#mapNext{right:calc(50% - var(--w)/2 - 4.5rem)}
 #mapCards .mapCard{--cut:1.5rem;--bw:1.5px;--bd:rgba(255,170,215,.5);position:absolute;left:50%;top:48%;width:var(--w);height:var(--w);margin:calc(var(--w)/-2) 0 0 calc(var(--w)/-2);box-sizing:border-box;padding:1.15rem;
   display:flex;flex-direction:column;gap:.4rem;text-align:left;font-style:normal;text-transform:none;letter-spacing:0;font-weight:400;border:0;cursor:pointer;pointer-events:auto;background:var(--bd);
   clip-path:polygon(0 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%);z-index:var(--z,0);
@@ -916,7 +931,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 
 <section id="maps" class="layer" hidden>
   <div class="top"><div class="head"><h2 class="plate">Pick a track</h2><div id="mapFacts" class="facts"></div></div><div class="wallet"><b id="mapCr" aria-label="Credits"></b></div></div>
-  <div id="mapCards"></div>
+  <div id="mapStage"><div id="mapCards"></div><button id="mapPrev" type="button" aria-label="Previous track"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5L5 8l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button id="mapNext" type="button" aria-label="Next track"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 2.5L11 8l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
   <div style="display:flex;gap:.8rem;flex-wrap:wrap;align-items:center;justify-content:space-between">
     <button id="btnMapBack">◀ Locker room<kbd>Esc</kbd></button>
     <button id="btnBoard" type="button" hidden>Leaderboard<kbd>K</kbd></button>
@@ -1003,7 +1018,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
   <div id="mode" class="road">ROAD</div>
   <div class="tr"><div class="label">Time</div><div class="big" id="time">0:00.000</div><div class="label" id="lapBest"></div><div id="ghostChip" hidden><span id="ghLabel"></span><b id="ghGap"></b></div><div id="tourChip" hidden></div><div id="sysHud" class="sysRow" hidden></div></div>
   <div id="dzBox" hidden><span class="label">Drift zone</span><b id="dzScore">0</b><small id="dzInfo"></small></div>
-  <div id="tutBox" hidden><span class="label" id="tutStep"></span><b id="tutText"></b><small>Enter skips this step</small></div>
+  <div id="tutBox" hidden><div id="tutRow"><b id="tutTitle"></b><span id="tutKeys"></span><span class="label" id="tutStep"></span></div><span id="tutText"></span><div id="tutBar"><i id="tutFill"></i></div><small id="tutHint">Enter skips</small></div>
   <div id="paneWrap"><canvas id="pane" width="230" height="200"></canvas></div>
   <div id="speedo">
     <svg id="dial" viewBox="0 0 204 204" aria-hidden="true">
@@ -1123,11 +1138,19 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
     <div class="btns"><button class="go" id="achBack">Back<kbd>Esc</kbd></button></div>
   </div>
 </section>
+<section id="gfxAsk" class="layer sheet" hidden>
+  <div class="glass">
+    <h2 class="plate">Picture quality</h2>
+    <p>Choose what suits this computer. The marked one is what the game would use.</p>
+    <div id="gfxPick"><button type="button" data-v="low"><b>Low</b><small>Smoothest. For laptops and older computers.</small><kbd>1</kbd></button><button type="button" data-v="medium"><b>Medium</b><small>In between: a slightly softer picture, lighter shadows.</small><kbd>2</kbd></button><button type="button" data-v="high"><b>High</b><small>Everything on, sharpest picture.</small><kbd>3</kbd></button></div>
+    <p class="dim">Click one, or <kbd>A</kbd> <kbd>D</kbd> and <kbd>Enter</kbd>. You can change it at any time in Settings.</p>
+  </div>
+</section>
 <section id="tutAsk" class="layer sheet" hidden>
   <div class="glass">
     <h2 class="plate">First time?</h2>
-    <p>Take the driving lesson: about two minutes on an empty road, one control at a time. It pays 1,000 credits. You can also start it any time with the Training button beside Race.</p>
-    <div class="btns"><button class="go" id="tutYes">Driving lesson<kbd>Enter</kbd></button><button id="tutNo">Skip, go racing<kbd>Esc</kbd></button></div>
+    <p>Take the driving lesson first: two minutes on an empty oval, one key at a time. It pays 1,000 credits.</p><p class="dim">You can start it later with the Training button in the locker room.</p>
+    <div class="btns"><button class="go" id="tutYes">Driving lesson<kbd>Enter</kbd></button><button id="tutNo"><span id="tutSkipTo">Not now</span><kbd>Esc</kbd></button></div>
   </div>
 </section>
 <div id="scBox" hidden></div>
@@ -1141,6 +1164,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
     <div class="optRow"><span class="label">Speed in</span><div class="seg" data-opt="unit"><button data-v="kmh">km/h</button><button data-v="mph">mph</button></div></div>
     <div class="optRow"><span class="label">Ghost car</span><div class="seg" data-opt="ghost"><button data-v="lap">Best lap</button><button data-v="race">Best race</button><button data-v="rival" id="optGhostRival" hidden>Leaderboard</button><button data-v="off">Off</button></div><small id="optGhostNote"></small></div>
     <div class="optRow"><span class="label">Camera</span><div class="seg" data-opt="cam"><button data-v="0">Chase</button><button data-v="1">Far chase</button><button data-v="2">Steering wheel</button></div></div>
+    <div class="optRow"><span class="label">Flying</span><div class="seg" data-opt="invFly"><button data-v="off">Normal</button><button data-v="on">Inverted</button></div><small>Normal: the gas key climbs and the brake key dives. Inverted: pull back to climb, as on an aircraft&#8217;s stick, so the brake key (or the stick down) climbs and the gas key (or the stick up) dives.</small></div>
     <div class="optRow"><span class="label">Sound</span><div class="seg" data-opt="sound"><button data-v="on">On</button><button data-v="off">Off</button></div></div>
     <div class="optRow"><span class="label">Effects volume</span><div class="vol"><input type="range" id="sfxVol" data-vol="sfx" min="0" max="200" step="5" aria-label="Sound effects volume"><b id="sfxVolN"></b></div></div>
     <div class="optRow"><span class="label">Music</span><div class="vol"><input type="range" id="musicVol" data-vol="music" min="0" max="100" step="5" aria-label="Music volume"><b id="musicVolN"></b></div><small><span id="lobbyNote"></span> <button type="button" class="link" id="lobbyPick">Choose a song</button> <button type="button" class="link" id="lobbyDrop" hidden>Remove it</button></small><input type="file" id="lobbyFile" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.aac" hidden></div>
@@ -1149,6 +1173,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
     <div class="optRow"><span class="label">Graphics</span><div class="seg" data-opt="gfx"><button data-v="low">Low</button><button data-v="medium">Medium</button><button data-v="high">High</button></div><small id="optGfxNote"></small></div>
     <div class="optRow" id="devRow" hidden><span class="label">Developer</span><div class="seg wrap" id="devBtns"><button type="button" data-dev="cr">+1,000,000 CR</button><button type="button" data-dev="cars">Every car</button><button type="button" data-dev="items">One of every cosmetic</button><button type="button" data-dev="parts">One of every part</button></div><small id="devNote">Only on a save that has had the owner's code.</small></div>
     <div class="optRow"><span class="label">Keys on screen</span><div class="seg" data-opt="showKeys"><button data-v="off">Off</button><button data-v="on">On</button></div><small>On: the race screen shows the driving keys and lights each one while you hold it, so the people watching a recording can see what you press. With a controller it shows the controller&#8217;s buttons.</small></div>
+    <div class="optRow"><span class="label">Track cards</span><div class="seg" data-opt="mapHover"><button data-v="off">Arrows</button><button data-v="on">Arrows + pointing</button></div><small>Choosing a track: the arrows beside the front card, A and D, the scroll wheel, or a click on a card at the side. With pointing on, holding the pointer out to either side also turns the cards that way.</small></div>
     <div class="optRow"><span class="label">Controller</span><small id="optPad" style="grid-column:2"></small></div>
     <div class="optRow keysRow"><span class="label">Keys</span><div id="optKeys"></div><small>Click one, then press the key you want. If that key is in use, the two swap. <button type="button" class="link" id="bindReset">Back to the standard keys</button></small></div>
     <div class="btns"><button class="go" id="optClose">Done</button></div>
@@ -1178,7 +1203,7 @@ html.ld2 #loading{background-image:linear-gradient(rgba(9,3,20,.37),rgba(9,3,20,
 <script>
 (function(){
 'use strict';
-const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 16, 2026, 8:13 PM";
+const ASSET_BASE="assets/",ASSET_B64=false,BUILD="Dec 18, 2026, 11:16 AM";
 const $=id=>document.getElementById(id);
 // Font lists for lettering drawn on canvases (signs, liveries, garage walls). Same order as --display and --body in the page styles.
 const FD='"AD Display","Michroma","AD JP","Dela Gothic One","Hiragino Sans","Yu Gothic",sans-serif',FT='"AD Text","Oxanium","AD JP","Segoe UI","Hiragino Sans",sans-serif';
@@ -2212,6 +2237,11 @@ let RACE_PAY=1,RACE_HARD=0;
 const MAP=MAPS[MAP_ID],BEST_KEY=MAP_ID==='tokyo'?'best':'best_'+MAP_ID;
 /* go = true: the reloaded page drops straight into the race on that map (the track screen uses this), instead of showing the title again */
 const AUTO_GO=/(?:^|[#&])go(?:&|$)/.test(location.hash);
+/* the driving lesson has a track of its own (TUT_MAP, 14c-extras.js): the page is reloaded onto it with "lesson" in the address and the lesson starts as soon as it
+   is built (18-boot.js). The player's own choice of track (save.map) is left as it was. */
+const LESSON_GO=/(?:^|[#&])lesson(?:&|$)/.test(location.hash);
+function lessonMap(id){if(!MAPS[id])return;if(typeof loadingOn==='function')loadingOn();location.hash='map='+id+'&go&lesson';if(window.__noReload){window.__reloads=(window.__reloads|0)+1;return;}location.reload();}
+function mapGo(id){const h=location.hash.replace(/^#/,'').split('&').filter(x=>x&&!/^map=/.test(x)&&x!=='go');h.push('map='+id,'go');if(typeof loadingOn==='function')loadingOn();location.hash=h.join('&');if(window.__noReload){window.__reloads=(window.__reloads|0)+1;return;}location.reload();}      /* load the page again on this track and start the race (the Graphics level was changed, 14-state.js gfxStale) */
 function setMap(id,go){if(!MAPS[id]||id===MAP_ID)return;save.map=id;store();
   const h=location.hash.replace(/^#/,'').split('&').filter(x=>x&&!/^map=/.test(x)&&x!=='go');h.push('map='+id);if(go)h.push('go');if(go&&typeof loadingOn==='function')loadingOn();      /* the loading screen goes up before the page is replaced, so the title never flashes by */
   location.hash=h.join('&');location.reload();}
@@ -4083,7 +4113,7 @@ const Car=(function(){
     huayra:{file:'huayra.glb',exhaust:[0,.66,-2.42],rules:[[/Paint_Material/,'paint'],[/Window_Material|^window glass$|^rear glass$/,'glass'],[/^rear light ring 001$/,'lens'],[/^RED_GLASS$|^rear light ring 002$|^rear light shell/,'tail'],[/LightA_Material/,'chrome'],[/^lunzi_/,'rubber'],
       [/Wheel1A_3D|^rim iron inside$/,'chrome'],[/^rim_inside$/,'dark2'],[/Callipers/,'accent'],[/EngineA/,'metal'],[/Carbon1M|Coloured_Material/,'dark2'],[/./,'dark']]},
     f512:{file:'f512.glb',exhaust:[.3,.16,-2.3],rules:[[/doorcardrf_a$/,'paint'],[/_a_7$/,'glass'],[/_a_4$/,'tail'],[/_a_(9|45)$/,'head'],[/_a_61$/,'rubber'],[/_a_(57|12|8)$/,'chrome'],[/_a_(0|60|35|39|40|21|58|59|62|6)$/,'metal'],[/_a_10$/,'accent'],
-      [/_a_(1|38)$/,'dark2'],[/./,'dark']]},
+      [/_a_5$/,'grille'],[/_a_(1|38)$/,'dark2'],[/./,'dark']]},
     sp3:{file:'sp3.glb',exhaust:[0,.56,-2.2],rules:[[/^Carpaint$/,'paint'],[/^window$/,'glass'],[/^sp3_lamps_rear$/,'tail'],[/^(Glass|sp3_lamps_front)$/,'lens'],[/^TYRE$/,'rubber'],[/^(Alloy_Silver|Chrome|Mirror|Exhaust|material)$/,'chrome'],[/^Caliper$/,'accent'],
       [/^(DISC|Metal_Brushed|Chrome_Engine)$/,'metal'],[/^(Carbon_EXT|Black_GLoss|Carbon_Int)$/,'dark2'],[/^(Seat_[12]|Chrome_Red)$/,'trim'],[/./,'dark']]}
     ,/* 2026-12-06: the first of the seven cars the player asked for */
@@ -4182,6 +4212,11 @@ const Car=(function(){
     }
     m.name=n;return SH[n]=m;}
   const SHK={};
+  /* the wire mesh of a grille panel: a small tile of crossed wires, see-through between them. The model's sheet repeats it by its own texture coordinates.
+     From a few car lengths away the tile averages out above the cut-off and the panel reads as solid, which is how a fine mesh looks from there. */
+  let GRILLE=null;function grilleTex(){if(GRILLE)return GRILLE;const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.clearRect(0,0,64,64);g.strokeStyle='#fff';g.lineWidth=7;g.lineCap='square';
+    for(let i=-64;i<=128;i+=16){g.beginPath();g.moveTo(i,0);g.lineTo(i+64,64);g.stroke();g.beginPath();g.moveTo(i+64,0);g.lineTo(i,64);g.stroke();}
+    GRILLE=new THREE.CanvasTexture(c);GRILLE.wrapS=GRILLE.wrapT=THREE.RepeatWrapping;GRILLE.anisotropy=8;GRILLE.flipY=false;return GRILLE;}
   function ruled(kid,src,own,spec){const n=src.name||'',key=kid+'/'+n;let type='keep';for(const r of KITS[kid].rules)if(r[0].test(n)){type=r[1];break;}
     if(type==='paint')return own.paint;if(type==='glass')return own.glassmtl;if(type==='tail')return own.glassred;if(type==='accent')return own.caliperazone;
     if(SHK[key])return SHK[key];let m=src;const C=(r,g,b)=>new THREE.Color(r,g,b),S=o=>new THREE.MeshStandardMaterial(o);
@@ -4195,6 +4230,7 @@ const Car=(function(){
       case 'dark':m=S({color:C(.014,.014,.016),roughness:.6,metalness:.15,envMapIntensity:.5});break;
       case 'dark2':m=S({color:C(.02,.02,.022),roughness:.34,metalness:.6});break;
       case 'trim':m=S({color:C(.10,.012,.012),roughness:.6,metalness:0});break;
+      case 'grille':m=S({color:C(.05,.05,.055),roughness:.45,metalness:.7,map:grilleTex(),alphaTest:.5,side:THREE.DoubleSide,envMapIntensity:.6});break;      /* a wire mesh panel (2026-12-17): drawn here, the model's own picture of it is not shipped */
       default:if(src.isMeshStandardMaterial){if(src.iridescence)src.iridescence=0;     /* three r147 iridescence can emit NaN, which blacks out the whole reflection cube */if(src.transmission>0){src.transmission=0;src.transparent=true;src.opacity=.35;src.depthWrite=false;}src.envMapIntensity=Math.min(src.envMapIntensity,1);}
     }
     m.name=n;return SHK[key]=m;}
@@ -4525,14 +4561,33 @@ const Car=(function(){
     old.traverse(o=>{if(o.isMesh&&!o.material.transparent&&o.material.type!=='MeshBasicMaterial')o.castShadow=true;});
     old.userData.flames.forEach(f=>g.userData.flames.push(f));old.userData.fans.forEach(f=>g.userData.fans.push(f));g.userData.shadow=old.userData.shadow;g.userData.wheeled=false;}
   const fill=job=>{const kid=kitId(job.spec);try{kid&&kits[kid]?fillReal(job):fillLegacy(job);}catch(e){console.error('Car: '+(e&&e.stack||e));if(!job.g.children.length)fillLegacy(job);}};
-  // every model in the roster is fetched at start (the locker room shows them all); a car whose model has not arrived yet is filled in when it does
+  /* Until 2026-12-17 every model in the roster was fetched at start, all 31 at once, and no race could begin until the last had arrived (about 60 MB over the
+     wire, and each one costs the processor a moment to prepare). A player on a weaker computer: "better optimization for weaker devices, especially on startup".
+     Now a model is fetched when it is wanted (want), and a car whose model has not arrived yet is filled in when it does, as always:
+       - at once: the car the player drives (save.car);
+       - before the "Building the city" bar is full (need): that car and the field of the next race, so the first race can start without the other twenty;
+       - after that, in the background (rest): the others, two at a time, the player's own cars first and then outwards from the car they are looking at,
+         and never starting one while a race is being driven (a model arriving costs a frame or two);
+       - straight away, whenever something asks for one that is not in yet: a car built after start (a cup field), the car looked at in the locker room (Car.want).
+     Car.all() = everything is in (the test tools wait for it). */
+  const loads={};let booted=false,bgOn=false;
+  function want(kid){if(!kid||!KITS[kid])return Promise.resolve(false);if(loads[kid])return loads[kid];
+    return loads[kid]=Assets.load(kid,KITS[kid].file).then(g=>{try{kits[kid]=g?prepare(g,kid):null;}catch(e){console.error('Car: '+(e&&e.stack||e));kits[kid]=null;}
+      for(let i=waiting.length-1;i>=0;i--)if(kitId(waiting[i].spec)===kid){fill(waiting[i]);waiting.splice(i,1);}return !!kits[kid];});}
   const used=[...new Set(CARS.map(kitId).filter(Boolean))];if(!used.includes('kimera'))used.push('kimera');
-  const ready=Promise.all(used.map(kid=>Assets.load(kid,KITS[kid].file).then(g=>{try{kits[kid]=g?prepare(g,kid):null;}catch(e){console.error('Car: '+(e&&e.stack||e));kits[kid]=null;}
-    for(let i=waiting.length-1;i>=0;i--)if(kitId(waiting[i].spec)===kid){fill(waiting[i]);waiting.splice(i,1);}return !!kits[kid];}))).then(a=>a.some(Boolean));
-  Core.Loader.add('Car',2,()=>ready);
+  const mine=()=>{const c=CARS.find(q=>q.id===save.car)||CARS[0];return kitId(c)||'kimera';};
+  const fieldKits=()=>{try{if(typeof raceField==='function'&&typeof RIVAL_POOL!=='undefined')return raceField((save.races|0)+1).map(i=>kitId(CARS[RIVAL_POOL[i].ci])).filter(Boolean);}catch(e){}return [];};
+  want(mine());
+  function rest(){if(bgOn)return;bgOn=true;const ci=Math.max(0,CARS.findIndex(q=>q.id===save.car)),rank=kid=>{let d=1e9,own=1;CARS.forEach((c,i)=>{if(kitId(c)!==kid)return;d=Math.min(d,Math.abs(i-ci));if(save.owned.includes(c.id))own=0;});return own*1000+d;};
+    const q=used.filter(k=>!loads[k]).sort((x,y)=>rank(x)-rank(y)),driving=()=>{try{return state==='race'||state==='count';}catch(e){return false;}};
+    const next=()=>{while(q.length&&loads[q[0]])q.shift();if(!q.length)return;if(driving()){setTimeout(next,700);return;}want(q.shift()).then(()=>setTimeout(next,60));};next();next();}
+  function need(){booted=true;const first=[...new Set([mine()].concat(fieldKits()))];return Promise.all(first.map(want)).then(a=>{rest();return a.some(Boolean);});}
+  const all=()=>Promise.all(used.map(want));
+  const ready=want(mine());
+  Core.Loader.add('Car',2,need);
   function build(spec,env,opt){const g=new THREE.Group(),job={g,spec,env,opt:opt||{}},kid=kitId(spec);
     g.userData={flames:[],fans:[],shadow:{material:{opacity:0}},wheeled:false,update:null};
-    if(kid&&kits[kid]===undefined)waiting.push(job);else fill(job);return g;}
+    if(kid&&kits[kid]===undefined){waiting.push(job);if(booted)want(kid);}else fill(job);return g;}      /* built after start and its model is not in: fetch it now */
   /* capture views for tools/shot.mjs (close-ups of the car in its states) */
   Hooks.on('debugViews',(add,api)=>{
     const P=()=>api.player,at=(s,v,n)=>{api.race({s,v});api.settle(n===undefined?40:n);};
@@ -4551,7 +4606,7 @@ const Car=(function(){
     add('car-air-below',()=>{at(1500,250);cam(3,-4,4,0,.6,45);});
     add('car-rivals',()=>{at(300,60,5);const p=P();api.cam({s:p.s+18,back:0,up:2.2,side:0,ahead:40,lookSide:0,lookUp:.8,fov:55});});
   });
-  return {SCALE,ready,build,setLook,setIntake,EYES,CABINS,WHEELS,cabin,pieces,strip,unstrip,topAt};
+  return {SCALE,ready,build,setLook,setIntake,EYES,CABINS,WHEELS,cabin,pieces,strip,unstrip,topAt,all,want:spec=>want(typeof spec==='string'?spec:kitId(spec)),has:spec=>kits[kitId(spec)]!==undefined,next:()=>{if(booted)[mine()].concat(fieldKits()).forEach(want);}};
 })();
 function buildCar(spec,env,opt){return Car.build(spec,env,opt);}
 /* ---------- locker room: an open rooftop bay at sunset ---------- */
@@ -8847,7 +8902,7 @@ function bindsReset(){delete save.binds;store();bindsLoad();}
 function bindsPaint(){const K=a=>'<kbd>'+actName(a)+'</kbd>',h=$('help');
   if(h)h.innerHTML=K('gas')+K('brake')+' gas, brake &nbsp; '+K('left')+K('right')+' steer &nbsp; '+K('drift')+' drift &nbsp; '+K('boost')+' boost &nbsp; '+K('pad')+' pad timing &nbsp; '+K('cam')+' camera &nbsp; '+K('ghost')+' ghost &nbsp; <kbd>B</kbd><kbd>N</kbd> music, next song &nbsp; <kbd>'+(PAD.active?padBtnName(9):'Esc')+'</kbd> pause';
   const pk=$('padKey');if(pk){const nm=actName('pad'),w=Math.max(24,nm.length*10.5+13);pk.textContent=nm;$('padTab').setAttribute('d','M'+(310-w)+' 41L'+(310+w)+' 41L'+(304+w)+' 64L'+(316-w)+' 64Z');}      /* the tab under the pad bar is as wide as the key's name */
-  const box=$('optKeys');if(box){box.innerHTML=Object.keys(BIND_DEF).map(a=>'<button type="button" class="plain bindBtn'+(bindWait===a?' wait':'')+'" data-bind="'+a+'"><span>'+BIND_NAME[a]+'</span><kbd>'+(bindWait===a?'press a key':keyName(BINDS[a]))+'</kbd></button>').join('');}keysPaint();}
+  const box=$('optKeys');if(box){box.innerHTML=Object.keys(BIND_DEF).map(a=>'<button type="button" class="plain bindBtn'+(bindWait===a?' wait':'')+'" data-bind="'+a+'"><span>'+(save.invFly&&a==='gas'?'Gas · dive':save.invFly&&a==='brake'?'Brake · climb':BIND_NAME[a])+'</span><kbd>'+(bindWait===a?'press a key':keyName(BINDS[a]))+'</kbd></button>').join('');}keysPaint();}
 /* the settings sheet is waiting for a key for bindWait: this is that key (lower case). Escape leaves it as it was */
 function bindKey(k){const a=bindWait;if(!a)return;if(k==='escape'){bindWait=null;bindsPaint();return;}if(BIND_NO.includes(k)){blip(140,.15,'sawtooth',.08);return;}bindWait=null;bindSet(a,k);blip(660,.08,'triangle',.08);bindsPaint();}
 /* ---- keys on screen (2026-12-14, the player: "an opton to show buttons clicked on screen") ----
@@ -8858,24 +8913,37 @@ function bindKey(k){const a=bindWait;if(!a)return;if(k==='escape'){bindWait=null
    a controller light the caps as well. My reading of "buttons clicked": the keys and controller buttons pressed while driving, not mouse clicks in the menus.
    keysPaint() writes the caps (bindsPaint calls it, so they follow a changed binding and the change between keys and controller); keysTick() runs every frame. */
 const KEYS_SHOW=['gas','left','brake','right','drift','pad','cam','ghost','boost'],KEYS_TAG={gas:'Gas',brake:'Brake',left:'Left',right:'Right',boost:'Boost',drift:'Drift',pad:'Pad',cam:'Cam',ghost:'Ghost'};
-let keysMask=-1,keysOn=null;
-function keysPaint(){const e=$('keysShow');if(!e)return;keysOn=!!save.showKeys;e.hidden=!keysOn;keysMask=-1;if(!keysOn){e.textContent='';return;}
-  e.textContent='';for(const a of KEYS_SHOW){const c=document.createElement('span'),b=document.createElement('b'),i=document.createElement('i');c.className='kc';c.dataset.a=a;b.textContent=actName(a);i.textContent=KEYS_TAG[a];c.appendChild(b);c.appendChild(i);e.appendChild(c);}}
+let keysMask=-1,keysOn=null,keysAsk=null;      /* keysAsk: the actions the driving lesson is asking for (14c-extras.js): the caps are shown for the lesson whatever the setting says, and these pulse */
+function keysPaint(){const e=$('keysShow');if(!e)return;keysOn=!!save.showKeys||!!keysAsk;e.hidden=!keysOn;keysMask=-1;if(!keysOn){e.textContent='';return;}
+  e.textContent='';for(const a of KEYS_SHOW){const c=document.createElement('span'),b=document.createElement('b'),i=document.createElement('i');c.className='kc'+(keysAsk&&keysAsk.includes(a)?' ask':'');c.dataset.a=a;b.textContent=actName(a);i.textContent=KEYS_TAG[a];c.appendChild(b);c.appendChild(i);e.appendChild(c);}}
 function keysHeld(){const P=PAD.active;return [keys.w,keys.a||PAD.steer<-.15,keys.s,keys.d||PAD.steer>.15,keys.shift,keys.o,keys.c||(P&&PAD.b[3]),keys.g||(P&&PAD.b[8]),keys[' ']];}
-function keysTick(){if(!!save.showKeys!==keysOn)keysPaint();if(!keysOn||(state!=='race'&&state!=='count'&&state!=='pause'))return;
+function keysTick(){if((!!save.showKeys||!!keysAsk)!==keysOn)keysPaint();if(!keysOn||(state!=='race'&&state!=='count'&&state!=='pause'))return;
   const h=keysHeld();let m=0;for(let i=0;i<h.length;i++)if(h[i])m|=1<<i;if(m===keysMask)return;keysMask=m;const c=$('keysShow').children;for(let i=0;i<c.length;i++)c[i].classList.toggle('on',!!(m>>i&1));}
 const optsOpen=()=>{const e=$('opts');return !!e&&!e.hidden;};
 function optsPaint(){if($('lobbyNote')){$('lobbyNote').textContent=LOBBY.error()||(LOBBY.has()?'Playing: '+LOBBY.name()+' (your own file). It plays on through races until you turn it down to 0.':LOBBY.sc().ready?'Playing: '+LOBBY.sc().song+', one of '+LOBBY.sc().n+' songs streamed from SoundCloud in turn, through menus, races and pauses. Pause, skip and volume are on the music bar (top of the menus, bottom of the race screen); the - and = keys also turn it down and up, B pauses or plays it and N skips to the next song. Or use a song file of your own.':'Songs play from SoundCloud where the page is allowed to load them. Or use a song file of your own.');$('lobbyPick').textContent=LOBBY.has()?'Choose another':'Choose a song';$('lobbyDrop').hidden=!LOBBY.has();}
   {const mv=Math.round(LOBBY.vol()*100),sv=Math.round(sfxK()*100);if($('musicVol')){if(+$('musicVol').value!==mv)$('musicVol').value=mv;$('musicVolN').textContent=mv?mv+'%':'Off';}if($('sfxVol')){if(+$('sfxVol').value!==sv)$('sfxVol').value=sv;$('sfxVolN').textContent=sv+'%';}}
   if($('optPad'))$('optPad').textContent=PAD.id?'Connected'+(PAD.ps?' (PlayStation layout)':'')+'. '+padSay()+'. In the menus: D-pad to move, '+padBtnName(0)+' to choose, '+padBtnName(1)+' to go back.':PAD.blocked?'This page is not allowed to read controllers here. Open the game at its own address instead.':'Plug in an Xbox or PlayStation controller (USB or Bluetooth) and press any button on it.';
-  const cur={unit:isMph()?'mph':'kmh',ghost:ghostMode(),cam:String(camMode),sound:muted?'off':'on',wx:WX.choice(),cb:save.cb?'on':'off',showKeys:save.showKeys?'on':'off',gfx:save.gfx&&GFX[save.gfx]?save.gfx:gfxTier()};
+  const cur={unit:isMph()?'mph':'kmh',ghost:ghostMode(),cam:String(camMode),sound:muted?'off':'on',wx:WX.choice(),cb:save.cb?'on':'off',showKeys:save.showKeys?'on':'off',invFly:save.invFly?'on':'off',mapHover:save.mapHover?'on':'off',gfx:save.gfx&&GFX[save.gfx]?save.gfx:gfxTier()};
   if($('optGfxNote'))$('optGfxNote').textContent={low:'Fastest. No glow, no sun shadow, softer picture, simpler city and cars.',medium:'In between: a slightly softer picture and lighter shadows and reflections.',high:'Everything on, sharpest picture.'}[cur.gfx]+(cur.gfx!==gfxTier()?' The rest of this change comes in when the game next loads.':'');
   if($('optGhostRival'))$('optGhostRival').hidden=!GHV;
   document.querySelectorAll('#opts .seg').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===cur[sg.dataset.opt])));
   $('optGhostNote').textContent={lap:'A see-through copy of the car you set it in drives your fastest single lap on the track you are racing. It starts again from the line each time you cross it.',race:'A see-through copy of the car you set it in drives your fastest whole race on the track you are racing, from the start lights to the flag.',rival:'A see-through copy of the car that set it drives a lap you took from this track’s leaderboard (Pick a track, Leaderboard). It starts again from the line each time you cross it.',off:'No ghost car. Your laps and races are still recorded, so it has something to show when you switch it back on.'}[cur.ghost]+' '+(cur.ghost==='off'?'':'On '+MAP.name+': '+ghostSay(cur.ghost).split(' · ')[0]+'.');}
 function optsShow(){$('opts').hidden=false;bindWait=null;if($('devRow'))$('devRow').hidden=!save.dev;optsPaint();bindsPaint();}
 function optsClose(){$('opts').hidden=true;bindWait=null;if(state==='garage')refreshGarage();}
+/* 2026-12-17, a player: "an option to choose game quality (high/low) when first booting up a lap/race". The first time a race or the lesson is started,
+   a sheet asks once: Low, Medium or High, with the level the game would have used marked. Whoever has already chosen in Settings is not asked. The choice is
+   kept like one made in Settings (the game never lowers it by itself afterwards). A level other than the one the city and the cars were built for needs them
+   built again, so the race then starts through a reload (gfxStale, mapGo in 03a-maps.js), as a change of track does. */
+const GFX_FORCED=/q-(low|medium|high|ultra)/.test(location.hash),GFX_L=['low','medium','high'];let gfxThen=null,gfxSel='high';
+const gfxStale=()=>!GFX_FORCED&&!!(save.gfx&&GFX[save.gfx]&&save.gfx!==gfxTier());
+const gfxAskOpen=()=>{const e=$('gfxAsk');return !!e&&!e.hidden;};
+function gfxAskPaint(){document.querySelectorAll('#gfxPick button').forEach(b=>b.classList.toggle('on',b.dataset.v===gfxSel));}
+function gfxAsk(then){if(save.gfxAsked||GFX_FORCED||(save.gfx&&GFX[save.gfx]&&!save.gfxAuto)||(typeof auto!=='undefined'&&auto)||!$('gfxAsk'))return false;gfxThen=then;gfxSel=save.gfx&&GFX[save.gfx]?save.gfx:gfxTier();$('gfxAsk').hidden=false;gfxAskPaint();return true;}
+function gfxAskMove(d){gfxSel=GFX_L[clamp(GFX_L.indexOf(gfxSel)+d,0,2)];blip(440,.05,'square',.04);gfxAskPaint();}
+function gfxAskClose(){$('gfxAsk').hidden=true;gfxThen=null;}      /* Esc: nothing chosen, nothing started; it asks again next time */
+function gfxAskDone(v){v=GFX[v]?v:gfxSel;$('gfxAsk').hidden=true;save.gfxAsked=1;save.gfx=v;delete save.gfxAuto;store();gfxApply(v);blip(660,.1,'triangle',.08);const f=gfxThen;gfxThen=null;if(f)f();}
 function optsPick(opt,v){if(opt==='cb'){save.cb=v==='on';store();cbApply();optsPaint();return;}
+  if(opt==='invFly'||opt==='mapHover'){if(v==='on')save[opt]=1;else delete save[opt];store();if(opt==='invFly'){bindsPaint();if(TUT.on)tutPaint();}else mapEdge=0;blip(520,.05,'square',.04);optsPaint();return;}      /* Flying: Inverted, and Track cards: turn by pointing (both 2026-12-17) */
   if(opt==='showKeys'){if(v==='on')save.showKeys=1;else delete save.showKeys;store();keysPaint();blip(520,.05,'square',.04);optsPaint();return;}
   if(opt==='wx'){save.wx=v==='random'||WX.LIST[v]?v:'random';store();if(state==='pause'||state==='race'||state==='count'){if(v!=='random')WX.set(v);if($('wxName'))$('wxName').textContent=WX.name;}optsPaint();return;}      /* the weather: from the pause sheet it changes at once, so the looks can be tried */
   if(opt==='unit'){save.unit=v==='mph'?'mph':'kmh';store();applyUnit();}else if(opt==='ghost')ghostSet(v);else if(opt==='cam'){camMode=clamp(+v|0,0,CAMS.length-1);roadCam2D=false;save.cam=camMode;store();}else if(opt==='sound'){muted=v==='off';if(!muted)audioOn();}else if(opt==='musicVol'){save.musicVol=clamp(Math.round(+v),0,100);store();audioOn();optsPaint();return;}else if(opt==='sfxVol'){save.sfxVol=clamp(Math.round(+v),0,200);store();audioOn();optsPaint();return;}
@@ -8902,7 +8970,7 @@ function toast(big,small,t,where){if(where!=='mid'){const e=$('fxToast');if(e){c
       e.style.opacity=1;if(!again){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop');}fxT=Math.max(again?1.3:.9,(t||1.2)+.35);return;}}
   const e=$('toast'),nd=x=>String(x).replace(/ · /g,'\u2003');      /* no middle dots on the race screen: a wide space instead */e.innerHTML=nd(big)+(small?'<small>'+nd(small)+'</small>':'');e.style.opacity=1;toastT=t||1.2;}
 
-function refreshGarage(){const c=CARS[sel],own=save.owned.includes(c.id);setHiCar(sel);
+function refreshGarage(){const c=CARS[sel],own=save.owned.includes(c.id);setHiCar(sel);if(STARTED&&Core.Loader.finished)for(const d of [0,1,-1])if(CARS[sel+d])Car.want(CARS[sel+d]);      /* a model that is not in yet (src/world/car.js): this one and its neighbours now */
   $('carName').textContent=c.name;{const T=c.tier&&CAR_TIER[c.tier],e=$('carTier');$('card').classList.toggle('apex',!!T);if(e){e.hidden=!T;e.innerHTML=T?'<b>'+T.name+'</b><span>'+T.line+'</span>':'';}}if($('carIdx'))$('carIdx').textContent=(sel+1)+' / '+CARS.length;
   /* 2026-12-06, the player: "simplify, also include the bars for the other metrics, and the number +x in upgrades": one bar for every stat (pink = the car, aqua = what its parts add)
      with the gain as a number beside it; the Japanese name, the blurb and the "parts fitted" sentence are gone. */
@@ -8919,11 +8987,12 @@ function refreshGarage(){const c=CARS[sel],own=save.owned.includes(c.id);setHiCa
   else if(c.win){b.textContent='Showdown · race for it ▸';b.disabled=false;}
   else if(save.credits>=c.cost){b.textContent=carArm===c.id?'Press again to pay '+c.cost.toLocaleString()+' CR':'Unlock for '+c.cost.toLocaleString()+' CR';b.disabled=false;}
   else{b.textContent='Need '+(c.cost-save.credits).toLocaleString()+' more CR';b.disabled=true;}
-  cages.forEach((g,i)=>g.visible=!save.owned.includes(CARS[i].id));dailyChip();}
-function toGarage(){climbEnd();tourHome();SHOW.on=false;if(SHOW.won){SHOW.won=false;sel=SHOW_CI;}state='garage';show('garage');Post.view(garage,gcam);refreshGarage();engineSound(0,0,false);if(save.tour&&!save.tour.live)tourShow();}
+  cages.forEach((g,i)=>g.visible=!save.owned.includes(CARS[i].id));dailyChip();
+  {const t=$('btnTrain'),nw=tutNew()&&!tourLive();if(t&&t.classList.contains('new')!==nw){t.classList.toggle('new',nw);t.firstChild.textContent=nw?'Start here · Training':'Training';}}}      /* a player who has neither done the lesson nor raced is pointed at it (2026-12-17) */
+function toGarage(){Car.next();climbEnd();tourHome();SHOW.on=false;if(SHOW.won){SHOW.won=false;sel=SHOW_CI;}state='garage';show('garage');Post.view(garage,gcam);refreshGarage();engineSound(0,0,false);if(save.tour&&!save.tour.live)tourShow();}
 /* a car now costs as much as a real one (2026-12-04), so buying takes two presses: the first arms it, the second pays. Looking at another car disarms it. */
 let carArm=null;
-function garageMain(){if(tourLive()){tourShow();return;}const c=CARS[sel];if(!save.tut&&!save.tutAsked&&!(save.races>0)&&save.owned.includes(c.id)){save.tutAsked=1;store();$('tutAsk').hidden=false;return;}      /* the very first time: offer the driving lesson */
+function garageMain(){if(tourLive()){tourShow();return;}const c=CARS[sel];if(save.owned.includes(c.id)&&tutOffer(true))return;      /* the very first time: offer the driving lesson */
   if(save.owned.includes(c.id)){save.car=c.id;store();toMaps();}
   else if(c.win)showOpen();
   else if(save.credits>=c.cost&&carArm!==c.id){carArm=c.id;blip(520,.08,'square',.06);refreshGarage();}
@@ -8981,13 +9050,18 @@ function moveMap(d){if(mapWait)return;mapArm=null;mapSel=(mapSel+d+MAP_IDS.lengt
    edge of the screen, on a curve that keeps it slow until well out. It waits half a second before the first step, so passing through does nothing. */
 let mapEdge=0,mapEdgeT=0;const MAP_EDGE={from:.175,wait:150,slow:450,fast:110,curve:1};      /* third setting, "more sensitive" again: was from .2, wait 300, 700 to 170 ms, curve 1.1. from = the front card's own edge: any nearer the middle and pointing at the front card would turn the fan. */      /* "more sensitive" (the player, minutes later): was from .25, wait 520, 1050 to 270 ms, curve 1.5 */
 function mapEdgeStep(){mapEdgeT=0;if(state!=='maps'||!mapEdge||mapWait)return;moveMap(mapEdge>0?1:-1);mapEdgeT=setTimeout(mapEdgeStep,lerp(MAP_EDGE.slow,MAP_EDGE.fast,Math.pow(Math.abs(mapEdge),MAP_EDGE.curve)));}
-window.addEventListener('mousemove',e=>{if(state!=='maps'){mapEdge=0;return;}const r=$('mapCards').getBoundingClientRect(),u=e.clientX/window.innerWidth-.5,d=Math.abs(u);
+/* 2026-12-17, another player: "i also quite dislike the feature when choosing a race track where you can change the map when hovering your mouse over the sides
+   of the center, there should rather be an arrow". There are arrows now (#mapPrev, #mapNext, 17-input.js) and the turning by pointing is a setting, off unless
+   switched on (Settings > Track cards, save.mapHover). */
+window.addEventListener('mousemove',e=>{if(state!=='maps'||!save.mapHover){mapEdge=0;return;}const r=$('mapCards').getBoundingClientRect(),u=e.clientX/window.innerWidth-.5,d=Math.abs(u);
   mapEdge=e.clientY>r.top&&e.clientY<r.bottom&&d>MAP_EDGE.from?Math.sign(u)*Math.min(1,(d-MAP_EDGE.from)/(.5-MAP_EDGE.from)):0;if(mapEdge&&!mapEdgeT)mapEdgeT=setTimeout(mapEdgeStep,MAP_EDGE.wait);});
 document.addEventListener('mouseleave',()=>{mapEdge=0;});
 function pickMap(){if(mapWait)return;const id=MAP_IDS[mapSel],m=MAPS[id];
   if(!mapOwned(id)){if(save.credits<m.cost)blip(140,.2,'sawtooth',.1);else if(mapArm!==id){mapArm=id;blip(520,.08,'square',.06);}else{save.credits-=m.cost;save.maps.push(id);mapArm=null;store();blip(660,.12,'triangle',.1);blip(990,.3,'triangle',.1);}refreshMaps();return;}
+  if(gfxAsk(pickMap))return;      /* the first race: Low, Medium or High? (once) */
   save.car=CARS[sel].id;store();mapWait=true;refreshMaps();
   if(id!==MAP_ID){setMap(id,true);return;}
+  if(gfxStale()){mapGo(id);return;}      /* the level was changed since the city was built: build it again for the race */
   if(Core.Loader.finished){mapWait=false;startRace();}}                     // else boot's progress callback starts the race when the city is ready
 function mapsProgress(){if(tourWait&&Core.Loader.finished){tourWait=false;tourGo();return;}if(SHOW.wait&&Core.Loader.finished){SHOW.wait=false;showGo();return;}if(state!=='maps')return;if(mapWait&&MAP_IDS[mapSel]===MAP_ID&&Core.Loader.finished){mapWait=false;startRace();}else refreshMaps();}
 function pick(d){carArm=null;sel=(sel+d+CARS.length)%CARS.length;blip(440,.06,'square',.05);refreshGarage();}
@@ -9000,7 +9074,7 @@ function startRace(){
   Object.assign(player,{s:8,x:-5.2,y:0,v:0,psi:0,th:0,lap:0,boost:.3,rings:0,hitT:0,done:false,yaw:0,beta:0,drift:0,driftT:0,chain:0,hold:0,sPrev:false,draft:0,towT:0,near:0,bumps:0,kick:0,slide:0,stv:0,hitW:0,pads:0,crash:0,regenAcc:0,dzCr:0,fansOk:0,fanHit:0,onWall:false});ghostBuild(ghostCarOf(ghostSrc()));ghRec=[];ghNext=0;ghrRec=[];ghrNext=0;ghI=0;dmgReset();player.padT=null;player.padHits=0;player.oPrev=false;player.padTap=false;{const sk=lookOf(CARS[ci].id).k.smoke;player.smokeK=sk?sk.kit:null;}      /* the tyre smoke this car wears */
   /* the field: the nine regulars, or in a cup round everyone still in it. Nine line up one behind the other as they always have; a bigger field forms rows of five
      over the same 90 m, the quickest at the front, so the player starts at the back of all of them */
-  {const lesson=TUT.pending&&!tourRace&&!SHOW.on;TUT.pending=false;TUT.on=false;FREE=!tourRace&&!SHOW.on&&(!!save.free||lesson);$('hud').classList.toggle('free',FREE);if(FREE){const ch=$('tourChip');if(ch){ch.hidden=false;ch.textContent=lesson?'Driving lesson':'Free play\u2002no rivals, no finish';}}DZC.z=null;DZC.score=0;if(lesson)tutBegin();else tutPaint();
+  {const lesson=TUT.pending&&!tourRace&&!SHOW.on;TUT.pending=false;TUT.on=false;if(lesson)WX.next='dusk';      /* the lesson is always driven in the clear golden hour, never in a storm or at night (2026-12-17) */FREE=!tourRace&&!SHOW.on&&(!!save.free||lesson);$('hud').classList.toggle('free',FREE);if(FREE){const ch=$('tourChip');if(ch){ch.hidden=false;ch.textContent=lesson?'Driving lesson':'Free play\u2002no rivals, no finish';}}DZC.z=null;DZC.score=0;if(lesson)tutBegin();else tutPaint();
     if(SHOW.on){const ch=$('tourChip');if(ch){ch.hidden=false;ch.classList.remove('ok');{const R=SHOW_ROUNDS[SHOW.round]||SHOW_ROUNDS[0];ch.textContent='Showdown\u2002'+(R.need>1?R.name.toLowerCase()+' · finish in the top '+R.need:'final · one on one · win it to take the car');}}}}
   {const want=tourRace?tourRace.field:SHOW.on?(SHOW.field||SHOW_IDS):FREE?[]:raceField((save.races|0)+1);      /* an ordinary race: nine drawn afresh (11-raceobjects.js); tuneRivals below takes the same race number */if(want.length!==rivals.length||want.some((q,k)=>RIVAL_POOL[q]!==rivals[k])){setField(want);dressRivals();}
     const n=rivals.length,LN=[3,1,4,0,2];
@@ -9490,22 +9564,37 @@ function cbApply(){const on=!!save.cb;document.documentElement.classList.toggle(
   if(typeof refreshShop==='function'&&state==='shop')refreshShop();if(typeof dmgHud==='function'&&player&&player.dmg)dmgHud();}
 
 /* ---- the driving lesson (2026-12-07, the player: "we definitely need a tutorial") ----
-   A drive with no rivals (free play, whatever that setting says) in which one thing is asked for at a time, in a box at the top of the screen, and the next
-   comes when the player has done it: accelerate, steer, brake, drift, boost, a boost pad, flying, and what the turbine halls are. Enter skips a step. It is
-   offered the first time Race is pressed (save.tut unset), can be run again from Settings, and pays 1,000 credits the first time it is finished.
-   TUT.steps: [title, what to do (the key names are filled in from the player's own bindings), test(dt) that returns true once it is done]. */
-const TUT={on:false,pending:false,i:0,t:0,hold:0};
+   A drive with no rivals (free play, whatever that setting says) in which one thing is asked for at a time, in a card at the top of the screen, and the next
+   comes when the player has done it. Enter skips a step. It pays 1,000 credits the first time it is finished.
+   2026-12-17, a first-time player: "too much reading while driving in tutorial; hard to focus. Instead, pause for a second to let the player read or add an
+   indicator for what they're supposed to do so they can practice in real time, reducing the amount of words", "tutorial should start out on easier track,
+   not just any random track" and "better directions for new players ... to get them to the training mode". So:
+     - a card is now a word, the key caps to press and at most six words; the bar under it fills while the player does it;
+     - when a card comes up the drive stands still (TUT.k, the race's time scale in step, 16-draw.js) for TUT_READ seconds or until one of the keys asked for is
+       pressed, whichever is first; the rest of the screen is dimmed meanwhile;
+     - the driving keys are on the screen for the whole lesson, lit while held (the Keys on screen caps, 14-state.js), and the ones asked for pulse (keysAsk);
+     - the lesson is always driven on TUT_MAP, the harbour oval: one long straight, two bends that can be taken flat out, a short hop through the air, no traffic
+       until the lesson is over. From another map the page reloads onto it (lessonMap, 03a-maps.js), as it does for any change of track;
+     - the offer comes up the first time the locker room is opened, not only when Race is first pressed, and the Training button is marked "Start here"
+       until the lesson has been done or a race has been run (tutNew, refreshGarage).
+   TUT.steps: {t title, keys the actions asked for, plus (drift: shown as "Shift + A / D"), say() the few words, need seconds for the bar (0 = none), test(dt)}. */
+const TUT={on:false,pending:false,i:0,t:0,hold:0,read:0,age:0,k:1,said:''},TUT_MAP='speedway',TUT_READ=1.5;
 const tutKey=a=>{const k=(BINDS&&BINDS[a])||'';return k===' '?'Space':k.length===1?k.toUpperCase():k.charAt(0).toUpperCase()+k.slice(1);};
+const tutNew=()=>!save.tut&&!(save.races>0);
 TUT.steps=[
-  ['Go',()=>'Hold '+tutKey('gas')+' to accelerate.',()=>player.v>34],
-  ['Steer',()=>tutKey('left')+' and '+tutKey('right')+' steer. Change lanes a couple of times.',dt=>{if(keys.a||keys.d||Math.abs(PAD.steer)>.3)TUT.hold+=dt;return TUT.hold>1.4;}],
-  ['Brake',()=>'Hold '+tutKey('brake')+' to brake. Slow down for tight bends.',dt=>{if(keys.s&&player.v>8)TUT.hold+=dt;return TUT.hold>.7;}],
-  ['Drift',()=>'At speed, hold '+tutKey('drift')+' and steer to slide. Drifting fills the boost bar.',dt=>{if(player.drift)TUT.hold+=dt;return TUT.hold>1.3;}],
-  ['Boost',()=>'Hold '+tutKey('boost')+' to spend the boost bar (the blue arc on the dial).',dt=>{if(player.boost<.5&&!player.bst)player.boost=1;if(player.bst)TUT.hold+=dt;return TUT.hold>.9;}],
-  ['Boost pads',()=>'Drive over a blue pad on the road. A bar appears: press '+tutKey('pad')+' when the marker is on the dot for extra boost.',()=>(player.pads|0)>TUT.pads0||TUT.t>40],
-  ['Fly',()=>'At the TAKEOFF gate the car flies. In the air '+tutKey('gas')+' climbs and '+tutKey('brake')+' dives. Rings give boost.',dt=>{frame(player.s,F2);if(F2.air>.6&&(keys.w||keys.s))TUT.hold+=dt;return TUT.hold>.8||player.rings>TUT.rings0;}],
-  ['The rest',()=>'Pass traffic closely for near misses. In a turbine hall, steer between the blades or drive up the wall. Press Enter to finish.',()=>false]];
-function tutStart(){if(tourLive())return;TUT.pending=true;$('tutAsk').hidden=true;if(typeof optsOpen==='function'&&optsOpen())optsClose();save.car=CARS[sel]&&save.owned.includes(CARS[sel].id)?CARS[sel].id:save.car;if(Core.Loader.finished)startRace();else{TUT.pending=false;toast('Still loading','try again in a moment',1.2,'mid');}}
+  {t:'Go',keys:['gas'],say:()=>'Hold to accelerate',need:0,test:()=>player.v>34},
+  {t:'Steer',keys:['left','right'],say:()=>'Change lanes',need:1.4,test:dt=>{if(keys.a||keys.d||Math.abs(PAD.steer)>.3)TUT.hold+=dt;return TUT.hold>1.4;}},
+  {t:'Brake',keys:['brake'],say:()=>'Hold to slow down',need:.7,test:dt=>{if(keys.s&&player.v>8)TUT.hold+=dt;return TUT.hold>.7;}},
+  {t:'Drift',keys:['drift','left','right'],plus:1,say:()=>player.v<30?'Speed up first':'Hold both to slide · fills boost',need:1.3,test:dt=>{if(player.drift)TUT.hold+=dt;return TUT.hold>1.3;}},
+  {t:'Boost',keys:['boost'],say:()=>'Hold to spend the blue bar',need:.9,test:dt=>{if(player.boost<.5&&!player.bst)player.boost=1;if(player.bst)TUT.hold+=dt;return TUT.hold>.9;}},
+  {t:'Boost pad',keys:['pad'],say:()=>player.padT&&player.padT.on?'Now: press on the dot':'Drive over a blue pad',need:0,test:()=>(player.pads|0)>TUT.pads0&&!(player.padT&&player.padT.on)||TUT.t>45},
+  {t:'Fly',keys:['gas','brake'],say:()=>{frame(player.s,F2);return F2.air>.5?tutKey(save.invFly?'brake':'gas')+' climbs · '+tutKey(save.invFly?'gas':'brake')+' dives':'Carry on to the TAKEOFF gate';},need:.8,test:dt=>{frame(player.s,F2);if(F2.air>.6&&(keys.w||keys.s))TUT.hold+=dt;return TUT.hold>.8||player.rings>TUT.rings0;}}];
+function tutStart(){if(tourLive())return;$('tutAsk').hidden=true;if(gfxAsk(tutStart))return;if(typeof optsOpen==='function'&&optsOpen())optsClose();save.car=CARS[sel]&&save.owned.includes(CARS[sel].id)?CARS[sel].id:save.car;store();
+  if((MAP_ID!==TUT_MAP||gfxStale())&&MAPS[TUT_MAP]){lessonMap(TUT_MAP);return;}      /* the lesson has its own easy track: the page reloads onto it and starts the lesson there (18-boot.js) */
+  TUT.pending=true;if(Core.Loader.finished){startRace();introSkip();}else{TUT.pending=false;toast('Still loading','try again in a moment',1.2,'mid');}}
+/* the offer of the lesson: once, to a player who has neither done it nor raced, the first time the locker room opens (17-input.js) or Race is pressed (garageMain) */
+function tutOffer(fromRace){if(!tutNew()||save.tutAsked||tourLive()||state!=='garage')return false;save.tutAsked=1;store();TUT.thenRace=!!fromRace;$('tutSkipTo').textContent=fromRace?'Skip, go racing':'Not now';$('tutAsk').hidden=false;return true;}
+function tutSkip(){$('tutAsk').hidden=true;if(TUT.thenRace){TUT.thenRace=false;garageMain();}}      /* asked on the way to a race: carry on to the tracks. Asked on arrival: stay in the locker room */
 /* Developer tools (2026-12-08, the owner: "this is my dev account give me a bunch of credits and dev stuff"). Only a save that has had the owner's private code
    (save.dev, set by redeem in 01-save.js) sees the Developer row in Settings; each button adds to the save and can be pressed again. Saves are kept in the
    player's own browser, so this gives nobody anything they could not already do to their own save by hand. */
@@ -9517,11 +9606,21 @@ function devDo(k){if(!save.dev)return;let msg='';
   else return;
   store();blip(880,.1,'triangle',.07);if($('devNote'))$('devNote').textContent=msg+' · '+save.credits.toLocaleString()+' CR';if(state==='garage')refreshGarage();}
 function trainMain(){if(state!=='garage')return;if(tourLive()){tourShow();return;}tutStart();}      /* the Training button and its key (L) in the locker room; with a cup under way it opens the cup sheet, like Race does */
-function tutBegin(){TUT.on=true;TUT.i=0;TUT.t=0;TUT.hold=0;TUT.pads0=0;TUT.rings0=0;tutPaint();}
-function tutNext(){TUT.i++;TUT.t=0;TUT.hold=0;TUT.pads0=player.pads|0;TUT.rings0=player.rings|0;blip(880,.1,'triangle',.08);if(TUT.i>=TUT.steps.length)tutDone();else tutPaint();}
-function tutDone(){TUT.on=false;const first=!save.tut;save.tut=1;if(first)save.credits+=1000;store();$('tutBox').hidden=true;toast('LESSON OVER',first?'+1,000 CR · Esc for the menu':'Esc for the menu',2.4,'mid');}
-function tutTick(dt){if(!TUT.on||state!=='race')return;TUT.t+=dt;const st=TUT.steps[TUT.i];if(st&&st[2](dt))tutNext();}
-function tutPaint(){const e=$('tutBox');if(!e)return;e.hidden=!TUT.on;if(!TUT.on)return;const st=TUT.steps[TUT.i];$('tutStep').textContent='Lesson '+(TUT.i+1)+' of '+TUT.steps.length+' · '+st[0];$('tutText').textContent=st[1]();}
+function tutBegin(){TUT.on=true;TUT.i=0;TUT.t=0;TUT.hold=0;TUT.pads0=0;TUT.rings0=0;TUT.read=0;TUT.age=0;TUT.k=1;tutPaint();}      /* the first card is read during the countdown: no pause for it */
+function tutNext(){TUT.i++;TUT.t=0;TUT.hold=0;TUT.pads0=player.pads|0;TUT.rings0=player.rings|0;TUT.read=TUT_READ;TUT.age=0;blip(880,.1,'triangle',.08);if(TUT.i>=TUT.steps.length)tutDone();else tutPaint();}
+function tutDone(){TUT.on=false;TUT.read=0;TUT.k=1;const first=!save.tut;save.tut=1;if(first)save.credits+=1000;store();tutPaint();toast('LESSON OVER',(first?'+1,000 CR · ':'')+'keep driving, or Esc to leave',3.2,'mid');}
+/* which of the caps asked for is down (the order of KEYS_SHOW, 14-state.js) */
+function tutHeld(ks){const h=keysHeld();for(const a of ks){const i=KEYS_SHOW.indexOf(a);if(i>=0&&h[i])return true;}return false;}
+function tutTick(dt){if(!TUT.on||state!=='race'){if(state!=='pause')TUT.k=1;return;}const st=TUT.steps[TUT.i];if(!st)return;
+  if(TUT.read>0){TUT.read-=dt;TUT.age+=dt;if(TUT.age>.35&&tutHeld(st.keys))TUT.read=0;if(TUT.read<=0){TUT.read=0;$('tutBox').classList.remove('read');$('tutHint').textContent='Enter skips';}}
+  {const to=TUT.read>0?0:1;TUT.k+=(to-TUT.k)*Math.min(1,dt*(to?7:16));if(TUT.k>.99)TUT.k=1;else if(TUT.k<.01)TUT.k=0;}
+  if(TUT.read>0)return;
+  TUT.t+=dt;if(st.test(dt)){tutNext();return;}
+  {const w=st.say();if(w!==TUT.said){TUT.said=w;$('tutText').textContent=w;}if(st.need)$('tutFill').style.width=Math.round(clamp(TUT.hold/st.need,0,1)*100)+'%';}}
+function tutPaint(){const e=$('tutBox');if(!e)return;e.hidden=!TUT.on;keysAsk=TUT.on?TUT.steps[TUT.i].keys:null;keysPaint();if(!TUT.on){e.classList.remove('read');return;}const st=TUT.steps[TUT.i],K=a=>'<kbd>'+actName(a)+'</kbd>';
+  $('tutStep').textContent=(TUT.i+1)+' / '+TUT.steps.length;$('tutTitle').textContent=st.t;TUT.said=st.say();$('tutText').textContent=TUT.said;
+  $('tutKeys').innerHTML=st.plus?K(st.keys[0])+'<i>+</i>'+st.keys.slice(1).map(K).join('<i>/</i>'):st.keys.map(K).join('');
+  $('tutBar').hidden=!st.need;$('tutFill').style.width='0%';e.classList.toggle('read',TUT.read>0);$('tutHint').textContent=TUT.read>0?'Press it to carry on':'Enter skips';}
 /* ---------- leaderboards and shared ghosts (2026-12-10, step 3 of the accounts plan) ----------
    Every track has a board of fastest single laps, one entry per player. The entry carries the lap's ghost (the same recording the Best lap ghost plays),
    so any lap on the board can be raced against: pick a row, "Race this ghost".
@@ -9674,13 +9773,40 @@ function solidBox(g){g.updateMatrixWorld(true);HB_I.copy(g.matrixWorld).invert()
    reach(car,o) = how far it reaches along the road (o.F ahead, o.B behind) and across it (o.R, o.L) with its nose where it is drawn: a car turned in or sliding is wider
    vanBox(t), frBox(f) = the same for a van or bus and for a freighter.  WALL_X = where the barrier is drawn (07-roads.js).
    Distances along the road are real metres: on a bend a metre of centre line is 1 - kap x of a metre at x (arcK). */
-const WALL_X=ROAD_HW+.6,HB_DEF={w:1.25,f:2.9,b:2.9,y0:0,y1:1.5},EA={F:0,B:0,L:0,R:0},EB={F:0,B:0,L:0,R:0};
+/* 2026-12-17, a player: "hitboxes on other cars: HUGE compared to car models". The boxes were the models' own boxes, but a box is not the car:
+     - a car's corners are rounded or run to a point, a box's are not: at each corner there was up to half a metre of air that counted as car;
+     - a car that is turned (drifting, steering hard) was given the upright box that holds its turned shape, which is far wider than the car over most of its length:
+       in a slide the tail's reach across the road counted at the nose as well, over a metre of air beside a van;
+     - any overlap at a corner, however slight, was a nose-to-tail hit that took three quarters of the closing speed every frame: brushing a rival's corner on the
+       way past stopped the pass dead, as if the rival were much wider than it looks.
+   Now every outline is the box with its four corners cut off as far as the model's own corners are (solidCut measures it: cf at the nose, cb at the tail), it is
+   tested turned the way the car is drawn (hull + sat, separating axes; hitOf / vanBox carry the cuts), and a contact on a corner or a side parts the two cars
+   across the road with a little speed lost, so a close pass slides by; only a square hit from behind is still nose to tail (bump).
+   The barrier is met by the turned outline's own furthest corner (reach), which is a little less than the box's. */
+const WALL_X=ROAD_HW+.6,HB_DEF={w:1.25,f:2.9,b:2.9,y0:0,y1:1.5,cf:.35,cb:.3},EA={F:0,B:0,L:0,R:0},EB={F:0,B:0,L:0,R:0},HP_A=new Float64Array(16),HP_B=new Float64Array(16),SAT={u:0,v:0,d:0},SQ=Math.SQRT1_2;
+/* how much of each corner of g's box (b, from solidBox) is air: the model's furthest point along the diagonal, against the box's corner. Every vertex of every solid mesh (at most about 20,000 a mesh). */
+function solidCut(g,b){const w=Math.max(-b.min.x,b.max.x),e=HB_M.elements;let mf=-1e9,mb=-1e9;g.updateMatrixWorld(true);HB_I.copy(g.matrixWorld).invert();
+  const walk=o=>{if(o!==g&&!o.visible)return;if(o.isMesh&&o.geometry&&o.geometry.attributes&&o.geometry.attributes.position){const ms=Array.isArray(o.material)?o.material:[o.material];
+      if(ms.some(m=>m&&m.visible!==false&&!m.transparent&&m.depthWrite!==false&&m.blending!==THREE.AdditiveBlending)){HB_M.multiplyMatrices(HB_I,o.matrixWorld);const q=o.geometry.attributes.position,n=q.count,st=Math.max(1,Math.floor(n/20000));
+        for(let i=0;i<n;i+=st){const x=q.getX(i),y=q.getY(i),z=q.getZ(i),X=Math.abs(e[0]*x+e[4]*y+e[8]*z+e[12]),Z=e[2]*x+e[6]*y+e[10]*z+e[14];if(X+Z>mf)mf=X+Z;if(X-Z>mb)mb=X-Z;}}}
+    for(const c of o.children)walk(c);};walk(g);
+  return {cf:clamp(w+b.max.z-mf,0,w*.8),cb:clamp(w-b.min.z-mb,0,w*.8)};}
+/* the outline of shape h (hitOf / vanBox), k times its size, turned th (nose to the right > 0): eight corners [across, along] about its middle, into out */
+function hull(h,th,k,out){const w=h.w*k,f=h.f*k,b=h.b*k,cf=Math.min(h.cf||0,w*.8,f*.5)*k,cb=Math.min(h.cb||0,w*.8,b*.5)*k,c=Math.cos(th),n=Math.sin(th);
+  const P=(i,x,z)=>{out[i*2]=x*c+z*n;out[i*2+1]=z*c-x*n;};P(0,w,f-cf);P(1,w-cf,f);P(2,cf-w,f);P(3,-w,f-cf);P(4,-w,cb-b);P(5,cb-w,-b);P(6,w-cb,-b);P(7,w,cb-b);return out;}
+/* do outlines A (at the origin, turned ta) and B (its middle at du across, dv along, turned tb) overlap? 0 = no. Else the least distance that parts them, with
+   SAT.u, SAT.v = the direction from A to B to part them along. */
+function sat(A,B,du,dv,ta,tb){let best=1e9,bu=0,bv=0;const same=Math.abs(ta-tb)<1e-4;
+  for(let k=0;k<(same?4:8);k++){const th=k<4?ta:tb,c=Math.cos(th),n=Math.sin(th),j=k&3;let lx=j===0?1:j===1?0:SQ,lz=j===0?0:j===1?1:j===2?SQ:-SQ;const u=lx*c+lz*n,v=lz*c-lx*n;
+    let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;for(let i=0;i<16;i+=2){const pa=A[i]*u+A[i+1]*v,pb=(B[i]+du)*u+(B[i+1]+dv)*v;if(pa<a0)a0=pa;if(pa>a1)a1=pa;if(pb<b0)b0=pb;if(pb>b1)b1=pb;}
+    const o=Math.min(a1,b1)-Math.max(a0,b0);if(o<=0)return 0;if(o<best){best=o;const sg=b0+b1>=a0+a1?1:-1;bu=u*sg;bv=v*sg;}}
+  SAT.u=bu;SAT.v=bv;SAT.d=best;return best;}
 function hitOf(c){const g=c.g;if(!g)return HB_DEF;const u=g.userData,key=g.children.length*1000+(u.body?u.body.children.length:0);
-  if(u.hbKey!==key||!u.hb){const b=solidBox(g);u.hbKey=key;u.hb=b.isEmpty()?HB_DEF:{w:clamp(Math.max(-b.min.x,b.max.x),.8,2.2),f:clamp(b.max.z,1.6,4.8),b:clamp(-b.min.z,1.6,4.8),y0:b.min.y,y1:Math.max(b.max.y,b.min.y+.8)};}return u.hb;}
+  if(u.hbKey!==key||!u.hb){const b=solidBox(g);u.hbKey=key;u.hb=b.isEmpty()?HB_DEF:Object.assign({w:clamp(Math.max(-b.min.x,b.max.x),.8,2.2),f:clamp(b.max.z,1.6,4.8),b:clamp(-b.min.z,1.6,4.8),y0:b.min.y,y1:Math.max(b.max.y,b.min.y+.8)},solidCut(g,b));}return u.hb;}
 function hitReset(){for(const c of [player].concat(rivals))if(c.g)c.g.userData.hbKey=null;for(const t of traffic)t.hbG=null;for(const f of freighters)f.hbG=null;}
-function reach(c,o){const h=hitOf(c),th=c===player?c.psi+c.beta:0;if(!th){o.F=h.f;o.B=h.b;o.L=o.R=h.w;return o;}const cs=Math.abs(Math.cos(th)),sn=Math.abs(Math.sin(th));
-  o.F=h.f*cs+h.w*sn;o.B=h.b*cs+h.w*sn;o.R=h.w*cs+(th>0?h.f:h.b)*sn;o.L=h.w*cs+(th>0?h.b:h.f)*sn;return o;}
-function vanBox(t){const m=t.g.children[0]||null;if(t.hbG!==m||!t.hb){t.hbG=m;const b=solidBox(t.g);t.hb=b.isEmpty()?{w:1.3,f:2.7,b:2.7,y0:0,y1:2.2}:{w:Math.max(-b.min.x,b.max.x),f:b.max.z,b:-b.min.z,y0:b.min.y,y1:b.max.y};}return t.hb;}
+function reach(c,o){const h=hitOf(c),th=c===player?c.psi+c.beta:0;if(!th){o.F=h.f;o.B=h.b;o.L=o.R=h.w;return o;}const q=hull(h,th,1,HP_A);let F=0,B=0,Rr=0,Ll=0;
+  for(let i=0;i<16;i+=2){if(q[i]>Rr)Rr=q[i];if(-q[i]>Ll)Ll=-q[i];if(q[i+1]>F)F=q[i+1];if(-q[i+1]>B)B=-q[i+1];}o.F=F;o.B=B;o.R=Rr;o.L=Ll;return o;}      /* the turned outline's own furthest points */
+function vanBox(t){const m=t.g.children[0]||null;if(t.hbG!==m||!t.hb){t.hbG=m;const b=solidBox(t.g);t.hb=b.isEmpty()?{w:1.3,f:2.7,b:2.7,y0:0,y1:2.2,cf:.1,cb:.1}:Object.assign({w:Math.max(-b.min.x,b.max.x),f:b.max.z,b:-b.min.z,y0:b.min.y,y1:b.max.y},solidCut(t.g,b));}return t.hb;}
 const frBox=vanBox;
 const kapAt=s=>T.kap[Math.floor(wrap(s)/DS)%N],arcK=(kap,x)=>clamp(1-kap*x,.6,1.6);
 /* a van's place off the road as it is drawn (16-draw.js): it hovers, and one that is leaving lifts away */
@@ -9785,12 +9911,13 @@ function stepPlayer(dt){
     const drift=clamp(kap*p.v*p.v*AIR_DRIFT,-AIR_DRIFT_MAX,AIR_DRIFT_MAX);
     p.x+=(p.v*Math.sin(p.psi)-drift)*dt;}
   spinStep(dt);
-  const pt=a>.15?((W?1:0)-(S?1:0)):0;p.th+=(pt*.15-p.th)*Math.min(1,dt*6);
+  const pt=a>.15?((W?1:0)-(S?1:0))*(save.invFly&&!auto?-1:1):0;      /* Settings > Flying > Inverted (2026-12-17, a player: "there should be inversed flying feature"): back climbs, forward dives, as on an aircraft's stick. In the air the two keys do nothing else (the throttle is the car's own there), so only the sign changes. The autopilot flies as it always has. */
+  p.th+=(pt*.15-p.th)*Math.min(1,dt*6);
   const hy=AIR_HY*a*a;p.y+=p.v*Math.sin(p.th)*dt*.8;if(p.y>hy)p.y=lerp(p.y,hy,Math.min(1,dt*6));{const lo=flyFloor(a,F.p.y);if(p.y<lo)p.y=lerp(p.y,lo,Math.min(1,dt*6));}
   const hw=lerp(ROAD_HW-1.6,AIR_HW,a),tk=TURB.length?turbK(p.s):0;
   /* in a turbine hall the road's edge is not a wall but the foot of one: the car drives on up it (wallMap, 04a-cityplan.js), as far as the hall allows there.
      The higher it is the harder it slides back, so it stays up only while it is steered into the wall. No knock, no damage. */
-  p.onWall=false;if(tk>0){const ax=Math.abs(p.x);if(ax>hw+.6)p.onWall=true;if(ax>hw){const out=Math.sign(p.x),th=Math.min((ax-hw)/TURB_RW,1.5),lim=hw+tk*TURB_ARC;p.x-=out*Math.min(ax-hw,TURB_G*Math.sin(th)*dt);if(Math.abs(p.x)>lim){p.x=out*lim;if(p.psi*out>0)p.psi*=Math.pow(.03,dt);}}}
+  p.onWall=false;if(tk>0){const ax=Math.abs(p.x);if(ax>hw+.6)p.onWall=true;if(ax>hw){const out=Math.sign(p.x),th=Math.min((ax-hw)/TURB_RW,1.5),lim=hw+tk*TURB_ARC-Math.max(0,(reach(p,EA),out>0?EA.R:EA.L)-hitOf(p).w);      /* a car turned across the wall reaches further up it: its far corner stops where a straight car's side would (2026-12-17) */p.x-=out*Math.min(ax-hw,TURB_G*Math.sin(th)*dt);if(Math.abs(p.x)>lim){p.x=out*lim;if(p.psi*out>0)p.psi*=Math.pow(.03,dt);}}}
   else{reach(p,EA);const out=Math.sign(p.x),lim=lerp(WALL_X-(out>0?EA.R:EA.L),AIR_HW,a);      /* the barrier is touched by whichever corner of the car is nearest it, not by a point 1.6 m inside the kerb */
    /* 2026-12-14, the player, the evening the car's own shape began to count: "when I hit the side it full stops, make a rub a little slow down". Three things stopped it.
       Turning away from the barrier swings the tail out, so the car was still "touching" while it left, and every frame of touching cost speed at 55% a second:
@@ -9818,7 +9945,7 @@ function stepPlayer(dt){
   // traffic on the road
   const hp=hitOf(p),kx=arcK(kap,p.x);reach(p,EA);
   if(a<.5&&p.hitT<=0)for(const t of traffic){if(!t.on||t.exit>.5)continue;const vb=vanBox(t),ds=wdiff(t.s,p.s),dxs=t.lane-p.x,dx=Math.abs(dxs),hitW=vb.w*t.k+(dxs>=0?EA.R:EA.L),vy=vanY(t);
-    if(Math.abs(ds)*kx<(ds>=0?EA.F+vb.b*t.k:EA.B+vb.f*t.k)&&dx<hitW&&p.y+hp.y1>vy+vb.y0*t.k&&p.y+hp.y0<vy+vb.y1*t.k){p.v=Math.min(p.v,t.v*.7);p.x+=(p.x>=t.lane?1:-1)*1.6;p.hitT=.7;shake=.9;flash=.35;sfxHit(.9);p.crash=(p.crash||0)+1;t.nm=1;dmgHit('van');break;}
+    if(Math.abs(ds)*kx<(ds>=0?EA.F+vb.b*t.k:EA.B+vb.f*t.k)&&dx<hitW&&p.y+hp.y1>vy+vb.y0*t.k&&p.y+hp.y0<vy+vb.y1*t.k&&sat(hull(hp,p.psi+p.beta,1,HP_A),hull(vb,0,t.k,HP_B),dxs,ds*kx,p.psi+p.beta,0)>0){p.v=Math.min(p.v,t.v*.7);p.x+=(p.x>=t.lane?1:-1)*1.6;p.hitT=.7;shake=.9;flash=.35;sfxHit(.9);p.crash=(p.crash||0)+1;t.nm=1;dmgHit('van');break;}
     /* the replay has to begin BEFORE the pass (2026-12-07): when the car's nose is SLOW_LEAD seconds of closing (+1 m) short of the van's tail and, carried on as it is
        moving now, it will go by inside the near-miss width, slow down now. The boost and the credits are still paid at the pass itself, below. */
     if(!t.nm&&!t.pre&&ds>0&&dx<6&&state==='race'){const c=p.v*Math.cos(p.psi)-t.v;if(c>16&&ds-t.hl<c*SLOW_LEAD+1){const dxp=Math.abs(t.lane-(p.x+p.v*Math.sin(p.psi)*ds/c));if(dxp>=hitW-.1&&dxp<hitW+2.1&&nearCam(t,c)){t.pre=1;sfxNear(true);}}}
@@ -9831,7 +9958,7 @@ function stepPlayer(dt){
     const was=p.draft||0;p.draft=was+(tow-was)*Math.min(1,dt*(tow?1.3:2.5));if(was<.6&&p.draft>=.6&&(p.towT||0)<=0){toast('SLIPSTREAM','+7% top speed',.7);p.towT=6;}p.towT=(p.towT||0)-dt;}
   // freighters in the air
   if(a>.9&&p.hitT<=0)for(const f of freighters){if(!f.on||f.exit>3.7)continue;const fb=frBox(f),ds=wdiff(f.s,p.s),dxs=f.x+Math.sign(f.x||1)*30*ss(0,4.2,f.exit)-p.x,fy=f.y+f.lift,py=p.y+.6;      /* where it is drawn: one that is leaving slides out sideways; the car rides .6 m up in the air */
-    if(Math.abs(ds)*kx<(ds>=0?EA.F+fb.b:EA.B+fb.f)&&Math.abs(dxs)<fb.w+(dxs>=0?EA.R:EA.L)&&py+hp.y1>fy+fb.y0&&py+hp.y0<fy+fb.y1){p.v*=.35;p.hitT=1;shake=1.4;flash=.5;sfxHit(1);p.crash=(p.crash||0)+1;dmgHit('freight');break;}}
+    if(Math.abs(ds)*kx<(ds>=0?EA.F+fb.b:EA.B+fb.f)&&Math.abs(dxs)<fb.w+(dxs>=0?EA.R:EA.L)&&py+hp.y1>fy+fb.y0&&py+hp.y0<fy+fb.y1&&sat(hull(hp,p.psi+p.beta,1,HP_A),hull(fb,0,1,HP_B),dxs,ds*kx,p.psi+p.beta,0)>0){p.v*=.35;p.hitT=1;shake=1.4;flash=.5;sfxHit(1);p.crash=(p.crash||0)+1;dmgHit('freight');break;}}
   // boost pads on the road
   if(a<.3)for(const b of pads){const d0=wdiff(b.s,ps),d1=wdiff(b.s,p.s);if(d0>=0&&d1<0&&Math.abs(b.x-p.x)<(PAD_HW+(b.x>=p.x?EA.R:EA.L))*(sp.mag||1)){p.pads=(p.pads||0)+1;sfxPad();if(auto){p.boost=Math.min(cap,p.boost+.4);toast('+40% BOOST','ブースト',.6);}else{p.boost=Math.min(cap,p.boost+PADT.base);p.padT={on:true,t:0,pos:0,acc:0,perfect:false,show:0};}}}
   // rings
@@ -9843,7 +9970,7 @@ function stepPlayer(dt){
 /* autopilot / rival lane choice: the lane with the longest clear run ahead (every van counts, not only the nearest), preferring to stay put and
    never crossing a lane that has a van alongside */
 function autoLane(c){const cur=c.lane===undefined?LANES.reduce((b,l)=>Math.abs(l-c.x)<Math.abs(b-c.x)?l:b,0):c.lane,free=LANES.map(()=>190);
-  for(const t of traffic){if(!t.on||t.exit>0)continue;const ds=wdiff(t.s,c.s);if(ds>-9&&ds<190){const k=LANES.indexOf(t.lane);if(k>=0)free[k]=Math.min(free[k],Math.max(0,ds));}}
+  for(const t of traffic){if(!t.on||t.exit>0)continue;const ds=wdiff(t.s,c.s);if(ds>-9&&ds<190){const k=LANES.indexOf(t.lane);if(k>=0)free[k]=Math.min(free[k],Math.max(0,ds));else for(let j=0;j<LANES.length;j++)if(Math.abs(LANES[j]-t.lane)<5.2)free[j]=Math.min(free[j],Math.max(0,ds));}}      /* a van moving over for a boost pad (vanYield) shuts both lanes it is between */
   /* other race cars count too: a slower car close ahead shuts its lane, so cars pull out to pass instead of driving into the one in front */
   const seeCar=o=>{if(o===c)return;const ds=wdiff(o.s,c.s);if(ds>1&&ds<70&&o.v<c.v+3&&Math.abs((o.y||0)-(c.y||0))<3)LANES.forEach((l,k)=>{if(Math.abs(l-o.x)<3)free[k]=Math.min(free[k],ds);});};
   rivals.forEach(seeCar);seeCar(player);
@@ -9861,10 +9988,15 @@ const CAR_NEAR=10,RING_R=13.75;      /* CAR_NEAR: no two cars further apart than
    every rival's pace. Set so a stock car driven steadily finishes mid-field, and a player who drifts, drafts and boosts well can win. */
 const RV={boost:1.12,acc:1.3,gain:.6,skill:-.025},RV_LIFT=.18;      /* RV_LIFT: a rival that makes a mistake runs at 82% for about a second (r.day, 14-state.js tuneRivals) */
 /* a and b overlap? Then part them. b is ahead of a by ds. Returns 0 none, 1 nose to tail, 2 side by side. */
-function bump(a,b,ds,dt){reach(a,EA);reach(b,EB);const ha=hitOf(a),hb=hitOf(b),dx=b.x-a.x,kx=arcK(kapAt(a.s),(a.x+b.x)/2),wid=dx>=0?EA.R+EB.L:EA.L+EB.R,len=ds>=0?EA.F+EB.B:EA.B+EB.F,ox=wid-Math.abs(dx),os=len-Math.abs(ds)*kx;
-  if(ox<=0||os<=0||a.y+ha.y1<=b.y+hb.y0||b.y+hb.y1<=a.y+ha.y0)return 0;      /* each car's own length, width and height; one can pass over another in the sky */
-  if(os/len<ox/wid){const front=ds>=0?b:a,back=ds>=0?a:b,dv=back.v-front.v;if(dv>0){back.v-=dv*.75;front.v+=dv*.35;}back.s=wrap(back.s-os*.5/kx);return 1;}      // the one behind gives up its extra speed, the one in front gets a shove
-  const sg=dx>=0?1:-1,push=Math.min(ox*.5,6*dt+.02);a.x-=sg*push;b.x+=sg*push;a.v*=1-.25*dt;b.v*=1-.25*dt;return 2;}
+function bump(a,b,ds,dt){reach(a,EA);reach(b,EB);const ha=hitOf(a),hb=hitOf(b),dx=b.x-a.x,kx=arcK(kapAt(a.s),(a.x+b.x)/2),wid=dx>=0?EA.R+EB.L:EA.L+EB.R,len=ds>=0?EA.F+EB.B:EA.B+EB.F;
+  if(wid<=Math.abs(dx)||len<=Math.abs(ds)*kx||a.y+ha.y1<=b.y+hb.y0||b.y+hb.y1<=a.y+ha.y0)return 0;      /* each car's own length, width and height; one can pass over another in the sky */
+  const ta=a===player?a.psi+a.beta:0,tb=b===player?b.psi+b.beta:0,d=sat(hull(ha,ta,1,HP_A),hull(hb,tb,1,HP_B),dx,ds*kx,ta,tb);if(d<=0)return 0;      /* the boxes overlap but the cars' own outlines do not: a corner's worth of air */
+  const nu=SAT.u,nv=SAT.v;
+  if(Math.abs(nv)>.92){const front=nv>=0?b:a,back=nv>=0?a:b,dv=back.v-front.v;if(dv>0){back.v-=dv*.75;front.v+=dv*.35;}back.s=wrap(back.s-d*.5/kx);return 1;}      // square on from behind: the one behind gives up its extra speed, the one in front gets a shove
+  /* side by side, or corner to corner: they part across the road. On a corner the one behind also gives up a little of its extra speed, a tenth of it a frame, not three quarters */
+  const sg=nu>1e-3?1:nu<-1e-3?-1:dx>=0?1:-1,push=Math.min(d*.5/Math.max(Math.abs(nu),.5),6*dt+.02);a.x-=sg*push;b.x+=sg*push;
+  if(Math.abs(nv)>.3){const front=nv>=0?b:a,back=nv>=0?a:b,dv=back.v-front.v;if(dv>0){const q=dv*Math.min(1,dt*6);back.v-=q;front.v+=q*.4;}}
+  a.v*=1-.25*dt;b.v*=1-.25*dt;return 2;}
 function stepRivals(dt){const p=player,pp=p.lap*L+p.s,racing=state==='race';
   for(const r of rivals){frame(r.s,F);const a=F.air,kq=F.kap,hr=hitOf(r),sp=r.spec,gap=r.lap*L+r.s-pp,D=r.day,k=(D?D.k:r.skill)+RV.skill+RACE_HARD*.027+(gap>350?-.09:gap<-350?.1:0),s0=r.s;
     let lift=1;if(D&&racing){if(D.lift>0){D.lift-=dt;lift=1-RV_LIFT;}else if((D.next-=dt)<=0){D.lift=.7+.6*D.rng();D.next=D.gap*(.5+D.rng());D.lifts++;}}      /* today's driver: a mistake now and then */
@@ -9901,7 +10033,7 @@ function stepRivals(dt){const p=player,pp=p.lap*L+p.s,racing=state==='race';
    from 650 m ahead and flew off the end of the road first: on most maps the player overtook 0-3 of ~50 in a race. Each formation now gets the highest
    cruising speed that still lets the player catch it, vans slow for bends and queue behind a slower formation, and a short road that cannot be
    reached in time simply stays empty. ---- */
-const TR={cur:0,fcur:0,last:0,rng:null,frng:null,fms:[],lastF:null,lastQ:null,vp:null,vv:null};
+const TR={cur:0,fcur:0,last:0,rng:null,frng:null,fms:[],lastF:null,lastQ:null,vp:null,vv:null,salt:'',fix:null};
 const VAN_G=11;      // sideways pull a van takes a bend with (the player's tyres hold ROAD_G): vans brake for bends, harder than the player has to
 const tix=x=>Math.floor(wrap(x)/DS)%N;
 /* per track sample: the speed the player holds there without boost (vp), and the bend limit for a van (vv) */
@@ -9916,14 +10048,15 @@ function reaches(d,v,road,wait){let xp=0,xv=d,vs=wait>0?0:Math.max(player.v,20);
     const a=T.air[tix(s0+xv+(road?150:330))];if(road?a>0:a<.99)return false;if(road&&TURB.length&&turbK(s0+xv+110)>0)return false;}      /* 2026-12-09: a van leaves the road before a windmill run as it does before the road's end, so the run ahead is the end of its road too */
   return false;}
 function roomFor(s,back,fwd,road){for(let d=-back;d<=fwd;d+=10){frame(s+d,F2);if(road?F2.air>0:F2.air<.99)return false;}return true;}
-function trafficFill(instant){const p=player,far=clamp(p.v*5.5,650,1000),ffar=clamp(p.v*3.5,600,1200),wait=instant?3.4:0;let guard=0;      /* horizons stay well under the cursor clamps in stepTraffic: a horizon above its clamp put down a formation every frame until the pool was empty */
+function trafficFill(instant){if(TUT.on)return;      /* the driving lesson is on an empty road; traffic comes back when it is over */
+  const p=player,far=clamp(p.v*5.5,650,1000),ffar=clamp(p.v*3.5,600,1200),wait=instant?3.4:0;let guard=0;      /* horizons stay well under the cursor clamps in stepTraffic: a horizon above its clamp put down a formation every frame until the pool was empty */
   while(TR.cur<far&&guard++<200){const s=wrap(p.s+TR.cur);
     if(!roomFor(s,150,190,true)){TR.cur+=30;continue;}                    // not on the landing zone after a ramp, not on the run-up to the next one
     const f=FORMS[Math.floor(TR.rng()*FORMS.length)],v0=45+Math.floor(TR.rng()*4)*2.5,free=traffic.filter(t=>!t.on);
     let v=0;for(let c=v0;c>=22;c-=4.5)if(reaches(TR.cur,c,true,wait)){v=c;break;}
     if(!v){TR.cur+=60;continue;}                                         // the player could not get to it before the road ends: leave that stretch empty
     if(free.length>=f.length){const fm={s,v,cv:Math.min(v,TR.vv[tix(s)]),n:f.length,len:Math.max.apply(null,f.map(q=>q[1]))};TR.fms.push(fm);TR.lastF=fm;
-      f.forEach((q,k)=>{const t=free[k];t.on=true;t.nm=0;t.pre=0;t.fm=fm;t.off=q[1];t.s=wrap(s+q[1]);t.lane=LANES[q[0]];t.v=fm.cv;t.fade=instant?1:0;t.exit=0;});}
+      f.forEach((q,k)=>{const t=free[k];t.on=true;t.nm=0;t.pre=0;t.fm=fm;t.off=q[1];t.s=wrap(s+q[1]);t.lane=LANES[q[0]];t.to=null;t.yk=-1;t.v=fm.cv;t.fade=instant?1:0;t.exit=0;});}
     TR.cur+=(230+Math.floor(TR.rng()*4)*40)*(MAP.gap||1);}                // MAP.gap < 1 = busier roads (03a-maps.js)
   guard=0;
   while(TR.fcur<ffar&&guard++<200){const s=wrap(p.s+TR.fcur);
@@ -9935,7 +10068,29 @@ function trafficFill(instant){const p=player,far=clamp(p.v*5.5,650,1000),ffar=cl
       q.x=clamp(f.length>1?rx+side*40:rx+(rx>0?-44:44),-AIR_HW+10,AIR_HW-10);q.y0=q.y=Math.max(clamp(-ringY(s)*.8,-22,22),flyFloor(F2.air,F2.p.y)+8);});}
     TR.fcur+=600+Math.floor(TR.frng()*3)*130;}}
 function resetTraffic(){trafficTables();traffic.forEach(t=>{t.on=false;});freighters.forEach(f=>{f.on=false;});TR.fms=[];TR.lastF=TR.lastQ=null;TR.last=player.s;TR.cur=170;TR.fcur=700;
-  TR.rng=Core.rng('traffic-'+MAP_ID);TR.frng=Core.rng('freight-'+MAP_ID);trafficFill(true);}      // the same sequence every race: the layout can be learned
+  /* 2026-12-18, a player: "car traffic should in different positions, ive been playing this tokyo track and see the same traffic positions". The sequence used to be
+     the same every race on a track ("the layout can be learned"). Now every race draws its own (TR.salt), and the first formation starts nearer or further too.
+     The autopilot (tests and benchmarks) keeps the old fixed sequence, so its races can still be compared; TR.fix = a salt to repeat one layout. */
+  TR.salt=TR.fix!=null?String(TR.fix):auto?'':'-'+Math.floor(Math.random()*1e9);
+  TR.rng=Core.rng('traffic-'+MAP_ID+TR.salt);TR.frng=Core.rng('freight-'+MAP_ID+TR.salt);if(TR.salt){TR.cur+=Math.floor(TR.rng()*6)*40;TR.fcur+=Math.floor(TR.frng()*4)*120;}trafficFill(true);}
+/* 2026-12-18, the same player: "they camp in front of boost pads which are detrimental to my performance". A van gives way to a boost pad. When one is coming
+   up in its lane (within PAD_AHEAD m ahead, or PAD_BACK m behind: a van put down next to one) it moves a lane over, into a lane with no pad there and nothing
+   beside it, towards the middle of the road unless that is the lane the player is in. It only does so while the player is still PAD_T seconds behind at the rate the car is closing (and PAD_NEAR m at
+   the least), so nothing pulls across the car at the last moment. Vans in a line
+   move over together (fm.yd). TR.yield=false switches it off (the before/after count: __sora.padBlock). */
+const PAD_AHEAD=220,PAD_BACK=40,PAD_NEAR=70,PAD_T=2.6,VAN_SLIDE=4.2;      /* PAD_T: seconds the car must still be away at the rate it is closing (the move takes 1.25 s); never nearer than PAD_NEAR m */
+function padIn(t,x){for(const b of pads){const d=wdiff(b.s,t.s);if(d>-PAD_BACK&&d<PAD_AHEAD&&b.x===x)return true;}return false;}
+function vanYield(t,p,dt){
+  if(t.to!=null){const d=t.to-t.lane,m=VAN_SLIDE*dt;if(Math.abs(d)<=m){t.lane=t.to;t.to=null;}else t.lane+=Math.sign(d)*m;return;}
+  {const ds=wdiff(t.s,p.s);if(ds<Math.max(PAD_NEAR,(p.v-t.v)*PAD_T))return;}      /* too close: the car would be on it before it had finished moving over */
+  const k=LANES.indexOf(t.lane);if(k<0||!padIn(t,t.lane))return;
+  const fm=t.fm,yd=fm.yd||(fm.yd={}),nL=LANES.length;let pk=0;for(let i=1;i<nL;i++)if(Math.abs(LANES[i]-p.x)<Math.abs(LANES[pk]-p.x))pk=i;
+  const ok=c=>{if(c<0||c>=nL||padIn(t,LANES[c]))return false;const x=LANES[c];
+    for(const o of traffic){if(o===t||!o.on||o.exit>0||Math.abs(wdiff(o.s,t.s))>=22)continue;      /* 22 m: the vans of a slanting line are 28 m apart, so the middle one can still move over */if(o.fm===fm&&o.yk===k&&yd[k]===c)continue;      /* the van ahead of it in the same line, already on its way there */
+      if(Math.abs(o.lane-x)<3.2||(o.to!=null&&Math.abs(o.to-x)<3.2))return false;}
+    for(const r of rivals)if(Math.abs(wdiff(r.s,t.s))<40&&Math.abs(r.x-x)<3.6)return false;return true;};
+  let c=yd[k];if(c===undefined||!ok(c)){const mid=(nL-1)/2,a=k<mid?k+1:k>mid?k-1:(pk<mid?k+1:k-1),b=2*k-a,first=a===pk&&ok(b)?b:a;c=ok(first)?first:ok(first===a?b:a)?(first===a?b:a):-1;}
+  if(c<0)return;yd[k]=c;t.yk=k;t.to=LANES[c];}
 function stepTraffic(dt){const p=player,d=wdiff(p.s,TR.last);TR.last=p.s;
   if(!TR.rng||Math.abs(d)>250){resetTraffic();}      // a jump (debug views, restarts) lays the traffic out afresh
   else{frame(p.s,F);const air=F.air>.5,rv=TR.lastF&&TR.lastF.n>0?TR.lastF.cv:48,fv=TR.lastQ&&TR.lastQ.on&&!TR.lastQ.exit?TR.lastQ.v:150;
@@ -9948,6 +10103,7 @@ function stepTraffic(dt){const p=player,d=wdiff(p.s,TR.last);TR.last=p.s;
   for(const t of traffic){if(!t.on)continue;const fm=t.fm;t.s=wrap(fm.s+t.off);t.v=fm.cv;fm.n++;t.fade=Math.min(1,t.fade+dt*2);
     if(t.exit>0){t.exit+=dt;if(t.exit>3.7){t.on=false;fm.n--;}continue;}
     if(wdiff(t.s,p.s)<-95){t.on=false;fm.n--;continue;}                      // well behind the camera: taken away unseen
+    if(TR.yield!==false)vanYield(t,p,dt);
     frame(t.s+55,F);if(F.air>0||(TURB.length&&turbK(t.s+110)>0))t.exit=.001;}      /* vans leave the road before a turbine hall as they do before the road ends */                                 // the road is about to end: lift off and climb away
   for(const f of freighters){if(!f.on)continue;f.s=wrap(f.s+f.v*dt);f.fade=Math.min(1,f.fade+dt*(f.exit>0?1.5:.8));frame(f.s,F);
     if(f.exit>0){f.exit+=dt;f.lift=95*ss(0,4.2,f.exit);if(f.exit>4.6)f.on=false;continue;}
@@ -9981,7 +10137,12 @@ const CAMT={
   spring:[42,9]        /* ... stiffness and damping of that give */
 };
 function place(g,s,x,y,psi,th,roll){frame(s,F);const wh=g.userData.wheeled,k=wh?ss(.05,.55,F.air):1;
-  let wr=0;if(TURB.length&&Math.abs(x)>TURB_X0&&turbK(s)>0){wallMap(x);x=WM.X;y+=WM.Y;wr=WM.roll;}      /* up the wall of a turbine hall: where that is, and rolled over to stand on it */
+  /* up the wall of a turbine hall: where that is, and rolled over to stand on it. 2026-12-17, a player: "drifting into wall while wall riding causes cars to clip
+     into wall". The wall is the inside of a curve (11 m radius) and the car was stood on it by its middle, flat against the slope there: whatever reached further
+     across than that was below the surface, and a car turned sideways in a slide reaches three metres each way (its corners sank 30 to 45 cm into the wall).
+     Now it stands on its two edges: the points its outline reaches across the road, as turned as it is, are each put on the wall and the car spans them. */
+  let wr=0;if(TURB.length&&turbK(s)>0){const hb=g.userData.hb||HB_DEF,cs=Math.abs(Math.cos(psi)),sn=Math.abs(Math.sin(psi)),d=Math.min(hb.w*cs+Math.max(hb.f,hb.b)*sn,TURB_RW*.6);
+    if(Math.abs(x)+d>TURB_X0){wallMap(x-d);const X1=WM.X,Y1=WM.Y;wallMap(x+d);x=(X1+WM.X)/2;y+=(Y1+WM.Y)/2;wr=-Math.atan2(WM.Y-Y1,WM.X-X1);}}
   g.position.copy(F.p).addScaledVector(F.r,x).addScaledVector(UP,y+(wh?.6:.7)*k+Math.sin(raceT*3+s*.01)*.1*k);
   tmpV.copy(F.t).multiplyScalar(Math.cos(psi)).addScaledVector(F.r,Math.sin(psi)).addScaledVector(UP,Math.sin(th));g.lookAt(tgt.copy(g.position).add(tmpV));g.rotateZ(roll*k+wr);return F.air;}
 const carSt={v:0,psi:0,air:0,brake:false};
@@ -10028,7 +10189,7 @@ function drawWorld(dt,t){
   ghostDraw();
   traffic.forEach(tc=>{tc.g.visible=tc.on;if(!tc.on)return;frame(tc.s,F);const e=tc.exit,up=62*ss(0,3.6,e),k=tc.k*ss(0,1,tc.fade)*(1-ss(2.9,3.7,e));
     tc.g.position.copy(F.p).addScaledVector(F.r,tc.lane);tc.g.position.y+=(tc.bus?0:tc.van?.7+Math.sin(t*2+tc.home)*.08:.5)+up;      // a bus stands on its tyres; vans and trucks hovertc.g.scale.setScalar(Math.max(.001,k));
-    tgt.copy(tc.g.position).add(F.t);tgt.y+=.32*ss(0,1,e)*(1-ss(2.6,3.6,e));tc.g.lookAt(tgt);});
+    tgt.copy(tc.g.position).add(F.t);if(tc.to!=null)tgt.addScaledVector(F.r,Math.sign(tc.to-tc.lane)*.07);      /* moving over for a boost pad: the nose points a little that way */tgt.y+=.32*ss(0,1,e)*(1-ss(2.6,3.6,e));tc.g.lookAt(tgt);});
   freighters.forEach(f=>{f.g.visible=f.on;if(!f.on)return;frame(f.s,F);const e=f.exit,k=ss(0,1,f.fade)*(1-ss(3.7,4.6,e));
     f.g.position.copy(F.p).addScaledVector(F.r,f.x+Math.sign(f.x||1)*30*ss(0,4.2,e)).addScaledVector(UP,f.y+f.lift);f.g.scale.setScalar(Math.max(.001,k));
     tgt.copy(f.g.position).add(F.t);tgt.y+=.22*ss(0,1.2,e);f.g.lookAt(tgt);});
@@ -10207,7 +10368,29 @@ function tuneDpr(ms){if(DBG.frozen||document.hidden||state!=='race'||ms>250){dpr
   if(tuneDpr.slow>5){tuneDpr.slow=0;const cur=save.gfx&&GFX[save.gfx]?save.gfx:gfxTier(),nx=cur==='high'?'medium':cur==='medium'?'low':null;
     if(nx&&(!save.gfx||save.gfxAuto)&&!(typeof auto!=='undefined'&&auto)){save.gfx=nx;save.gfxAuto=1;store();gfxApply(nx);dprAvg=16;toast('GRAPHICS '+nx.toUpperCase(),'lowered to keep the game smooth · change it in Settings',2.8,'mid');}}}
 function tick(now){requestAnimationFrame(tick);const raw=now-last,dt=Math.max(0,Math.min(.05,raw/1000));last=now;tuneDpr(raw);step(dt);}
-function step(dt){padPoll();keysTick();sfxSet();MUSIC.tick();LOBBY.tick();if(DBG.frozen)dt=0;DBG.frameStart();tAll+=dt;WX.tick(state==='pause'?0:dt*(state==='race'&&typeof TS==='number'?TS:1));turbTick(state==='pause'?0:dt*(state==='race'&&typeof TS==='number'?TS:1));achTick(dt);tutTick(dt);if(state!=='race'&&state!=='pause'){if(DZC.z){DZC.z=null;dzPaint();}if(TUT.on&&state!=='count'){TUT.on=false;tutPaint();}}
+/* 2026-12-17, a player on a weaker computer: "better optimization for weaker devices, especially on startup". The title and the locker room are the first things
+   a visitor's computer has to draw, and they were the heaviest: the room is 400 m long, every prop along it (tyres, tool chests, drums, lockers: 1.2 million
+   triangles) was one instanced mesh per kind that is never culled, and the picture is drawn three times (the view, the floor mirror, the shadow map): about
+   5 million triangles a frame to show one car. Now the props are cut into stretches of three bays (garageChunk, once per mesh) and a stretch, like a car,
+   is only drawn while it is between the left and right edges of the picture (garageCull, every frame; edges only, so what the floor mirrors stays whole). */
+const GC_F=new THREE.Frustum(),GC_M=new THREE.Matrix4(),GC_S=new THREE.Sphere(new THREE.Vector3(),7.5),GC_W=39,GC_LIST=[];let gcSeen=-1;
+function garageChunk(){const m=new THREE.Matrix4(),v=new THREE.Vector3(),col=new THREE.Color();
+  for(const im of garage.children.slice()){if(!im.isInstancedMesh||im.userData.gc)continue;im.userData.gc=1;const n=im.count;if(n<2||!im.geometry)continue;
+    if(!im.geometry.boundingSphere)im.geometry.computeBoundingSphere();const bs=im.geometry.boundingSphere;im.updateMatrixWorld(true);
+    const P=[];let x0=1e9,x1=-1e9;for(let i=0;i<n;i++){im.getMatrixAt(i,m);const r=bs.radius*m.getMaxScaleOnAxis();v.copy(bs.center).applyMatrix4(m).applyMatrix4(im.matrixWorld);P.push([v.x,v.y,v.z,r]);x0=Math.min(x0,v.x);x1=Math.max(x1,v.x);}
+    if(x1-x0<GC_W*1.5)continue;      /* all in one place: left as it is */
+    const by=new Map();P.forEach((q,i)=>{const k=Math.floor(q[0]/GC_W);(by.get(k)||by.set(k,[]).get(k)).push(i);});
+    for(const ids of by.values()){const c=new THREE.InstancedMesh(im.geometry,im.material,ids.length),bx=new THREE.Box3();let rm=0;
+      ids.forEach((id,j)=>{im.getMatrixAt(id,m);c.setMatrixAt(j,m);if(im.instanceColor){im.getColorAt(id,col);c.setColorAt(j,col);}const q=P[id];bx.expandByPoint(v.set(q[0],q[1],q[2]));rm=Math.max(rm,q[3]);});
+      c.frustumCulled=false;c.castShadow=im.castShadow;c.receiveShadow=im.receiveShadow;c.renderOrder=im.renderOrder;c.layers.mask=im.layers.mask;c.userData.gc=1;
+      const sp=bx.getBoundingSphere(new THREE.Sphere());sp.radius+=rm+1;c.userData.gcS=sp;im.add(c);GC_LIST.push(c);}
+    im.count=0;}}      /* the whole-room mesh stays as the parent of its stretches (hiding or removing it still hides them) and draws nothing itself */
+const gcIn=sp=>GC_F.planes[0].distanceToPoint(sp.center)>-sp.radius&&GC_F.planes[1].distanceToPoint(sp.center)>-sp.radius;
+function garageCull(){if(garage.children.length!==gcSeen){garageChunk();gcSeen=garage.children.length;}
+  gcam.updateMatrixWorld();GC_M.multiplyMatrices(gcam.projectionMatrix,gcam.matrixWorldInverse);GC_F.setFromProjectionMatrix(GC_M);
+  for(let i=0;i<showCars.length;i++){GC_S.center.set(BAY[i],1,0);showCars[i].visible=i===sel||gcIn(GC_S);}
+  for(const c of GC_LIST)c.visible=gcIn(c.userData.gcS);}
+function step(dt){padPoll();keysTick();sfxSet();MUSIC.tick();LOBBY.tick();if(DBG.frozen)dt=0;DBG.frameStart();tAll+=dt;WX.tick(state==='pause'?0:dt*(state==='race'&&typeof TS==='number'?TS:1));turbTick(state==='pause'?0:dt*(state==='race'&&typeof TS==='number'?TS*TUT.k:1));achTick(dt);tutTick(dt);if(state!=='race'&&state!=='pause'){if(DZC.z){DZC.z=null;dzPaint();}if(TUT.on&&state!=='count'){TUT.on=false;tutPaint();}}
   /* the near-miss replay runs the race slow; menus, messages and the camera move itself stay on real time */
   REAL_DT=dt;if(state==='race'){
     if(slowT>0){slowT=Math.max(0,slowT-dt);slowAge+=dt;const r=slowRef,ds=r&&r.on?wdiff(r.s,player.s):-99;
@@ -10225,17 +10408,17 @@ function step(dt){padPoll();keysTick();sfxSet();MUSIC.tick();LOBBY.tick();if(DBG
     showCars.forEach((c,i)=>{c.rotation.y=DBG.yaw!=null?DBG.yaw:i===sel?ORB.ang:tAll*.15+i*2;c.position.y=c.userData.wheeled?.3:.62+Math.sin(tAll*1.7+i)*.05;});      // the real car stands on its pedestal; the old one hovers
     const look=state==='garage'||state==='shop',oz=look?ORB.z:1,D0=tall?14.5:10.4,D=Math.hypot(D0,1)*oz,el=Math.atan2(1,D0)+(look?ORB.p:0);      /* with nothing touched this is the old fixed camera: 2.05 up, 10.4 back */
     if(state==='title')gcam.position.set(Math.sin(tAll*.15)*5,3.0,tall?24:17.5);else gcam.position.set(gx+(tall?0:-2.9*oz),1.05+D*Math.sin(el),D*Math.cos(el));
-    if(state==='shop'&&tall){gcam.position.set(gx,3.6+19*oz*Math.sin(ORB.p),19*oz*Math.cos(ORB.p));gcam.lookAt(gx,-4.6,0);}else gcam.lookAt(gx+(look&&!tall?-2.0*oz:0),1.05,0);if(typeof garageSpot!=='undefined'){garageSpot.position.x=gx;garageSpot.target.position.x=gx;}DBG.applyCam();Post.fx.garage=true;
+    if(state==='shop'&&tall){gcam.position.set(gx,3.6+19*oz*Math.sin(ORB.p),19*oz*Math.cos(ORB.p));gcam.lookAt(gx,-4.6,0);}else gcam.lookAt(gx+(look&&!tall?-2.0*oz:0),1.05,0);if(typeof garageSpot!=='undefined'){garageSpot.position.x=gx;garageSpot.target.position.x=gx;}DBG.applyCam();garageCull();Post.fx.garage=true;
   }else{
     if(state==='count'){countT-=dt;const n=Math.ceil(countT);if(n!==Math.ceil(countT+dt)){if(n>0&&n<4){toast(String(n),'',.8,'mid');sfxCount(false);}else if(n<=0){toast('GO','出発',.9,'mid');sfxCount(true);state='race';}}}
-    if(state==='race'){const g=dt*TS;raceT+=g;lapT+=g;stepPlayer(g);if(state==='race')ghostRecStep();if(state==='race')stepRivals(g);}
+    if(state==='race'){const g=dt*TS*TUT.k;raceT+=g;lapT+=g;stepPlayer(g);if(state==='race')ghostRecStep();if(state==='race')stepRivals(g);}
     if(state==='results'){player.v=Math.max(40,player.v-30*dt);player.s=wrap(player.s+player.v*dt);player.psi*=.9;stepRivals(dt);}
-    viewScene=scene;viewCam=camera;if(state!=='pause'){const g=state==='race'?dt*TS:dt;stepTraffic(state==='count'&&countT>COUNT_LEN?0:g);DBG.mark('sim');const a=drawWorld(g,tAll);DBG.mark('world');DBG.applyCam();FRAME_CTX.air=a;FRAME_CTX.speed=player.v/V_AIR;FRAME_CTX.state=state;Hooks.run('frame',dt,tAll,FRAME_CTX);DBG.mark('hooks');drawHud(a);engineSound(player.v,a,state==='race'||state==='count');DBG.mark('hud');}
+    viewScene=scene;viewCam=camera;if(state!=='pause'){const g=state==='race'?dt*TS*TUT.k:dt;stepTraffic(state==='count'&&countT>COUNT_LEN?0:g);DBG.mark('sim');const a=drawWorld(g,tAll);DBG.mark('world');DBG.applyCam();FRAME_CTX.air=a;FRAME_CTX.speed=player.v/V_AIR;FRAME_CTX.state=state;Hooks.run('frame',dt,tAll,FRAME_CTX);DBG.mark('hooks');drawHud(a);engineSound(player.v,a,state==='race'||state==='count');DBG.mark('hud');}
   }
   PRE_CTX.scene=viewScene;PRE_CTX.camera=viewCam;PRE_CTX.state=state;Hooks.run('preRender',dt,PRE_CTX);DBG.mark('preRender');Post.render();DBG.mark('render');DBG.frameDone();}
 
 /* ---------- input ---------- */
-function confirmKey(){if(state==='title'){audioOn();toGarage();}else if(state==='garage')garageMain();else if(state==='maps')pickMap();else if(state==='results')againMain();else if(state==='pause')resume();else if(state==='count')introSkip();}
+function confirmKey(){if(state==='title'){audioOn();toGarage();tutOffer();}else if(state==='garage')garageMain();else if(state==='maps')pickMap();else if(state==='results')againMain();else if(state==='pause')resume();else if(state==='count')introSkip();}
 function pause(){if(state==='race'||state==='count'){$('btnRestart').hidden=!!tourRace;$('btnQuit').textContent=tourRace?'Forfeit the cup':'Locker room';resumeTo=state;state='pause';padFxHold();show('pause');engineSound(0,0,false);}}
 function resume(){state=resumeTo;show('hud');}
 window.addEventListener('keydown',e=>{if(movedIsOpen())return;      /* "which progress?" after the move is answered with its two buttons, not a key */
@@ -10244,7 +10427,8 @@ window.addEventListener('keydown',e=>{if(movedIsOpen())return;      /* "which pr
   if(!$('sellSheet').hidden){if(e.key==='Escape'){e.preventDefault();sellAskClose(false);}else if(e.key==='Enter'&&!e.repeat&&sellAsk&&(sellAsk.kind==='fit'||sellAsk.kind==='wear')){e.preventDefault();sellAskClose(true);}return;}      /* Enter only agrees to fitting a part; a sale of a rare part still has to be clicked */
   if(!$('tourSheet').hidden){if(e.key==='Escape'){e.preventDefault();tourClose();}else if(e.key==='Enter'&&!e.repeat&&!$('tourGo').hidden&&!$('tourGo').disabled){e.preventDefault();tourMain();}return;}
   if(!$('achSheet').hidden){if(e.key==='Escape'||e.key==='Enter'||e.key.toLowerCase()==='j'){e.preventDefault();achClose();}return;}
-  if(!$('tutAsk').hidden){if(e.key==='Enter'){e.preventDefault();tutStart();}else if(e.key==='Escape'){e.preventDefault();$('tutAsk').hidden=true;garageMain();}return;}
+  if(gfxAskOpen()){const k=e.key.toLowerCase();e.preventDefault();if(e.repeat)return;if(k==='enter'||k===' ')gfxAskDone();else if(k==='escape')gfxAskClose();else if(k==='a'||k==='arrowleft')gfxAskMove(-1);else if(k==='d'||k==='arrowright')gfxAskMove(1);else if(k==='1'||k==='2'||k==='3')gfxAskDone(GFX_L[+k-1]);return;}
+  if(!$('tutAsk').hidden){if(e.key==='Enter'){e.preventDefault();tutStart();}else if(e.key==='Escape'){e.preventDefault();tutSkip();}return;}
   if(TUT.on&&state==='race'&&e.key==='Enter'&&!e.repeat){e.preventDefault();tutNext();return;}
   if(!$('creditsSheet').hidden){if(e.key==='Escape'||e.key==='Enter'){e.preventDefault();$('creditsSheet').hidden=true;}return;}
   if(optsOpen()){e.preventDefault();if(bindWait){if(!e.repeat)bindKey(e.key.toLowerCase());return;}      // the settings sheet is waiting for a key to bind
@@ -10279,7 +10463,7 @@ window.addEventListener('keydown',e=>{if(movedIsOpen())return;      /* "which pr
 window.addEventListener('keyup',e=>{const k=e.key.toLowerCase(),c=keyCanon(k);keys[ARROWS[k]||k]=false;if(c)keys[c]=false;});      /* both the key itself and what it stands for in a race: the screen may have changed while it was held */
 window.addEventListener('pointerdown',()=>{introSkip();});      // a click or a tap during the race intro goes straight to the countdown
 window.addEventListener('blur',()=>{for(const k in keys)keys[k]=false;pause();});
-$('btnEnter').onclick=()=>{audioOn();toGarage();};$('btnPrev').onclick=()=>pick(-1);$('btnNext').onclick=()=>pick(1);$('btnMain').onclick=()=>{audioOn();garageMain();};
+$('btnEnter').onclick=()=>{audioOn();toGarage();tutOffer();};$('btnPrev').onclick=()=>pick(-1);$('btnNext').onclick=()=>pick(1);$('btnMain').onclick=()=>{audioOn();garageMain();};
 $('btnMapBack').onclick=()=>{if(!mapWait)toGarage();};$('btnTracks').onclick=toMaps;$('btnShop').onclick=()=>{audioOn();toShop();};$('carKit').onclick=e=>{const b=e.target.closest('button');if(!b)return;audioOn();toShop();setShopTab(b.dataset.tab);};$('btnAlbum').onclick=()=>{audioOn();toAlbum('garage');};
 $('lobbyPick').onclick=e=>{e.stopPropagation();audioOn();$('lobbyFile').click();};$('lobbyFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;await LOBBY.set(f);if(LOBBY.vol()<=0){save.musicVol=30;store();}optsPaint();};$('lobbyDrop').onclick=async e=>{e.stopPropagation();await LOBBY.clear();optsPaint();};
 $('opts').addEventListener('input',e=>{const r=e.target;if(r&&r.dataset&&r.dataset.vol)optsPick(r.dataset.vol==='music'?'musicVol':'sfxVol',r.value);});$('sfxVol').addEventListener('change',()=>blip(520,.08,'triangle',.06));      /* a click at the new level when the effects slider is let go */
@@ -10307,7 +10491,7 @@ for(const ev of ['keydown','pointerdown'])window.addEventListener(ev,e=>{if(e.is
 $('climb').addEventListener('click',()=>climbEnd());
 
 $('btnAch').onclick=()=>{audioOn();achShow();};$('achBack').onclick=achClose;$('btnFree').onclick=()=>{audioOn();freeToggle();};
-$('tutYes').onclick=()=>{audioOn();tutStart();};$('tutNo').onclick=()=>{$('tutAsk').hidden=true;garageMain();};$('devBtns').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.dev){audioOn();devDo(b.dataset.dev);}};
+$('tutYes').onclick=()=>{audioOn();tutStart();};$('gfxPick').onclick=e=>{const b=e.target.closest('button');if(b){audioOn();gfxAskDone(b.dataset.v);}};$('gfxAsk').addEventListener('click',e=>{if(e.target===$('gfxAsk'))gfxAskClose();});$('mapPrev').onclick=()=>{audioOn();moveMap(-1);};$('mapNext').onclick=()=>{audioOn();moveMap(1);};$('tutNo').onclick=tutSkip;$('devBtns').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.dev){audioOn();devDo(b.dataset.dev);}};
 if($('btnDaily'))$('btnDaily').onclick=dailyMain;
 $('btnTrain').onclick=()=>{audioOn();trainMain();};      /* Training: the driving lesson as its own button beside Race (2026-12-08, the player: "put the option for training next to race as its own thing"); it was a row in Settings */
 /* ---------- game controllers (2026-12-07, the player: "if I plug in an Xbox controller or PS4 controller ... can the game be compatible with that?") ----------
@@ -10442,6 +10626,12 @@ const DBG=(function(){
     /** studio: car i alone in its bay, turned to `yaw` (radians; pi/2 = its right flank to the camera, nose to the right), no cage, no interface. Follow with cam({pos,look,fov}); BAY x = bay(i) */
     studio(i,yaw){toGarage();sel=i;gx=BAY[i];refreshGarage();cages.forEach(c=>c.visible=false);api.yaw=yaw||0;api.hud(false);return BAY[i];},
     bay(i){return BAY[i];},
+    /** the driving lesson and the way to it (14c-extras.js) */
+    lesson(){const b=$('tutBox'),t=$('btnTrain');return {on:TUT.on,i:TUT.i,read:+TUT.read.toFixed(2),k:+TUT.k.toFixed(2),title:$('tutTitle').textContent,text:$('tutText').textContent,keys:[...$('tutKeys').querySelectorAll('kbd')].map(e=>e.textContent),ask:[...$('keysShow').querySelectorAll('.kc.ask')].map(e=>e.dataset.a),caps:$('keysShow').hidden?0:$('keysShow').children.length,hint:$('tutHint').textContent,box:!b.hidden,dim:b.classList.contains('read'),fill:$('tutFill').style.width,bar:!$('tutBar').hidden,
+      s:+player.s.toFixed(1),v:+player.v.toFixed(1),state,map:MAP_ID,free:FREE,offer:!$('tutAsk').hidden,trainNew:t.classList.contains('new'),train:t.textContent,traffic:traffic.filter(q=>q.on).length,rivals:rivals.length,tut:save.tut|0,cr:save.credits,asked:save.tutAsked|0,saveMap:save.map||null,hash:location.hash,countT:+countT.toFixed(2)};},
+    /** what the locker room would draw: triangles per top-level object of the garage scene, visible ones only, largest first */
+    garageStats(){const tri=o=>{let n=0;o.traverse(q=>{let v=true;for(let a=q;a&&a!==o.parent;a=a.parent)if(!a.visible){v=false;break;}if(!v||!q.isMesh||!q.geometry)return;const g=q.geometry,c=g.index?g.index.count:(g.attributes.position?g.attributes.position.count:0);n+=c/3*(q.isInstancedMesh?q.count:1);});return Math.round(n);};
+      const out=garage.children.map((c,i)=>[c.name||c.type+'#'+i,tri(c),showCars.indexOf(c)]).filter(e=>e[1]>0).sort((a,b)=>b[1]-a[1]);return {total:out.reduce((s,e)=>s+e[1],0),shown:showCars.filter(c=>c.visible).length,top:out.slice(0,14)};},
     /** milliseconds to paint each decal's full atlas and its thumbnail (the cost of fitting or pointing at one for the first time) */
     decalCost(){const o={};for(const id in DECALS){const c=document.createElement('canvas');c.width=c.height=2048;const g=c.getContext('2d');let t=performance.now();decalDraw(g,id,1);g.getImageData(0,0,1,1);const a=performance.now()-t;delete thumbCache['decal:'+id+':200:'];t=performance.now();decalThumb(id,200);o[id]=[Math.round(a),Math.round(performance.now()-t)];}return o;},
     /** atlas(id): lays the decal's atlas (with its panels outlined and named) and its shop thumbnails over the page, for a capture; atlas() takes it away */
@@ -10608,6 +10798,10 @@ const DBG=(function(){
       auto=was;state=st;p.padT=null;return out;},
     /** the pad timing bar: padT() = its state; padT(true) opens one as if a pad had just been driven over; mapEdge(k) = pretend the pointer is at the side of the track picker (-1..1) */
     padT(open){if(open)player.padT={on:true,t:0,pos:0,acc:0,perfect:false,show:0};const q=player.padT;return {bar:q?{on:q.on,pos:+q.pos.toFixed(2),acc:+q.acc.toFixed(2),perfect:q.perfect}:null,hits:player.padHits||0,boost:+player.boost.toFixed(2),v:+player.v.toFixed(1)};},
+    /** the quality sheet before the first race, the track picker and the two settings of 2026-12-17 */
+    ask(){const b=i=>{const e=$(i),r=e.getBoundingClientRect();return [Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height)];};return {open:gfxAskOpen(),sel:gfxSel,gfx:save.gfx||null,asked:save.gfxAsked|0,auto:save.gfxAuto|0,tier:gfxTier(),stale:gfxStale(),state,map:MAP_IDS[mapSel],here:MAP_ID,wait:mapWait,hover:save.mapHover|0,inv:save.invFly|0,th:+player.th.toFixed(4),y:+player.y.toFixed(2),air:+FRAME_CTX.air.toFixed(2),prev:b('mapPrev'),next:b('mapNext'),edge:mapEdge,reloads:window.__reloads|0};},
+    /** pitch in a sky lane: fly({w:1}) or fly({s:1}) holds that key for half a second in the first sky lane of the track; gives the pitch (+ = nose up) and the height gained */
+    fly(k){k=k||{};const p=player,was=auto,st=state;let s0=-1;for(let s=0;s<L;s+=20){frame(s,F2);if(F2.air>.95){s0=s;break;}}if(s0<0||!p.spec)return null;auto=false;state='race';for(const q of ['w','a','s','d',' ','shift','o'])keys[q]=false;Object.assign(p,{s:s0,x:0,v:60,psi:0,th:0,beta:0,drift:0,spin:0,y:AIR_HY*.5});const y0=p.y;keys.w=!!k.w;keys.s=!!k.s;for(let i=0;i<30;i++)stepPlayer(1/60);keys.w=keys.s=false;const r={th:+p.th.toFixed(4),dy:+(p.y-y0).toFixed(2),s:Math.round(s0)};auto=was;state=st;return r;},
     mapEdge(k){mapEdge=k;if(k&&!mapEdgeT)mapEdgeT=setTimeout(mapEdgeStep,MAP_EDGE.wait);return MAP_IDS[mapSel];},
     /** key bindings: binds() = the table; bind(action,key) sets one (swaps on a clash); bindsReset(); canon(key) = what a key stands for in a race */
     /** keys on screen (14-state.js): keysShow({on:true|false}) sets the option as Settings does; {opt:'on'|'off'} goes through the settings sheet's own pick; reports the option, whether the block shows, and each cap: [action, key written on it, lit] */
@@ -10636,6 +10830,15 @@ const DBG=(function(){
     /** the No connection chip (17c-status.js): sys({net:'off'|'ok'}) pretends; sys({clear:1}) stops pretending; reports the two chips, whether the banner has been said, and what the page reads (only navigator.onLine) */
     sys(o){o=o||{};if(o.clear)SYS.force=null;else if(o.net!==undefined)SYS.force=o.net;sysPaint();const rd=id=>{const e=$(id);return e.hidden||!e.getClientRects().length?null:e.textContent;},r=$('sysChip').getBoundingClientRect();
       return {off:sysOff(),chip:rd('sysChip'),hud:rd('sysHud'),said:SYS.said,state,online:navigator.onLine,box:[r.left,r.top,r.right,r.bottom].map(Math.round)};},
+    /** reachAt(psi): how far the player's outline reaches (F, B, L, R) turned psi; outline(): its eight corners and the measured corner cuts */
+    reachAt(psi){const p=player,a=p.psi,b=p.beta;p.psi=psi||0;p.beta=0;const e=reach(p,{});p.psi=a;p.beta=b;return {F:+e.F.toFixed(3),B:+e.B.toFixed(3),L:+e.L.toFixed(3),R:+e.R.toFixed(3)};},
+    outline(){const r=v=>+v.toFixed(2),h=hitOf(player),hr=rivals[0]?hitOf(rivals[0]):null,t=traffic.find(q=>q.van)||traffic[0],b=traffic.find(q=>q.bus),f=freighters[0];return {car:[r(h.cf),r(h.cb)],rival:hr?[r(hr.cf),r(hr.cb)]:null,van:t?[r(vanBox(t).cf),r(vanBox(t).cb)]:null,bus:b?[r(vanBox(b).cf),r(vanBox(b).cb)]:null,freighter:f?[r(frBox(f).cf),r(frBox(f).cb)]:null,all:rivals.map(q=>[q.car,r(hitOf(q).w),r(hitOf(q).cf),r(hitOf(q).cb)])};},
+    /** passBy({dx,v,rv,gap,sec}): the player at speed v comes up on a rival doing rv that is gap ahead and dx to the right, neither steering nor changing speed by itself, for sec seconds.
+        Returns whether it got past, the speeds afterwards, how far each was moved across and which kinds of contact there were (1 nose to tail, 2 side or corner) */
+    passBy(o){o=o||{};const p=player,r=rivals[0],sv=[p.s,p.x,p.y,p.v,p.psi,p.beta,r.s,r.x,r.y,r.v],kinds={};let s0=60;for(let i=0;i<N;i++)if(T.air[i]<.01&&Math.abs(T.kap[i])<.0003&&Math.abs(T.kap[(i+60)%N])<.0003){s0=i*DS;break;}
+      p.s=s0;p.x=0;p.y=0;p.v=o.v||60;p.psi=o.psi||0;p.beta=0;r.s=s0+(o.gap||10);r.x=o.dx||0;r.y=0;r.v=o.rv||40;const dt=1/60,n=Math.round((o.sec||1.5)*60);
+      for(let i=0;i<n;i++){p.s+=p.v*dt;r.s+=r.v*dt;const k=bump(p,r,wdiff(r.s,p.s),dt);if(k)kinds[k]=(kinds[k]||0)+1;}
+      const out={past:wdiff(r.s,p.s)<-2,v:+p.v.toFixed(1),rv:+r.v.toFixed(1),px:+p.x.toFixed(2),rx:+(r.x-(o.dx||0)).toFixed(2),kinds};[p.s,p.x,p.y,p.v,p.psi,p.beta,r.s,r.x,r.y,r.v]=sv;return out;},
     bumpLog(on){if(on===true)HB_LOG=[];else if(on===false)HB_LOG=null;return HB_LOG;},
     hit(){const p=player,h=hitOf(p),e=reach(p,{}),t=traffic.find(q=>q.van)||traffic[0],b=traffic.find(q=>q.bus),f=freighters[0],r=v=>Math.round(v*100)/100,B=q=>q?{w:r(q.w),f:r(q.f),b:r(q.b),y0:r(q.y0),y1:r(q.y1)}:null;
       return {car:p.spec&&p.spec.id,box:B(h),reach:{F:r(e.F),B:r(e.B),L:r(e.L),R:r(e.R)},wall:WALL_X,limit:r(WALL_X-e.R),van:t?Object.assign(B(vanBox(t)),{k:t.k,real:!!t.van}):null,bus:b?B(vanBox(b)):null,freighter:f?B(frBox(f)):null,rival:rivals[0]?B(hitOf(rivals[0])):null,ringR:RING_R,padHW:PAD_HW};},
@@ -10738,6 +10941,17 @@ wx(id,o){if(id)WX.set(id);return {id:WX.id,name:WX.name,choice:WX.choice(),ids:W
     cos(o,tab){for(const id in o)for(let i=0;i<o[id];i++)addCopy(id);toShop();if(tab)setShopTab(tab);else refreshShop();return true;},itemsOf(t){return ITEMS.filter(i=>i.type===t).map(i=>[i.id,i.rar]);},cosOf(id){return {inv:save.inv.includes(id),copies:copies(id),free:freeCopies(id),dup:save.inv.includes(id)?cosDup(id):0,on:boundTo(id).slice()};},dupWorth(t){return dupWorth(t);},
     pickItem(id){shopPick=id;shopHover=null;refreshShop(true);return $('shopDetail').textContent.replace(/\s+/g,' ').trim();},wear(id){sellLock=0;equip(id);return boundTo(id).slice();},cosRow(id){sellLock=0;return sellCosManyTry('cosrow',id);},cosDupClick(t){sellLock=0;sellAllClick(t);return {armed:armed(t),w:dupWorth(t)};},skip(){revealSkip();return rv?rv.phase:0;},
     /** what is on the road and in the sky right now: metres ahead of the player (negative = behind), lane/side, and e = seconds into its fly-off */
+    /** the traffic's layout for the race about to start, as it is laid down: layout() = a fresh draw as a player gets it, every van and freighter as it is put down over the first 6 km (where on the lap : lane), layout(7) = the layout with salt 7 (repeatable), layout('') = the old fixed one */
+    layout(fix){const was=auto;auto=false;TR.fix=fix===undefined?null:fix;Object.assign(player,{s:8,x:-5.2,v:0});resetTraffic();TR.fix=null;const salt=TR.salt,seen=new Set(),vs=[],fs=[],note=()=>{for(const v of traffic)if(v.on&&!seen.has(v)){seen.add(v);vs.push(Math.round(v.s)+':'+LANES.indexOf(v.lane));}else if(!v.on)seen.delete(v);for(const v of freighters)if(v.on&&!seen.has(v)){seen.add(v);fs.push(Math.round(v.s));}else if(!v.on)seen.delete(v);};note();player.v=60;for(let i=0;i<1500;i++){player.s=wrap(player.s+4);stepTraffic(1/15);note();}player.v=0;auto=was;return {salt,vans:vs.join(' '),freight:fs.join(' ')};},
+    /** boost pads and the vans: a car is driven round o.laps laps (2) at o.v m/s (75) on the roads (sky lanes at their own speed), with the vans giving way (o.yield, default true) or not, for o.runs layouts (6).
+        Counts the pads it comes to and how many have a van in the pad's lane from 25 m before the pad to 70 m past it at that moment. */
+    padBlock(o){o=o||{};const p=player,was=auto,st=state,keep=Object.assign({},p),laps=o.laps||2,v=o.v||75,dt=1/30;let n=0,hit=0,moved=0,vans=0,near=1e9,nearT=1e9,clash=0;const worst=[];auto=false;state='race';
+      for(let run=0;run<(o.runs||6);run++){TR.fix='-t'+run;TR.yield=o.yield!==false;Object.assign(p,{s:8,x:-5.2,y:0,v,psi:0,lap:0});resetTraffic();TR.fix=null;const seen=new Set();let dist=0;
+        while(dist<laps*L){frame(p.s,F2);const sp=F2.air<.3?v:lerp(v,V_AIR*.9,F2.air),s0=p.s;p.v=sp;p.s=wrap(p.s+sp*dt);dist+=sp*dt;stepTraffic(dt);
+          for(const t of traffic)if(t.on&&!seen.has(t)){seen.add(t);vans++;}for(const t of traffic)if(t.on&&t.to!=null&&!t._m){t._m=1;moved++;near=Math.min(near,Math.round(wdiff(t.s,p.s)));nearT=Math.min(nearT,wdiff(t.s,p.s)/Math.max(1,p.v-t.v));}else if(!t.on||t.to==null)t._m=0;
+          for(const t of traffic)if(t.on&&!t.exit)for(const u of traffic)if(u!==t&&u.on&&!u.exit&&Math.abs(u.lane-t.lane)<2.6&&Math.abs(wdiff(u.s,t.s))<9)clash++;
+          for(const b of pads){const d0=wdiff(b.s,s0),d1=wdiff(b.s,p.s);if(d0>=0&&d1<0){n++;let blk=null;for(const t of traffic){if(!t.on||t.exit>.5)continue;const d=wdiff(t.s,b.s);if(d>-25&&d<70&&Math.abs(t.lane-b.x)<3.4){blk=Math.round(d);break;}}if(blk!==null){hit++;if(worst.length<6){const t=traffic.find(t=>t.on&&Math.round(wdiff(t.s,b.s))===blk&&Math.abs(t.lane-b.x)<3.4);worst.push([blk,t.to!=null?'moving':t.exit?'leaving':'stayed',t.fm.n,Math.round(t.v)]);}}}}}}
+      TR.yield=undefined;Object.assign(p,keep);auto=was;state=st;resetTraffic();return {pads:n,blocked:hit,share:+(hit/Math.max(1,n)).toFixed(3),vans,moved,near:near>1e8?null:near,nearT:nearT>1e8?null:+nearT.toFixed(2),clash,worst};},
     traffic(){const f=v=>({d:Math.round(wdiff(v.s,player.s)),x:+(v.lane===undefined?v.x:v.lane).toFixed(1),e:+v.exit.toFixed(1)});return {vans:traffic.filter(v=>v.on).map(f),freight:freighters.filter(v=>v.on).map(f),cur:Math.round(TR.cur),fcur:Math.round(TR.fcur)};},
     /** the lap as stretches: [{road|sky, from, len}] in metres (sky = the full-height part of a sky lane, where freighters fly) */
     stretches(){const o=[];let k=null,from=0;for(let i=0;i<=N;i++){const a=T.air[i%N],c=i===N?null:a===0?'road':a>=.99?'sky':'ramp';if(c!==k){if(k&&k!=='ramp')o.push({k,from:from*DS,len:(i-from)*DS});k=c;from=i;}}return o;},
@@ -10848,12 +11062,12 @@ async function boot(){STARTED=true;applyUnit();bindsLoad();acctPaint();Post.setu
   if($('logoImg'))$('logoImg').src=LOGO.src;
   {const e=$('buildTag'),e2=$('buildTag2');if(e)e.textContent='Updated '+BUILD;}      // which build this tab is running (BUILD is written in by build.mjs)
   for(const f of ['loading.webp','loading2.webp']){const pre=new Image();pre.src=ASSET_BASE+f;}      /* in the cache before a track is picked */
-  Core.Loader.onProgress((p,label,done)=>{if($('loadBar'))$('loadBar').style.width=Math.round(p*100)+'%';if(line)line.textContent=done?'':(AUTO_GO?'Loading '+MAP.name+'… ':'Building the city… ')+Math.round(p*100)+'%'+(label&&!AUTO_GO?' · '+label:'');if(state==='garage')refreshGarage();mapsProgress();});
+  Core.Loader.onProgress((p,label,done)=>{if($('loadBar'))$('loadBar').style.width=Math.round(p*100)+'%';if(line)line.textContent=done?'':(AUTO_GO?(LESSON_GO?'Loading the driving lesson… ':'Loading '+MAP.name+'… '):'Building the city… ')+Math.round(p*100)+'%'+(label&&!AUTO_GO?' · '+label:'');if(state==='garage')refreshGarage();mapsProgress();});
   if(AUTO_GO)setTimeout(loadingOff,90000);      /* whatever happens to the load, the loading screen never stays for good */
   if(AUTO_GO){$('btnEnter').hidden=true;history.replaceState(null,'',location.pathname+location.search+'#map='+MAP_ID);}       // arriving from the track screen: no title, straight to the grid
   await Core.Loader.run();mapsProgress();
-  if(AUTO_GO&&state==='title'){$('btnEnter').hidden=false;sel=Math.max(0,CARS.findIndex(c=>c.id===save.car));if(mapPlayable())startRace();else{loadingOff();toGarage();}}      /* a map the player does not own is only raced as the cup round it was drawn for */
-  cbApply();loadingOff();DBG.booted();}
+  if(AUTO_GO&&state==='title'){$('btnEnter').hidden=false;sel=Math.max(0,CARS.findIndex(c=>c.id===save.car));if(LESSON_GO){TUT.pending=true;startRace();introSkip();}else if(mapPlayable())startRace();else{loadingOff();toGarage();}}      /* a map the player does not own is only raced as the cup round it was drawn for */
+  cbApply();loadingOff();Car.all().then(()=>DBG.booted(),()=>DBG.booted());}      /* __sora.ready (the test tools) still means every car model is in; the game itself no longer waits for them (src/world/car.js) */
 /* the race loading screen (#loading in shell.html): on = at once, off = fades */
 function loadingOn(){if($('loadBar'))$('loadBar').style.width='0%';let n=0;try{n=(+sessionStorage.getItem('adld')||0)+1;sessionStorage.setItem('adld',n);}catch(e){n=Math.random()<.5?0:1;}      /* the two loading pictures take turns */
   document.documentElement.classList.toggle('ld2',n%2===1);document.documentElement.classList.add('goload');}
